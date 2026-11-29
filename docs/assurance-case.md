@@ -115,13 +115,17 @@ GitHub or nuget.org account, and a maintainer with write access acting against t
 
 ## Evidence
 
-[//]: # "Maintainers: add the tests and the coverage the project keeps."
-
 - **Gate:** `./build/dod.ps1` builds in Release with warnings as errors
   ([ADR-0100](decisions/project-template/0100-warnings-are-errors-in-every-project.md)), runs the analyzers and the
   banned-API list in `build/BannedSymbols.txt`
   ([ADR-0102](decisions/project-template/0102-disallowed-apis-are-banned-at-build-time.md)), and runs the tests; CI runs
   the commands on every pull request.
+- **Requirements under test:** the twelve tests in `tests/NCode.ReparsePoints.Tests` create a junction, a symbolic link
+  to a folder and to a file, and a hard link, each in a new folder, and read each back with `GetLink` and
+  `GetLinkType` (R3); and they check that each kind refuses a path where a file or a folder already exists (R1, R4).
+  CI runs them on `windows-latest`, whose account holds `SeCreateSymbolicLinkPrivilege`, which the symbolic link tests
+  need. No test covers R2, R5 or R6, and the project keeps no coverage gate (`coverage_gate: false` in
+  `.copier-answers.yml`).
 - **Static analysis:** with `.github/workflows/codeql.yml`, which runs CodeQL on every pull request, a fork's too, or
   else CodeQL's default setup configured and analyzing at least one language, the repository ruleset blocks a pull
   request that adds a CodeQL alert at warning level or above, or a security alert of any severity
@@ -132,15 +136,18 @@ GitHub or nuget.org account, and a maintainer with write access acting against t
   resolved, and the ruleset refuses force pushes and deletion
   ([ADR-0005](decisions/project-template/0005-the-default-branch-accepts-changes-only-through-pull-requests.md),
   [ADR-0014](decisions/project-template/0014-every-pull-request-discussion-is-remediated-and-replied-to-before-it-merges.md)).
-  NCode Review reviews each pull request and approves a clean one.
+  NCode Review reviews each pull request and approves a clean one. As of 2026-11-29, the `Protect main` ruleset also
+  requires one approval of the last push, which `ncode-review-approver[bot]` gives after a clean review
+  ([ADR-0036](decisions/project-template/0036-a-required-approval-is-met-by-ncode-reviews-approver-app.md)), and CI's
+  `build-and-test` check to pass on a branch up to date with `master`.
 - **Dependencies:** pinned, and moved by reviewed updates
   ([ADR-0008](decisions/project-template/0008-external-inputs-are-pinned-and-kept-current.md)) that wait three days for
   a new version ([ADR-0009](decisions/project-template/0009-new-dependency-versions-wait-a-cooldown.md)). Dependabot proposes the updates. Central package management keeps one version of each package
   ([ADR-0101](decisions/project-template/0101-central-package-management.md)).
 - **Release integrity:** packages are deterministic and source-linked
   ([ADR-0130](decisions/project-template/0130-source-link-and-symbol-packages.md)). `publish.yml` builds them from a tagged commit the default branch holds and pushes them through
-  nuget.org trusted publishing with no stored key, after a maintainer approves
-  ([ADR-0135](decisions/project-template/0135-packages-are-published-from-a-github-release-through-trusted-publishing.md),
+  nuget.org trusted publishing with no stored key, from the `nuget` environment, which has no required reviewer yet
+  ([#23](https://github.com/NCodeGroup/NCode.ReparsePoints/issues/23),[ADR-0135](decisions/project-template/0135-packages-are-published-from-a-github-release-through-trusted-publishing.md),
   [ADR-0137](decisions/project-template/0137-the-release-workflow-starts-package-publishing.md)), and each release
   carries signed provenance and an SBOM ([ADR-0139](decisions/project-template/0139-releases-carry-build-provenance.md),
   [ADR-0151](decisions/project-template/0151-release-follow-ups-are-jobs-publish-calls.md)). [SECURITY.md](../SECURITY.md#verify-a-package) says how to verify a package.
@@ -148,6 +155,9 @@ GitHub or nuget.org account, and a maintainer with write access acting against t
 
 ## Security Reviews
 
-[//]: # "Maintainers: record each security review, newest first: its date, who did it, what it covered (the security requirements and the trust boundary above) and what it found. The OpenSSF Best Practices gold level asks for one in the last five years."
+Each security review is recorded here, newest first: its date, who did it, what it covered (the security requirements
+and the trust boundary above) and what it found. The OpenSSF Best Practices gold level asks for one in the last five
+years.
 
-None recorded yet.
+None yet. This page was written on 2026-11-29 from the code and the repository's settings as they were that day: it is
+the project's own assessment, not an independent review.
