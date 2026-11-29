@@ -23,7 +23,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The tests moved from NUnit 2.6.4 to NUnit 5 and run with `dotnet test`.
 - The package's metadata (license expression, readme, icon, repository) comes from the project instead of a nuspec; the license expression is `Apache-2.0`.
 - The package's version comes from `version.json` through Nerdbank.GitVersioning. ([#10](https://github.com/NCodeGroup/NCode.ReparsePoints/issues/10))
-- `ReparseLink.Target` is annotated as nullable: it is `null` for hard links, as its documentation always said. No runtime behavior changes.
+- `ReparseLink.Target` is annotated as nullable: it is `null` for hard links, as its documentation always said. 1.0.x declared no nullability, so code built with nullable reference types that reads `Target` into a non-nullable `string` now gets a nullable warning, an error under TreatWarningsAsErrors, until it checks for `null`. No runtime behavior changes. ([#10](https://github.com/NCodeGroup/NCode.ReparsePoints/issues/10))
 - Argument-validation and diagnostic messages are formatted with the invariant culture, and the trailing-backslash check on DOS device paths compares ordinally.
 
 ## [1.0.6] - 2016-11-04
