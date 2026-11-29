@@ -1,14 +1,27 @@
 # Architecture
 
-[//]: # "Maintainers: describe the components, as a diagram and a table (Component, Role), and the rules the design
-keeps."
-
 How NCode.ReparsePoints is built. [assurance-case.md](assurance-case.md) explains why the design meets its security
 requirements.
 
 ## Components
 
-Not described yet.
+```mermaid
+flowchart LR
+    caller[Calling code] --> factory[ReparsePointFactory.Provider]
+    factory --> provider[ReparsePointProvider]
+    dsc[NCode_cReparsePoints DSC resource] --> provider
+    provider --> win32[Win32: NativeMethods, ReparseData]
+    win32 --> kernel[(kernel32.dll)]
+```
+
+| Component | Role |
+| --- | --- |
+| `IReparsePointProvider`, `ReparsePointProvider` (`src/NCode.ReparsePoints`) | The public API: `GetLinkType`, `GetLink` and `CreateLink` inspect and create hard links, junctions and symbolic links. |
+| `ReparsePointFactory` | Holds the default `IReparsePointProvider` instance, `ReparsePointFactory.Provider`. |
+| `LinkType`, `ReparseLink` | The public results: the kind of link, and its attributes, type and target (`null` for a hard link). |
+| `Win32` namespace (internal) | P/Invoke declarations (`NativeMethods`), the reparse data buffers for junctions and symbolic links (`ReparseData`), and safe handles; the library runs only on Windows. |
+| `NCode_cReparsePoints` (`src/NCode_cReparsePoints`, `src/cReparsePoints`) | A PowerShell DSC resource whose `Get-`, `Set-` and `Test-TargetResource` cmdlets call the provider; it is not part of the NuGet package. |
+| `NCode.ReparsePoints.Tests` (`tests/`) | NUnit tests that create real links on disk, so they run only on Windows. |
 
 ## Design Rules
 
