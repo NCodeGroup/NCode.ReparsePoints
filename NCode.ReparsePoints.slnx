@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+  </Folder>
+  <Project Path="src/NCode.ReparsePoints/NCode.ReparsePoints.csproj" />
+  <Project Path="src/NCode_cReparsePoints/NCode_cReparsePoints.csproj" />
+  <Project Path="tests/NCode.ReparsePoints.Tests/NCode.ReparsePoints.Tests.csproj" />
+</Solution>

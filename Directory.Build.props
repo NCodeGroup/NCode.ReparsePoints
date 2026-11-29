@@ -1,10 +1,10 @@
 <Project>
-
   <!-- Shared settings from the project template: latest C#, nullable, implicit usings, warnings as errors, author metadata. -->
   <Import Project="$(MSBuildThisFileDirectory)build/ProjectTemplate.props" />
 
   <!-- This project's own settings. Anything set here overrides the template's. -->
   <PropertyGroup>
+    <!-- The newest version on nuget.org, which every pack is validated against (ADR-0147); the release workflow's pull request raises it. -->
+    <PackageValidationBaselineVersion>1.0.2</PackageValidationBaselineVersion>
   </PropertyGroup>
-
 </Project>

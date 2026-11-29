@@ -6,18 +6,58 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- `GOVERNANCE.md` names the maintainer and the owner, `ROADMAP.md` lists the plans for the next twelve months and what isn't planned, and `docs/assurance-case.md` states the security requirements, the threat model, the design principles applied and the weaknesses countered. ([#19](https://github.com/NCodeGroup/NCode.ReparsePoints/issues/19))
+- `GOVERNANCE.md`, `ROADMAP.md`, `docs/architecture.md` and `docs/assurance-case.md` say that a maintainer approves each publication in the `nuget` environment, which deploys only `v*` tags. ([#23](https://github.com/NCodeGroup/NCode.ReparsePoints/issues/23))
+
+## [1.1.0] - 2026-11-29
+
 ### Added
 
-- The repository is under the NCodeGroup project template: GitHub Actions CI (build, test, commit attribution), Dependabot, an NCode Review workflow, a publishing workflow, agent instructions, `CONTRIBUTING.md`, `SECURITY.md` and architecture decision records.
-- The public API of `NCode.ReparsePoints` is tracked in `PublicAPI.Shipped.txt`, so the build fails on an unrecorded public change.
+- The repository is under the NCodeGroup project template: GitHub Actions CI (build and test, the .NET support and README checks, and a reproducible-build check), CodeQL and OpenSSF Scorecard analysis, Dependabot, an NCode Review workflow, agent instructions, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `GOVERNANCE.md`, `ROADMAP.md` and architecture decision records. ([#10](https://github.com/NCodeGroup/NCode.ReparsePoints/issues/10))
+- The contribution policy is `curated`: issues and discussion are welcome, and code is by invitation while the design settles, as `CONTRIBUTING.md` and `README.md` say. ([#10](https://github.com/NCodeGroup/NCode.ReparsePoints/issues/10))
+- Releases are tagged and published as their pull request merges, and each carries build provenance, an SBOM and its packages; `SECURITY.md` says how to verify a package and a signed release tag. ([#10](https://github.com/NCodeGroup/NCode.ReparsePoints/issues/10))
+- The public API of `NCode.ReparsePoints` is tracked in `PublicAPI.Shipped.txt`, so the build fails on an unrecorded public change, and each pack is validated against 1.0.2, the last published package. ([#10](https://github.com/NCodeGroup/NCode.ReparsePoints/issues/10))
 - Source Link and a symbols package for `NCode.ReparsePoints`.
+- The package carries a readme of its own, which nuget.org shows. ([#10](https://github.com/NCodeGroup/NCode.ReparsePoints/issues/10))
 
 ### Changed
 
-- The projects are SDK-style and still target .NET Framework 4.5.1 (the tests target .NET Framework 4.8). The solution moved to the repository root and the test project to `tests/`.
-- The tests moved from NUnit 2.6.4 to NUnit 3.14.0 and run with `dotnet test`.
+- The projects are SDK-style and still target .NET Framework 4.5.1 (the tests target .NET Framework 4.8). The solution, now `NCode.ReparsePoints.slnx`, moved to the repository root and the test project to `tests/`. ([#10](https://github.com/NCodeGroup/NCode.ReparsePoints/issues/10))
+- The tests moved from NUnit 2.6.4 to NUnit 5 and run with `dotnet test`.
 - The package's metadata (license expression, readme, icon, repository) comes from the project instead of a nuspec; the license expression is `Apache-2.0`.
-- `ReparseLink.Target` is annotated as nullable: it is `null` for hard links, as its documentation always said. No runtime behavior changes.
+- The package's version comes from `version.json` through Nerdbank.GitVersioning. ([#10](https://github.com/NCodeGroup/NCode.ReparsePoints/issues/10))
+- `ReparseLink.Target` is annotated as nullable: it is `null` for hard links, as its documentation always said. 1.0.x declared no nullability, so code built with nullable reference types that reads `Target` into a non-nullable `string` now gets a nullable warning, an error under TreatWarningsAsErrors, until it checks for `null`. No runtime behavior changes. ([#10](https://github.com/NCodeGroup/NCode.ReparsePoints/issues/10))
 - Argument-validation and diagnostic messages are formatted with the invariant culture, and the trailing-backslash check on DOS device paths compares ordinally.
 
-[Unreleased]: https://github.com/NCodeGroup/NCode.ReparsePoints/compare/v1.0.6...HEAD
+## [1.0.6] - 2016-11-04
+
+### Added
+
+- `NCode_cReparsePoints`, a PowerShell DSC resource in the `cReparsePoints` module that creates and checks reparse points through the library; it isn't part of the NuGet package.
+
+## [1.0.5] - 2015-07-27
+
+### Changed
+
+- Nothing: the tag names the same commit as 1.0.2.
+
+## [1.0.2] - 2015-07-27
+
+### Changed
+
+- `README.md` documents the interface. No code changes.
+
+## [1.0.1] - 2015-07-27
+
+### Added
+
+- The first release: `IReparsePointProvider`, `ReparsePointProvider` and `ReparsePointFactory` create and inspect hard links, junctions and symbolic links.
+
+[unreleased]: https://github.com/NCodeGroup/NCode.ReparsePoints/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/NCodeGroup/NCode.ReparsePoints/compare/v1.0.6...v1.1.0
+[1.0.6]: https://github.com/NCodeGroup/NCode.ReparsePoints/compare/v1.0.5...v1.0.6
+[1.0.5]: https://github.com/NCodeGroup/NCode.ReparsePoints/compare/v1.0.2...v1.0.5
+[1.0.2]: https://github.com/NCodeGroup/NCode.ReparsePoints/compare/v1.0.1...v1.0.2
+[1.0.1]: https://github.com/NCodeGroup/NCode.ReparsePoints/releases/tag/v1.0.1

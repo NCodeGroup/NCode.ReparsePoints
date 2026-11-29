@@ -30,10 +30,14 @@ Built-in instruments and spans of .NET and ASP.NET Core are not listed unless th
 
 ## Meters and Instruments
 
+One row per instrument; an empty table means NCode.ReparsePoints defines none.
+
 | Name | Type | Unit | Attributes and their values | Owner |
 | --- | --- | --- | --- | --- |
 
 ## Activity Sources and Spans
+
+One row per span; an empty table means NCode.ReparsePoints starts none.
 
 | Activity source | Span | Mirrors histogram | Attributes and their values | Owner |
 | --- | --- | --- | --- | --- |

@@ -3,22 +3,23 @@ name: CI
 on:
   push:
     branches: [master]
-  # edited: Commit attribution reads the pull request's title and description, which a squash merge can make the commit
-  # on the default branch, so it runs again when they change.
   pull_request:
-    types: [opened, synchronize, reopened, edited]
+    types: [opened, synchronize, reopened]
   # A required check must also report in a merge queue.
   merge_group:
     types: [checks_requested]
+  # tag-release.yml runs this workflow before it tags a release and grants it only contents: read: GitHub fails that
+  # run as it starts when a job here asks for more, whatever its if: says, so such a job goes in a workflow of its own
+  # (ADR-0026).
+  workflow_call:
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# A newer push to a pull request or a topic branch, or an edit of the pull request, cancels the run it supersedes. A run
-# for a default-branch commit or a merge queue entry is never cancelled: its group holds its commit SHA, because
-# cancel-in-progress: false alone still lets a newer run in the same group cancel a pending one, which would leave that
-# commit without a verdict.
+# A newer push to a pull request or a topic branch cancels the run it supersedes. A run for a default-branch commit or
+# a merge queue entry is never cancelled: its group holds its commit SHA, because cancel-in-progress: false alone still
+# lets a newer run in the same group cancel a pending one, which would leave that commit without a verdict.
 concurrency:
   group: ci-${{ github.ref }}-${{ (github.ref == format('refs/heads/{0}', github.event.repository.default_branch) || github.event_name == 'merge_group') && github.sha || 'latest' }}
   cancel-in-progress: ${{ github.ref != format('refs/heads/{0}', github.event.repository.default_branch) && github.event_name != 'merge_group' }}
@@ -37,9 +38,8 @@ jobs:
           # The decision index check compares the records with the default branch, so it needs every branch's history.
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          global-json-file: global.json
+      # The SDK global.json selects and the runtime of each older .NET a test project targets.
+      - uses: ./.github/actions/install-dotnet
       # No lock file is committed, so setup-dotnet's own cache has no key: this one keys on the restore's inputs.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -47,8 +47,16 @@ jobs:
           key: ${{ runner.os }}-nuget-${{ hashFiles('Directory.Packages.props', 'global.json', '.config/dotnet-tools.json', '**/*.csproj') }}
           restore-keys: |
             ${{ runner.os }}-nuget-
+      # The SDK and every target framework are LTS releases Microsoft supports (ADR-0155). A project that can't
+      # migrate yet adds -WarnOnly until it has.
+      - name: Check .NET support
+        run: ./build/Test-DotnetSupport.ps1
       - name: Check the decision index
         run: ./.template/Test-AdrIndex.ps1
+      # A library's README opens with the header the template renders and follows its section layout (ADR-0055). -WarnOnly
+      # for this template release; the next one makes a gap fail.
+      - name: Check the README layout
+        run: ./.template/Test-Readme.ps1 -WarnOnly
       # The Definition of Done builds, tests and, for a library, packs, as build/dod.ps1 says.
       - name: Definition of Done
         if: hashFiles('**/*.csproj', '**/*.sln', '**/*.slnx') != ''
@@ -73,20 +81,20 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
-  commit-attribution:
-    name: Commit attribution
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
+  # Proves a release's tag rebuilds to the same packages (ADR-0154). It holds no permission beyond the workflow's
+  # contents: read. Project-owned (see AGENTS.md): on Windows, like build-and-test, where the library is built.
+  reproducible-build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Check commit attribution
-        shell: pwsh
-        env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
-          HEAD: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha || github.sha }}
-          PR_TITLE: ${{ github.event.pull_request.title }}
-          PR_BODY: ${{ github.event.pull_request.body }}
-        run: ./.template/Test-CommitAttribution.ps1 -Base $env:BASE -Head $env:HEAD -PullRequestTitle $env:PR_TITLE -PullRequestBody $env:PR_BODY
+      - uses: ./.github/actions/install-dotnet
+      - name: Build the packages twice and compare them
+        if: hashFiles('**/*.csproj', '**/*.sln', '**/*.slnx') != ''
+        run: ./.template/Test-ReproducibleBuild.ps1
