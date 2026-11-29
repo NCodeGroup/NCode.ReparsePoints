@@ -1,188 +1,108 @@
-<a href="https://teamcity.bixbots.com/viewType.html?buildTypeId=NCodeReparsePoints_Build&guest=1" target="_blank">
-  <img src="https://img.shields.io/teamcity/https/teamcity.bixbots.com/s/NCodeReparsePoints_Build.svg?label=TeamCity" />
-</a>
+<!-- template:readme-header -->
+<p align="center">
+  <img src="NCodeGroup.png" alt="NCode Group" width="96" height="96">
+</p>
 
-# NCode.ReparsePoints
+<h1 align="center">NCode.ReparsePoints</h1>
 
-This library provides an API to create and inspect Win32 file and folder reparse points such as hard links, junctions (aka soft links), and symbolic links.
+<p align="center">
+  Create and inspect Win32 file and folder reparse points such as hard links, junctions and symbolic links.
+</p>
 
-## Link Types
+<p align="center">
+  <a href="https://www.nuget.org/packages/NCode.ReparsePoints/"><img alt="NuGet version" src="https://img.shields.io/nuget/v/NCode.ReparsePoints?logo=nuget"></a>
+  <a href="https://www.nuget.org/packages/NCode.ReparsePoints/"><img alt="NuGet downloads" src="https://img.shields.io/nuget/dt/NCode.ReparsePoints?logo=nuget"></a>
+  <a href="https://github.com/NCodeGroup/NCode.ReparsePoints/actions/workflows/ci.yml?query=branch%3Amain"><img alt="CI" src="https://github.com/NCodeGroup/NCode.ReparsePoints/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="https://www.nuget.org/packages/NCode.ReparsePoints#supportedframeworks-body-tab"><img alt="Target framework" src="https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fraw.githubusercontent.com%2FNCodeGroup%2FNCode.ReparsePoints%2Fmain%2Fsrc%2FNCode.ReparsePoints%2FNCode.ReparsePoints.csproj&query=%2F%2FTargetFramework%20%7C%20%2F%2FTargetFrameworks&label=target&logo=dotnet&color=512BD4"></a>
+  <a href="LICENSE.txt"><img alt="License" src="https://img.shields.io/github/license/NCodeGroup/NCode.ReparsePoints"></a>
+  <a href="https://scorecard.dev/viewer/?uri=github.com/NCodeGroup/NCode.ReparsePoints"><img alt="OpenSSF Scorecard" src="https://api.scorecard.dev/projects/github.com/NCodeGroup/NCode.ReparsePoints/badge"></a>
+</p>
+<!-- /template:readme-header -->
 
-* Hard Link
-* Junction (also known as Soft Link)
-* Symbolic Link
+Issues and discussion are welcome, and code is by invitation while the design settles, as [CONTRIBUTING.md](CONTRIBUTING.md) says.
 
-## Hard Link
+This library provides an API to create and inspect Win32 file and folder reparse points such as hard links, junctions (also known as soft links) and symbolic links. It wraps the Win32 APIs through P/Invoke, so it runs only on Windows, and targets .NET Framework 4.5.1. The repository also holds `NCode_cReparsePoints`, a PowerShell DSC resource built on the library, which isn't part of the package.
 
-Technically speaking a `Hard Link` is not really a Reparse Point on Win32 systems. Instead they are a type of file pointer supported since Windows XP and Server 2003.
+## Installation
 
-* Files only
-* Supported since:
-	* Windows XP
-	* Windows Server 2003
-* Must be on same volume
-* Must be on same computer
-* No special privileges required (other than file security)
+Add the package to a project:
 
-See [MSDN](https://msdn.microsoft.com/en-us/library/windows/desktop/aa365006.aspx) for more information.
+```shell
+dotnet add package NCode.ReparsePoints
+```
 
-## Junction
+## Quick start
 
-* Directories only
-* Supported since:
-	* Windows XP
-	* Windows Server 2003
-* Resolved by server (vs client)
-* Can be on different volume
-* Must be on same computer
-* No special privileges required (other than folder security)
+```csharp
+using System;
+using NCode.ReparsePoints;
 
-See [MSDN](https://msdn.microsoft.com/en-us/library/windows/desktop/aa365006.aspx) for more information.
+internal static class Program
+{
+    private static void Main()
+    {
+        var provider = ReparsePointFactory.Provider;
+        provider.CreateLink(@"D:\NewJunction", @"C:\SourceDir", LinkType.Junction);
 
-## Symbolic Link
+        var link = provider.GetLink(@"D:\NewJunction");
+        Console.WriteLine("Type: {0}", link.Type);
+        Console.WriteLine("Target: {0}", link.Target);
+    }
+}
+```
 
-* Files or Directories
-* Supported since:
-	* Windows Vista
-	* Windows Server 2008
-* Resolved by client (vs server)
-* Can be on different volume
-* Can be on different computer
-* Requires the `SeCreateSymbolicLinkPrivilege` right:
-	* Administrator accounts has this right by default, but they must be running as elevated.
-	* Non-administrator accounts need to be added to Local Security Policy.
+## Usage
 
-See [MSDN](https://msdn.microsoft.com/en-us/library/windows/desktop/aa365680.aspx) for more information.
+`ReparsePointFactory.Provider` returns the default `IReparsePointProvider`, and `ReparsePointFactory.Create()` a new one:
 
-## Example Usage
-````csharp
-	using NCode.ReparsePoints;
-	internal static class Program
-	{
-		private static void Main()
-		{
-		    var provider = ReparsePointFactory.Provider;
-		    provider.CreateLink("D:\NewJunction", "C:\SourceDir", LinkType.Junction);
-		
-		    var link = provider.GetLink("D:\NewJunction");
-		    Console.WriteLine("Type: {0}", link.Type);
-		    Console.WriteLine("Target: {0}", link.Target);
-		}
-	}
-````
-## Interface
-````csharp
-	/// <summary>
-	/// Represents the type of reparse point such as a hard link, junction (aka
-	/// soft link), or symbolic link.
-	/// </summary>
-	[Serializable]
-	public enum LinkType
-	{
-		/// <summary>
-		/// Represents an unknown reparse point type.
-		/// </summary>
-		Unknown = 0,
+| Member | What it does |
+| --- | --- |
+| `LinkType GetLinkType(string path)` | Says whether the path is a hard link, a junction, a symbolic link or none of them (`LinkType.Unknown`). |
+| `ReparseLink GetLink(string path)` | Returns the link's `Attributes` (`FileAttributes`), `Type` (`LinkType`) and `Target`; the target of a hard link can't be determined, so it is `null`. |
+| `void CreateLink(string path, string target, LinkType type)` | Creates a hard link, a junction or a symbolic link at `path` that points to `target`. |
 
-		/// <summary>
-		/// Represents a file <c>hard link</c>.
-		/// </summary>
-		/// <remarks>
-		/// Technically not a reparse point.
-		/// </remarks>
-		HardLink,
+`ReparsePointProvider` implements the interface, and its `CreateHardLink`, `CreateJunction` and `CreateSymbolicLink` methods are virtual.
 
-		/// <summary>
-		/// Represents a directory <c>junction</c> (aka soft link).
-		/// </summary>
-		Junction,
+### Hard link
 
-		/// <summary>
-		/// Represents a <c>symbolic link</c> to either a file or folder.
-		/// </summary>
-		/// <remarks>
-		/// In order to create symbolic links, the current user must either be an
-		/// administrator running with elevated privileges or a non-admin user that
-		/// has the SeCreateSymbolicLinkPrivilege right in local security policy.
-		/// </remarks>
-		Symbolic
-	}
+Technically speaking a hard link is not a reparse point on Win32 systems: it is a type of file pointer supported since Windows XP and Windows Server 2003.
 
-	/// <summary>
-	/// Contains the methods to create and inspect win32 file and folder reparse
-	/// points such as hard links, junctions (aka soft links), and symbolic links.
-	/// </summary>
-	/// <remarks>
-	/// Technically speaking, hard links are not reparse points but this library
-	/// supports them too.
-	/// </remarks>
-	public interface IReparsePointProvider
-	{
-		/// <summary>
-		/// Given a path, determines the type of reparse point.
-		/// </summary>
-		/// <param name="path">The path to inspect.</param>
-		/// <returns>A <see cref="LinkType"/> enumeration.</returns>
-		LinkType GetLinkType(string path);
+- Files only.
+- Must be on the same volume and the same computer.
+- No special privileges required, other than file security.
 
-		/// <summary>
-		/// Given a path, returns the information about a reparse point.
-		/// </summary>
-		/// <param name="path">The path to inspect.</param>
-		/// <returns>A <see cref="ReparseLink"/> that contains the information
-		/// about a reparse point.</returns>
-		ReparseLink GetLink(string path);
+See [Hard Links and Junctions](https://learn.microsoft.com/windows/win32/fileio/hard-links-and-junctions) for more information.
 
-		/// <summary>
-		/// Creates a new reparse point such as a hard link, junction (aka soft
-		/// link), or symoblic link.
-		/// </summary>
-		/// <remarks>
-		/// In order to create symbolic links, the current user must either be an
-		/// administrator running with elevated privileges or a non-admin user that
-		/// has the SeCreateSymbolicLinkPrivilege right in local security policy.
-		/// </remarks>
-		/// <param name="path">The path of reparse point to create.</param>
-		/// <param name="target">The target for the reparse point.</param>
-		/// <param name="type">A <see cref="LinkType"/> enumeration that specifies
-		/// the type of reparse point to create.</param>
-		void CreateLink(string path, string target, LinkType type);
-	}
+### Junction
 
-	/// <summary>
-	/// Contains the information about a reparse point.
-	/// </summary>
-	public struct ReparseLink
-	{
-		/// <summary>
-		/// Contains the <see cref="FileAttributes"/> of a reparse point.
-		/// </summary>
-		public FileAttributes Attributes { get; set; }
+- Directories only, supported since Windows XP and Windows Server 2003.
+- Resolved by the server, not the client.
+- Can be on a different volume, but must be on the same computer.
+- No special privileges required, other than folder security.
 
-		/// <summary>
-		/// Contains the <see cref="LinkType"/> of a reparse point.
-		/// </summary>
-		public LinkType Type { get; set; }
+See [Hard Links and Junctions](https://learn.microsoft.com/windows/win32/fileio/hard-links-and-junctions) for more information.
 
-		/// <summary>
-		/// Contains the target of a reparse point.
-		/// </summary>
-		/// <remarks>
-		/// The target for a hard link cannot be determined so this member will
-		/// always be <c>null</c> for hard links.
-		/// </remarks>
-		public string Target { get; set; }
-	}
-````
+### Symbolic link
 
-## License
+- Files or directories, supported since Windows Vista and Windows Server 2008.
+- Resolved by the client, not the server.
+- Can be on a different volume or a different computer.
+- Requires the `SeCreateSymbolicLinkPrivilege` right: administrator accounts have it by default, but must run elevated, and other accounts must be granted it in Local Security Policy.
 
-Licensed under the [Apache License, Version 2.0](LICENSE.txt).
+See [Symbolic Links](https://learn.microsoft.com/windows/win32/fileio/symbolic-links) for more information.
 
 ## Project
 
+- [Issues](https://github.com/NCodeGroup/NCode.ReparsePoints/issues): report a bug or ask for a feature.
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to set up, build, test and propose a change.
 - [SECURITY.md](SECURITY.md): how to report a vulnerability privately.
+- [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), [GOVERNANCE.md](GOVERNANCE.md) and [ROADMAP.md](ROADMAP.md): how we work together, who decides, and where the project is going.
+- [docs/architecture.md](docs/architecture.md) and [docs/assurance-case.md](docs/assurance-case.md): how the project is built, and why it meets its security requirements.
 - [docs/decisions/](docs/decisions/README.md): the decisions behind the design, the project's and the template's.
+- [docs/replies.md](docs/replies.md): the replies the maintainers post to people outside the project.
 - [CHANGELOG.md](CHANGELOG.md): what changed in each release, in the Keep a Changelog format.
 - [LICENSE.txt](LICENSE.txt): the license.
+
+## License
+
+NCode.ReparsePoints is licensed under the [Apache License 2.0](LICENSE.txt).
