@@ -17,8 +17,7 @@ maintainers say whether it fits.
 - **OpenSSF Best Practices.** Reach the silver level, which needs a second owner for continuity
   ([GOVERNANCE.md](GOVERNANCE.md#continuity), [docs/best-practices-badge.md](docs/best-practices-badge.md)).
 - **Publishing.** Publish 1.1.0 to nuget.org, which needs the trusted publishing policy for `publish.yml`
-  ([#9](https://github.com/NCodeGroup/NCode.ReparsePoints/issues/9)), and require a maintainer's approval in the
-  `nuget` environment ([#23](https://github.com/NCodeGroup/NCode.ReparsePoints/issues/23)).
+  ([#9](https://github.com/NCodeGroup/NCode.ReparsePoints/issues/9)).
 - **Requests from users.** Decide on a strong-named package
   ([#1](https://github.com/NCodeGroup/NCode.ReparsePoints/issues/1)) and on reporting a hard link's other names, whose
   `Target` is `null` because a hard link has no single target
