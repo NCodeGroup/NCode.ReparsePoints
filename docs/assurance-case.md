@@ -6,15 +6,85 @@ user-facing summary.
 
 ## Security Requirements
 
-[//]: # "Maintainers: list what the project is expected to do as R1, R2, ..., and what users must not rely on."
+- **R1.** `CreateLink` creates only the link it is asked for, at the path it is given, and never deletes, overwrites or
+  replaces what is there: `CreateJunction` refuses a path where a file or folder exists with
+  `InvalidOperationException`, and `CreateHardLink` and `CreateSymbolicLink` leave the check to Windows, which refuses
+  an existing name, so they throw `Win32Exception`.
+- **R2.** The library acts with the caller's own rights and asks for no more: it enables no privilege, impersonates no
+  one and passes no security descriptor, so a new link takes the default security of its folder. A symbolic link needs
+  `SeCreateSymbolicLinkPrivilege`, which the caller must already hold: the library doesn't pass
+  `SYMBOLIC_LINK_FLAG_ALLOW_UNPRIVILEGED_CREATE`, so Windows' Developer Mode doesn't lift that, and without the
+  privilege Windows refuses and the library throws `Win32Exception`.
+- **R3.** `GetLinkType` and `GetLink` only read, and never follow the link the path names: `GetLink` reads the path's
+  attributes and opens the reparse point itself, with `FILE_FLAG_OPEN_REPARSE_POINT` and read access, and
+  `GetLinkType` reads the path's directory entry with `FindFirstFile`. A reparse point that is neither a junction nor a
+  symbolic link is `LinkType.Unknown` to `GetLinkType`, and `GetLink` throws `InvalidOperationException` for it.
+- **R4.** The result of every Win32 call is checked: a failure throws `Win32Exception` with Windows' error code, never a
+  result that reports a link Windows didn't make.
+- **R5.** Native handles and memory are held in safe handles (`SafeFileHandle`, `SafeFindHandle` and
+  `SafeLocalAllocHandle`) and released on every path, exceptions included. `CreateJunction` computes each length it
+  writes into the reparse data with `checked` arithmetic, so a target too long for the format throws
+  `OverflowException` instead of writing a truncated length.
+- **R6.** The `NCode_cReparsePoints` DSC resource changes only the `Path` its configuration names: `Get-TargetResource`
+  and `Test-TargetResource` only read, through `GetLink`, and `Set-TargetResource` deletes the file, the link or the
+  empty folder at `Path`, never a folder's contents or a link's target, then creates the configured link there.
+- **R7.** A package is built only from reviewed code and reaches nuget.org only through `publish.yml`: its `pack` job
+  refuses a tag that isn't a version or names a commit `master` doesn't hold, and `master` takes changes only through a
+  pull request approved after its last push, with every conversation resolved, CI's `build-and-test` check passing on
+  a branch up to date with `master`, and no new CodeQL alert at warning level or above or security alert of any
+  severity. The `Protect release tags` ruleset refuses moving or deleting a `v*` tag. The `publish` job exchanges its
+  OIDC token for a short-lived nuget.org key through trusted publishing, so no API key is stored, and each release
+  carries signed build provenance and an SBOM
+  ([ADR-0135](decisions/project-template/0135-packages-are-published-from-a-github-release-through-trusted-publishing.md),
+  [ADR-0139](decisions/project-template/0139-releases-carry-build-provenance.md)).
+- **R8.** The jobs that build and test the code hold `contents: read` alone, and their checkouts keep no credentials
+  (`persist-credentials: false`): CI's jobs and `publish.yml`'s `pack` job. Every action a workflow uses is pinned by its
+  full commit SHA.
 
-Not written yet.
+Users must not rely on what these requirements don't say:
+
+- The library validates no path. It passes `path` and `target` to Windows as given: a relative path resolves against the
+  process's current folder, `FindFirstFile`, which `GetLinkType` and `CreateJunction` use, treats `*` and `?` in the
+  last part of a path as wildcards, and nothing checks where a target points. A caller that takes a path from someone
+  less trusted checks and canonicalizes it first.
+- Windows follows junctions and symbolic links in every folder above the last part of a path, and `CreateJunction`'s
+  check that the path is free and its creation of the junction are separate calls. In a folder that someone less
+  trusted can write, a path can lead somewhere else, or change between the check and the creation. Use the library
+  only on paths whose folders the caller, and the accounts it trusts, alone can write.
+- A link's `Target` says where the link points, not whether following it is safe.
+- When Windows refuses a junction's reparse data, `CreateJunction` throws and leaves behind the empty folder it made.
+- `Set-TargetResource` replaces whatever is at `Path`, a file included, so a configuration's `Path` must name a place
+  meant for the link.
+- As of 2026-11-29, Settings > Environments > `nuget` has no required reviewer, so `publish.yml` pushes a package to
+  nuget.org without a maintainer's approval ([#23](https://github.com/NCodeGroup/NCode.ReparsePoints/issues/23)). The
+  approval each pull request needs is given by `ncode-review-approver[bot]` after a clean NCode Review
+  ([ADR-0036](decisions/project-template/0036-a-required-approval-is-met-by-ncode-reviews-approver-app.md)): with one
+  maintainer, it is not a second person's review.
 
 ## Threat Model
 
-[//]: # "Maintainers: add a table (Threat, In scope, Countered by) and state the trust boundary."
+The trust boundary is the caller's process. The library runs in it with the caller's rights; what crosses the boundary
+inward is the paths the caller passes and the state of the file system, including links and reparse data other accounts
+made. Windows' access checks are trusted: the library adds no access control of its own, and Windows checks every
+operation against the caller's token. For the package, the boundary is the release: inside it are this repository's
+sources, build and workflows, changed only through reviewed pull requests; what crosses it is the package `publish.yml`
+pushes to nuget.org. Out of scope: a compromised Windows, an administrator acting against the machine, a compromised
+GitHub or nuget.org account, and a maintainer with write access acting against the repository
+([SECURITY.md](../SECURITY.md)).
 
-Not written yet.
+| Threat | In scope | Countered by |
+| --- | --- | --- |
+| Creating a link deletes or overwrites a file or folder already at the path | Yes | R1, and R6 for the DSC resource, which replaces only what is at its `Path` |
+| A caller gets a right it doesn't hold, such as making a symbolic link without `SeCreateSymbolicLinkPrivilege` | Yes | R2: Windows checks every call against the caller's token |
+| Inspecting a path follows the link to its target, or changes it | Yes | R3 |
+| A failed call is taken for a link made | Yes | R4 |
+| A handle or a native buffer leaks, or a long target writes a truncated length into a junction | Yes | R5 |
+| The DSC resource deletes a folder's contents or a link's target | Yes | R6 |
+| A path from untrusted input reaches a file the caller didn't mean, through `..`, a wildcard or a relative path | No | The caller validates its paths, as Security Requirements says |
+| Someone who can write a folder on the path swaps it for a link, or changes the path between `CreateJunction`'s check and its creation | No | The caller works only in folders that less-trusted accounts can't write, as Security Requirements says |
+| A package on nuget.org is built from unreviewed code, or published under a moved tag | Yes | R7 |
+| A pull request runs code with a token that can write, or an action changes under its tag | Yes | R8 |
+| A maintainer merges a harmful change | No | Out of scope: the review, the ruleset and CodeQL reduce the chance, and [GOVERNANCE.md](../GOVERNANCE.md) says who merges |
 
 ## Secure Design Principles Applied
 
