@@ -88,16 +88,30 @@ GitHub or nuget.org account, and a maintainer with write access acting against t
 
 ## Secure Design Principles Applied
 
-[//]: # "Maintainers: say how the design applies economy of mechanism, fail-safe defaults, complete mediation, least
-privilege and open design."
-
-Not written yet.
+- **Economy of mechanism:** three operations, `GetLinkType`, `GetLink` and `CreateLink`, over eight kernel32
+  functions declared in one class, `Win32/NativeMethods.cs`; the package has no dependency, no configuration and no
+  state of its own.
+- **Fail-safe defaults:** a path that is taken is refused, never replaced (R1); a failed call throws (R4); a reparse
+  point of another kind is reported as `Unknown` or refused, never guessed (R3); a length that doesn't fit throws (R5).
+- **Complete mediation:** `ReparsePointProvider` caches nothing between calls, so every operation goes to Windows, which
+  checks the caller's access each time.
+- **Least privilege:** the library holds only the caller's rights (R2); the jobs that run the code hold only
+  `contents: read` (R8); and publishing uses the `publish` job's OIDC token, not a stored secret (R7).
+- **Open design:** the sources, the build, the workflows, the tests and the decision records are public under
+  `Apache-2.0`, nothing depends on a secret staying hidden, and [SECURITY.md](../SECURITY.md#verify-a-package) says how
+  to verify a package against its provenance.
 
 ## Common Weaknesses Countered
 
-[//]: # "Maintainers: list the CWE ids the design counters, each with the requirement that counters it."
-
-Not written yet.
+- CWE-250 and CWE-269, execution with unnecessary privileges and improper privilege management: R2 and R8.
+- CWE-59, link following, for the link a path names: R3. Not for the folders above it, as Security Requirements says.
+- CWE-252 and CWE-391, unchecked return value and unchecked error condition: R4.
+- CWE-404 and CWE-772, improper resource shutdown and missing release of a resource: R5.
+- CWE-190 and CWE-197, integer overflow and numeric truncation: R5's `checked` lengths.
+- CWE-494, download of code without an integrity check: R7's provenance and trusted publishing.
+- CWE-829, inclusion of functionality from an untrusted control sphere: R8's actions pinned by full commit SHA.
+- CWE-1395, dependency on a vulnerable third-party component: the package has no dependency, and Dependabot proposes
+  updates to the build's packages and the workflows' actions.
 
 ## Evidence
 
