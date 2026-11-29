@@ -152,8 +152,7 @@ GitHub or nuget.org account, and a maintainer with write access acting against t
   ([ADR-0130](decisions/project-template/0130-source-link-and-symbol-packages.md)). `publish.yml` builds them from a tagged commit the default branch holds and pushes them through
   nuget.org trusted publishing with no stored key, from the `nuget` environment, which, as of 2026-11-29, deploys only
   `v*` tags and where a maintainer approves each publication
-  ([#23](https://github.com/NCodeGroup/NCode.ReparsePoints/issues/23),
-  [ADR-0135](decisions/project-template/0135-packages-are-published-from-a-github-release-through-trusted-publishing.md),
+  ([ADR-0135](decisions/project-template/0135-packages-are-published-from-a-github-release-through-trusted-publishing.md),
   [ADR-0137](decisions/project-template/0137-the-release-workflow-starts-package-publishing.md)), and once they are
   pushed, the release gets signed provenance and an SBOM ([ADR-0139](decisions/project-template/0139-releases-carry-build-provenance.md),
   [ADR-0151](decisions/project-template/0151-release-follow-ups-are-jobs-publish-calls.md)). [SECURITY.md](../SECURITY.md#verify-a-package) says how to verify a package.
