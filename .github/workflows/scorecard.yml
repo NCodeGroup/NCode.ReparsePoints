@@ -1,0 +1,73 @@
+name: Scorecard
+
+# OpenSSF Scorecard scores the repository's supply-chain practices, such as pinned dependencies, token permissions and
+# branch protection, on each push to the default branch and every week. It publishes the score to api.scorecard.dev,
+# which the README's badge shows, and uploads its findings to code scanning. Publishing rejects a workflow with
+# workflow-level env, defaults or write permissions, and an analysis job with env, defaults, a container, services, a
+# runner other than Ubuntu or a step outside Scorecard's approved actions:
+# https://github.com/ossf/scorecard-action#workflow-restrictions
+# The analysis runs only in a public repository (the template's ADR-0056).
+on:
+  push:
+    branches: [master]
+  schedule:
+    - cron: '27 5 * * 2'
+
+permissions:
+  contents: read
+
+jobs:
+  # Scorecard has nothing to publish for a private repository, since api.scorecard.dev takes a public repository's
+  # results only and the workflow token can't read a private one through GraphQL. Scorecard's publishing rules allow
+  # run: steps only outside the job that runs ossf/scorecard-action, so the visibility is read here (the template's
+  # ADR-0056).
+  visibility:
+    name: Repository visibility
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      public: ${{ steps.visibility.outputs.public }}
+    steps:
+      # The same step is in codeql.yml's languages job; keep the two the same
+      # (the template's tests/Test-Template.ps1 checks it).
+      - name: Read whether the repository is public
+        id: visibility
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $private = gh api "repos/$env:GITHUB_REPOSITORY" --jq .private
+          if ($LASTEXITCODE -or $private -notin 'true', 'false') { throw "Couldn't read whether $env:GITHUB_REPOSITORY is private." }
+          "public=$($private -eq 'false')".ToLowerInvariant() | Add-Content -LiteralPath $env:GITHUB_OUTPUT
+          "Public: $($private -eq 'false')"
+
+  analysis:
+    name: Scorecard analysis
+    needs: visibility
+    # Runs only in a public repository, on every plan, and the skipped job passes.
+    if: needs.visibility.outputs.public == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+      # Uploads the findings to code scanning.
+      security-events: write
+      # The OIDC token that proves to api.scorecard.dev that the published score came from this workflow.
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run Scorecard
+        uses: ossf/scorecard-action@23f22cd43608bae7a1f1fa2603d7314dee9538a5 # v2.6.0
+        with:
+          results_file: results.sarif
+          results_format: sarif
+          publish_results: true
+      - name: Upload the findings to code scanning
+        uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        with:
+          sarif_file: results.sarif
