@@ -2,24 +2,26 @@ name: Tag and publish release
 
 # Tags and publishes each release as its pull request merges. .template/Publish-Release.ps1 takes the version from the
 # newest section of CHANGELOG.md or, in a pre-release project, from the `Release:` line /ship-plan writes in the pull
-# request's description. It tags the commit this push made main point to, signed with gitsign in a public repository,
-# and publishes the GitHub release with that section as its notes.
+# request's description. It tags the commit this push made master point to, signed with gitsign in a public
+# repository, and publishes the GitHub release with that section as its notes.
 #
 # Named for what it does, so it never shares its name with a release workflow of the project's own. The policy job, with
 # only contents: read and a checkout that keeps no token, reads release: from AGENTS.md's Landing section; the release
 # job, the only one that can write, runs only for release: tag or tag+release. Before it, the test job runs ci.yml on the
-# same commit, and the release job waits for it to pass. It runs on every push to main because the
+# same commit, and the release job waits for it to pass. It runs on every push to master because the
 # script does nothing when the tag and the release exist. For a .NET library, the script starts publish.yml, or the
 # workflows the nuget_publisher answer names, through workflow_dispatch after it publishes the release, because the
 # workflow's token starts no other workflow.
 #
-# The template owns this file, so a template update replaces it. To retry a run that failed, choose Re-run failed jobs
-# on that run in the Actions tab: it tags the same commit. Run workflow tags the commit main points to at that time, which
-# has a pre-release project's Release: line only when its pull request merged as that commit.
+# The project owns this file (project_owned_files in .copier-answers.yml), because the template's runs only on main and
+# this repository's default branch is master: a template update shows its changes instead of replacing it. To retry a
+# run that failed, choose Re-run failed jobs on that run in the Actions tab: it tags the same commit. Run workflow tags
+# the commit master points to at that time, which has a pre-release project's Release: line only when its pull request
+# merged as that commit.
 
 on:
   push:
-    branches: [main]
+    branches: [master]
   workflow_dispatch:
 
 permissions:
@@ -33,7 +35,7 @@ concurrency:
 jobs:
   policy:
     name: Read the release policy
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:

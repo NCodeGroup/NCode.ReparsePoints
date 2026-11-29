@@ -12,7 +12,7 @@ name: CodeQL
 # template's ADR-0056).
 on:
   push:
-    branches: [main]
+    branches: [master]
   pull_request:
     types: [opened, synchronize, reopened]
   # The code-scanning rule waits for CodeQL in a merge queue too.

@@ -10,7 +10,7 @@ name: Copilot Setup Steps
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [master]
     paths:
       - .github/workflows/copilot-setup-steps.yml
       - .github/actions/install-dotnet/**

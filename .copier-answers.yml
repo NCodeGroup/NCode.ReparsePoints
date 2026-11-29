@@ -19,6 +19,10 @@ project_name: NCode.ReparsePoints
 project_owned_files:
 - .github/workflows/ci.yml
 - .github/workflows/publish.yml
+- .github/workflows/codeql.yml
+- .github/workflows/scorecard.yml
+- .github/workflows/tag-release.yml
+- .github/workflows/copilot-setup-steps.yml
 repository: NCodeGroup/NCode.ReparsePoints
 stack: dotnet
 test_command: dotnet test
