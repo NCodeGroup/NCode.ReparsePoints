@@ -42,8 +42,8 @@ when the repository's maintainers can't. nuget.org publishing uses trusted publi
 
 Owners today: [@polewskm](https://github.com/polewskm), the one owner of the NCodeGroup organization, the one admin of
 this repository and the one owner of the `NCode.ReparsePoints` package on nuget.org. Continuity needs at least two
-people who can administer both; until there are two, it is incomplete, and the OpenSSF Best Practices silver level
-can't be claimed ([docs/best-practices-badge.md](docs/best-practices-badge.md)).
+people who can administer the repository and the package; until there are two, it is incomplete, and the OpenSSF Best
+Practices silver level can't be claimed ([docs/best-practices-badge.md](docs/best-practices-badge.md)).
 
 ## Changing This Document
 
