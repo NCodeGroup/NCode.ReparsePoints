@@ -13,11 +13,12 @@ name: Tag and publish release
 # workflows the nuget_publisher answer names, through workflow_dispatch after it publishes the release, because the
 # workflow's token starts no other workflow.
 #
-# The project owns this file (project_owned_files in .copier-answers.yml), because the template's runs only on main and
-# this repository's default branch is master: a template update shows its changes instead of replacing it. To retry a
-# run that failed, choose Re-run failed jobs on that run in the Actions tab: it tags the same commit. Run workflow tags
-# the commit master points to at that time, which has a pre-release project's Release: line only when its pull request
-# merged as that commit.
+# The project owns this file (project_owned_files in .copier-answers.yml): a template update shows its changes instead
+# of replacing it. To retry a run that failed, choose Re-run failed jobs on that run in the Actions tab: it tags the
+# same commit. When GitHub refused the tag because master has since changed a workflow file, which the workflow's
+# token may not do, a re-run fails the same way: the run's error gives the commands that tag the commit from a
+# person's clone, after which Re-run failed jobs publishes the release. Run workflow tags the commit master points to
+# at that time, which has a pre-release project's Release: line only when its pull request merged as that commit.
 
 on:
   push:
