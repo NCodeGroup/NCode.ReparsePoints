@@ -6,10 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-11-30
+
+### Added
+
+- A dev container, `.devcontainer/`, for a GitHub Codespace or VS Code's Dev Containers; CI's `Markdown checks` job, which fails on a relative link or heading anchor that points nowhere; and `.github/workflows/dependency-review.yml`, which fails a pull request that adds a dependency with a known vulnerability. ([#29](https://github.com/NCodeGroup/NCode.ReparsePoints/issues/29))
+
 ### Changed
 
 - `GOVERNANCE.md` names the maintainer and the owner, `ROADMAP.md` lists the plans for the next twelve months and what isn't planned, and `docs/assurance-case.md` states the security requirements, the threat model, the design principles applied and the weaknesses countered. ([#19](https://github.com/NCodeGroup/NCode.ReparsePoints/issues/19))
 - `GOVERNANCE.md`, `ROADMAP.md`, `docs/architecture.md` and `docs/assurance-case.md` say that a maintainer approves each publication in the `nuget` environment, which deploys only `v*` tags. ([#23](https://github.com/NCodeGroup/NCode.ReparsePoints/issues/23))
+- The package's readme, which nuget.org shows, opens with the package id and its CI, target framework and license badges, and CI fails when a README leaves the template's layout. ([#29](https://github.com/NCodeGroup/NCode.ReparsePoints/issues/29))
+
+### Fixed
+
+- `README.md`'s CI and target framework badges read the `master` branch instead of `main`, which this repository doesn't have. ([#29](https://github.com/NCodeGroup/NCode.ReparsePoints/issues/29))
 
 ## [1.1.0] - 2026-11-29
 
@@ -55,7 +66,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - The first release: `IReparsePointProvider`, `ReparsePointProvider` and `ReparsePointFactory` create and inspect hard links, junctions and symbolic links.
 
-[unreleased]: https://github.com/NCodeGroup/NCode.ReparsePoints/compare/v1.1.0...HEAD
+[unreleased]: https://github.com/NCodeGroup/NCode.ReparsePoints/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/NCodeGroup/NCode.ReparsePoints/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/NCodeGroup/NCode.ReparsePoints/compare/v1.0.6...v1.1.0
 [1.0.6]: https://github.com/NCodeGroup/NCode.ReparsePoints/compare/v1.0.5...v1.0.6
 [1.0.5]: https://github.com/NCodeGroup/NCode.ReparsePoints/compare/v1.0.2...v1.0.5
