@@ -53,10 +53,10 @@ jobs:
         run: ./build/Test-DotnetSupport.ps1
       - name: Check the decision index
         run: ./.template/Test-AdrIndex.ps1
-      # A library's README opens with the header the template renders and follows its section layout (ADR-0055). -WarnOnly
-      # for this template release; the next one makes a gap fail.
+      # A library's README opens with the header the template renders and follows its section layout (ADR-0055), and
+      # its package readmes and ## Project list open with the template's blocks (ADR-0061): a gap in any fails.
       - name: Check the README layout
-        run: ./.template/Test-Readme.ps1 -WarnOnly
+        run: ./.template/Test-Readme.ps1
       # The Definition of Done builds, tests and, for a library, packs, as build/dod.ps1 says.
       - name: Definition of Done
         if: hashFiles('**/*.csproj', '**/*.sln', '**/*.slnx') != ''
@@ -98,3 +98,18 @@ jobs:
       - name: Build the packages twice and compare them
         if: hashFiles('**/*.csproj', '**/*.sln', '**/*.slnx') != ''
         run: ./.template/Test-ReproducibleBuild.ps1
+
+  # Checks every Markdown file Git tracks outside a vendor/ folder, whose copies keep their source's links: each
+  # relative link and heading anchor points to something that exists. The merge gate requires this job (the template's
+  # ADR-0064). It runs on the runner's own Node.js, in any stack, and holds no permission beyond the workflow's
+  # contents: read.
+  markdown:
+    name: Markdown checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the Markdown links
+        run: node .template/check-markdown.mjs
