@@ -1,7 +1,7 @@
 # Documentation
 
-The documents that describe NCode.ReparsePoints: what it decided, how larger work is designed, and the contracts it
-offers. Every document in `docs/` has a line here.
+The documents that describe NCode.ReparsePoints: what it decided, how larger work is designed, and
+the contracts it offers. Every document in `docs/` has a line here.
 
 ## What Lives Where
 
