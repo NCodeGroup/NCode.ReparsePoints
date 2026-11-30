@@ -12,8 +12,8 @@
 <p align="center">
   <a href="https://www.nuget.org/packages/NCode.ReparsePoints/"><img alt="NuGet version" src="https://img.shields.io/nuget/v/NCode.ReparsePoints?logo=nuget"></a>
   <a href="https://www.nuget.org/packages/NCode.ReparsePoints/"><img alt="NuGet downloads" src="https://img.shields.io/nuget/dt/NCode.ReparsePoints?logo=nuget"></a>
-  <a href="https://github.com/NCodeGroup/NCode.ReparsePoints/actions/workflows/ci.yml?query=branch%3Amain"><img alt="CI" src="https://github.com/NCodeGroup/NCode.ReparsePoints/actions/workflows/ci.yml/badge.svg?branch=main"></a>
-  <a href="https://www.nuget.org/packages/NCode.ReparsePoints#supportedframeworks-body-tab"><img alt="Target framework" src="https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fraw.githubusercontent.com%2FNCodeGroup%2FNCode.ReparsePoints%2Fmain%2Fsrc%2FNCode.ReparsePoints%2FNCode.ReparsePoints.csproj&query=%2F%2FTargetFramework%20%7C%20%2F%2FTargetFrameworks&label=target&logo=dotnet&color=512BD4"></a>
+  <a href="https://github.com/NCodeGroup/NCode.ReparsePoints/actions/workflows/ci.yml?query=branch%3Amaster"><img alt="CI" src="https://github.com/NCodeGroup/NCode.ReparsePoints/actions/workflows/ci.yml/badge.svg?branch=master"></a>
+  <a href="https://www.nuget.org/packages/NCode.ReparsePoints#supportedframeworks-body-tab"><img alt="Target framework" src="https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fraw.githubusercontent.com%2FNCodeGroup%2FNCode.ReparsePoints%2Fmaster%2Fsrc%2FNCode.ReparsePoints%2FNCode.ReparsePoints.csproj&query=%2F%2FTargetFramework%20%7C%20%2F%2FTargetFrameworks&label=target&logo=dotnet&color=512BD4"></a>
   <a href="LICENSE.txt"><img alt="License" src="https://img.shields.io/github/license/NCodeGroup/NCode.ReparsePoints"></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/NCodeGroup/NCode.ReparsePoints"><img alt="OpenSSF Scorecard" src="https://api.scorecard.dev/projects/github.com/NCodeGroup/NCode.ReparsePoints/badge"></a>
 </p>

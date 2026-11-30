@@ -1,6 +1,6 @@
 # 0005. The default branch accepts changes only through pull requests that pass CI
 
-- **Status:** Accepted (amended by 0018, 0022, 0030, 0034, 0040, 0044 and 0056)
+- **Status:** Accepted (amended by 0018, 0022, 0030, 0034, 0040, 0044, 0056 and 0064)
 - **Date:** 2026-10-31
 
 ## Context
@@ -69,6 +69,7 @@ it, or, in a project that merges through a merge queue, on the merged result the
 - A CI job added later that should gate merges is added to the ruleset's required checks, and must report on every pull
   request; a job that runs only on a release or a schedule is never required, since it would block every merge.
 - Changing the ruleset is an administrator's action in the host's settings, and the host records it.
+- [ADR-0064](0064-the-merge-gate-keeps-defects-off-the-default-branch-and-is-held-to-that-all-the-time.md) makes these required checks one part of a merge gate that is defined and verified all the time.
 
 ## References
 

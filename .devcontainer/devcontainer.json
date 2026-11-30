@@ -1,0 +1,15 @@
+{
+  "name": "NCode.ReparsePoints",
+  "build": {
+    "dockerfile": "Dockerfile"
+  },
+  "features": {
+    "ghcr.io/devcontainers/features/powershell:2.0.4": {}
+  },
+  "remoteUser": "vscode",
+  "remoteEnv": {
+    "DOTNET_ROOT": "/home/vscode/.dotnet",
+    "PATH": "/home/vscode/.dotnet:${containerEnv:PATH}"
+  },
+  "postCreateCommand": "pwsh -NoProfile -File .template/Initialize-DevContainer.ps1"
+}

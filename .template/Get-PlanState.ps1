@@ -28,7 +28,8 @@
     max-review-rounds is the number of rounds of pull request feedback after which /run-issues and /run-feedback ask
     the review bot for no further review, while still fixing and answering its findings, 3 by default; a value that isn't a whole number from 1 to 999 reads as 3.
     board is the GitHub Project whose Status the commands move a story on, written <owner>/<number>, such as NCodeGroup/7, or none, the default; any other value prints as invalid.
-    planning is the organization's private planning repository, written <owner/repo>, such as NCodeGroup/planning, whose epics /decompose-issue splits into stories filed here, or none, the default; a value that isn't a plain owner/repo, an owner of ASCII letters, digits and - that doesn't start with -, of at most 39 characters, a /, and a repository of ASCII letters, digits, ., _ and - that starts with neither - nor ., prints as invalid.
+    planning is the organization's private planning repository, written <owner/repo>, such as NCodeGroup/planning, whose epics /decompose-issue splits into stories filed here, or none, the default; a value that isn't an owner/repo, an owner of ASCII letters, digits and - that doesn't start with -, of at most 39 characters, a /, and a repository of ASCII letters, digits, ., _ and - that doesn't start with - and is neither . nor .., prints as invalid.
+    merge is person, the default, or auto, as the Landing section says; any other value prints as invalid. Under auto on GitHub, it reads the repository's rulesets, and is unenforceable when GitHub refuses them with HTTP 403 and a message that asks to upgrade, as for a private repository on GitHub Free, whose gate can't be enforced (the template's ADR-0064).
     renumber is the version the plan moves to when another plan has landed its Release: version, or a later one, first: the newest version tag on origin (the clone's tags when origin's can't be read) or newest release heading of the changelog, ## [<version>] - <date> or ## <version>, on origin's default branch, raised as the plan's version was raised (patch, else minor, else major). It is - when that version is older, release is none, or the plan has landed. next is ship-plan rather than wait while a pull request is open and renumber isn't -, so /ship-plan renumbers the plan.
     tag is present when origin has the plan's Release: version tag, local when only this clone has it, such as one a failed push left, absent when neither has it, and unknown when git ls-remote can't read origin's tags. Without an origin remote, it reads the clone's tags: present or absent. It is - for a plan without a Release: line, which a plan that changes nothing a release ships doesn't have; next then sends it to finish-plan once it has landed, without a tag.
     conflicts names the files that conflict when origin's default branch merges into HEAD, joined by ", ", from git merge-tree --write-tree, which changes neither the index nor the working tree; none when the merge is clean, unknown when Git can't say, such as Git older than 2.38, and - on the default branch or once the plan has landed. next is ship-plan rather than wait while a pull request is open and conflicts names files, so /ship-plan adds a step that merges the default branch in.
@@ -213,7 +214,7 @@ function Test-RequestLanded([string]$Merge, [string]$Head, [string]$Default) {
 function Invoke-HostApi([string]$Cli, [string]$Path) {
     $lines = @(& $Cli api --include $Path 2>$null)
     $status = $null
-    if ($lines.Count -and $lines[0] -match '^HTTP/\S+\s+(\d{3})\b') { $status = [int]$Matches[1] }
+    if ($lines.Count -and $lines[0] -cmatch '^HTTP/\S+\s+([0-9]{3})\b') { $status = [int]$Matches[1] }
     $blank = -1
     for ($i = 0; $i -lt $lines.Count; $i++) { if (-not $lines[$i].Trim()) { $blank = $i; break } }
     $body = if ($blank -ge 0 -and $blank -lt $lines.Count - 1) { $lines[($blank + 1)..($lines.Count - 1)] -join "`n" } else { '' }
@@ -381,7 +382,7 @@ try {
 
     # Landing policy from AGENTS.md
     # Each key the workflow reads, with its default, in the order the landing line prints them.
-    $policy = [ordered]@{ integrate = 'pull-request'; release = 'none'; changelog = 'CHANGELOG.md'; 'pre-release' = 'tracked'; draft = 'no'; 'follow-ups' = 'issues'; 'follow-up-label' = 'follow-up'; gate = 'none'; protect = 'none'; 'pr-format' = 'none'; 'review-bots' = 'ncode-review'; 'max-review-rounds' = '3'; board = 'none'; planning = 'none'; prelude = 'none' }
+    $policy = [ordered]@{ integrate = 'pull-request'; release = 'none'; changelog = 'CHANGELOG.md'; 'pre-release' = 'tracked'; draft = 'no'; 'follow-ups' = 'issues'; 'follow-up-label' = 'follow-up'; gate = 'none'; protect = 'none'; 'pr-format' = 'none'; 'review-bots' = 'ncode-review'; 'max-review-rounds' = '3'; board = 'none'; planning = 'none'; prelude = 'none'; merge = 'person' }
     $spacedKeys = @('follow-up-label', 'gate', 'pr-format', 'review-bots', 'prelude')   # keys whose value keeps its spaces
     $agents = Join-Path $folder 'AGENTS.md'
     if (Test-Path -LiteralPath $agents) {
@@ -401,7 +402,17 @@ try {
     $policy['review-bots'] = if ($bots.Count) { $bots -join ',' } else { 'none' }
     if ($policy['max-review-rounds'] -notmatch '^[1-9]\d{0,2}\z') { $policy['max-review-rounds'] = '3' }
     if ($policy['board'] -ne 'none' -and $policy['board'] -cnotmatch '^[A-Za-z0-9][A-Za-z0-9-]{0,38}/[1-9][0-9]{0,9}\z') { $policy['board'] = 'invalid' }
-    if ($policy['planning'] -ne 'none' -and $policy['planning'] -cnotmatch '^[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9_][A-Za-z0-9._-]{0,99}\z') { $policy['planning'] = 'invalid' }
+    if ($policy['planning'] -ne 'none' -and $policy['planning'] -cnotmatch '^[A-Za-z0-9][A-Za-z0-9-]{0,38}/(?!\.\.?\z)[A-Za-z0-9._][A-Za-z0-9._-]{0,99}\z') { $policy['planning'] = 'invalid' }
+    if ($policy['merge'] -cnotin 'person', 'auto') { $policy['merge'] = 'invalid' }
+    if ($policy['merge'] -eq 'auto' -and $hostName -eq 'github' -and [bool](Get-Command gh -ErrorAction SilentlyContinue)) {
+        # A private repository on GitHub Free can't have the ruleset the merge gate needs (ADR-0064, ADR-0056): GitHub
+        # refuses its rulesets with HTTP 403 and a message that asks to upgrade. Any other answer keeps auto.
+        $rulesets = Invoke-HostApi gh 'repos/{owner}/{repo}/rulesets'
+        # A 403 whose body is not JSON has no message, so it keeps auto too. That is safe: auto only lets the landing
+        # stage try, and its .template/Test-MergeGate.ps1 -Landing still refuses a gate it can't read.
+        $message = try { "$(($rulesets.Body | ConvertFrom-Json -ErrorAction Stop).message)" } catch { '' }
+        if ($rulesets.Status -eq 403 -and $message -like '*Upgrade to GitHub*') { $policy['merge'] = 'unenforceable' }
+    }
     $integrate = $policy['integrate']; $releasePolicy = $policy['release']
     $landing = @(foreach ($key in $policy.Keys) { if ($policy[$key] -match '\s') { "$key=`"$($policy[$key])`"" } else { "$key=$($policy[$key])" } }) -join ' '
 

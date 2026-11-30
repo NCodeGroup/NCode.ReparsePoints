@@ -1,6 +1,6 @@
 # 0055. A library's README header is a template-owned block
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 0061)
 - **Date:** 2026-11-28
 
 ## Context

@@ -46,3 +46,22 @@ updates:
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+  # The dev container's image, a tag and digest in .devcontainer/Dockerfile (the template's ADR-0062); a new major is a
+  # planned migration, as a new .NET SDK major is.
+  - package-ecosystem: docker
+    directory: /.devcontainer
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 3
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+  # The dev container's Features, each pinned to a version in .devcontainer/devcontainer.json, which Dependabot moves in
+  # one pull request.
+  - package-ecosystem: devcontainers
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 3

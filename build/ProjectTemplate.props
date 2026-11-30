@@ -41,7 +41,7 @@
     <Error Condition="$(_ProjectTemplateFrameworkMajor) &gt;= 5 and $([MSBuild]::Modulo($(_ProjectTemplateFrameworkMajor), 2)) == 1" Code="PT0155" Text="$(TargetFramework) is a Standard Term Support release: target an LTS release, an even-numbered major, or set ProjectTemplateLtsCheck to false in Directory.Build.props until the project migrates (docs/decisions/project-template/0155-dotnet-code-targets-only-lts-releases-and-prose-names-no-dotnet-version.md)." />
   </Target>
 
-  <!-- NuGet packages: license (expression or file), README and icon in each package, Source Link (built into the .NET SDK) with untracked sources, symbol packages and XML documentation. A project's own README.md is its package's readme; without one, the repository's is. Package validation compares each pack with its other target frameworks and with PackageValidationBaselineVersion, which the project sets. -->
+  <!-- NuGet packages: license (expression or file), README and icon in each package, Source Link (built into the .NET SDK) with untracked sources, symbol packages and XML documentation. A project's own README.md, which opens with the package header block (ADR-0061), is its package's readme; without one, the repository's is, whose HTML header nuget.org renders only in part. Package validation compares each pack with its other target frameworks and with PackageValidationBaselineVersion, which the project sets. -->
   <PropertyGroup>
     <EnablePackageValidation>true</EnablePackageValidation>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>

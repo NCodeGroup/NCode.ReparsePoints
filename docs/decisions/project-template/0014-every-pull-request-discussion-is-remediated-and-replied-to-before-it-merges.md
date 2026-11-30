@@ -1,6 +1,6 @@
 # 0014. Every pull request discussion is remediated and replied to before it merges
 
-- **Status:** Accepted (amended by 0033 and 0040)
+- **Status:** Accepted (amended by 0033, 0040 and 0066)
 - **Date:** 2026-11-01
 
 ## Context
@@ -60,6 +60,10 @@ it.
   otherwise it is left for the maintainer with the change it proposes.
 - `/run-issues-all-in` lifts the two-reply limit and fixes a bot's finding on a protected path when it holds, on the
   maintainer's word ([ADR-0033](0033-an-all-in-run-lifts-the-autopilots-limits-on-the-maintainers-word.md)).
+- Under the Landing section's `merge: auto`, an agent resolves a review bot's thread once the bot's review confirms it,
+  and anyone else's once its author replies or reacts
+  ([ADR-0066](0066-under-merge-auto-an-agent-resolves-a-thread-once-its-remediation-is-confirmed.md)); decision 6 holds
+  under `merge: person`.
 - `tools/Set-RepositoryBaseline.ps1` turns on conversation resolution in a ruleset that an owner shaped, and changes
   nothing else in it.
 - A project that wants otherwise writes a record that supersedes this one.

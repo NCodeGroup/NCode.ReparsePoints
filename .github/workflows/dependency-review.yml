@@ -1,0 +1,62 @@
+name: Dependency review
+
+# Dependency review fails a pull request that adds a dependency with a known vulnerability of moderate severity or
+# above, so the merge gate's required Dependency review check holds it back (the template's ADR-0064). It compares the
+# pull request's manifests and lock files with its base through GitHub's dependency graph with a read-only token, a
+# fork's pull request included, and builds and installs nothing.
+#
+# It runs on merge_group too, as ci.yml does, so a merge queue that requires the check gets it: there it passes at once,
+# since each pull request in the group was reviewed before it was queued.
+#
+# In a private repository it passes, saying why, since GitHub offers dependency review there only with GitHub Advanced
+# Security, which GitHub Free doesn't (the template's ADR-0056). One job does both, so a failed read of the repository's
+# visibility fails the check rather than skipping it, which would pass.
+#
+# The template owns this file, so a template update replaces it. Its action is pinned to a full commit SHA, with the tag
+# in a comment; Dependabot's github-actions entry keeps it current.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  merge_group:
+    types: [checks_requested]
+
+permissions:
+  contents: read
+
+# A newer push to the pull request cancels the review of the older one; a merge group's run is never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  dependency-review:
+    name: Dependency review
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      # The same step is in codeql.yml's languages job and scorecard.yml's visibility job; keep the three the same
+      # (the template's tests/Test-Template.ps1 checks it).
+      - name: Read whether the repository is public
+        id: visibility
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $private = gh api "repos/$env:GITHUB_REPOSITORY" --jq .private
+          if ($LASTEXITCODE -or $private -notin 'true', 'false') { throw "Couldn't read whether $env:GITHUB_REPOSITORY is private." }
+          "public=$($private -eq 'false')".ToLowerInvariant() | Add-Content -LiteralPath $env:GITHUB_OUTPUT
+          "Public: $($private -eq 'false')"
+      - name: Pass a merge group, whose pull requests were reviewed before they were queued
+        if: github.event_name == 'merge_group'
+        run: echo "Each pull request in the merge group passed dependency review before it was queued."
+      - name: Pass a private repository, where GitHub offers dependency review only with GitHub Advanced Security
+        if: github.event_name == 'pull_request' && steps.visibility.outputs.public != 'true'
+        run: echo "GitHub offers dependency review in a private repository only with GitHub Advanced Security, which GitHub Free doesn't (the template's ADR-0056)."
+      - name: Review the dependencies the pull request changes
+        if: github.event_name == 'pull_request' && steps.visibility.outputs.public == 'true'
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: moderate
