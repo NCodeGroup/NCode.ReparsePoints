@@ -39,7 +39,12 @@ section with `.template/Publish-Release.ps1 -Policy`. Only for `tag` or `tag+rel
 
 - `/ship-plan` after the merge only. Rejected: it needs a person at a terminal for every release, and a cloud session
   cannot push the tag.
-- A GitHub App token. Rejected: each project needs an app and a secret to keep.
+- A GitHub App token, which could hold `workflows: write` and so push a tag after `main` changes a workflow file.
+  Rejected: each project needs an app and a secret to keep, every release run would hold a credential that can
+  rewrite any workflow, to cover a refusal a person finishes with three commands, and a release it made would start
+  the project's `release`-triggered workflows beside the script's own `workflow_dispatch`.
+- Making the tag through the REST API (`git/tags`, then `git/refs`) with the workflow's token. Rejected: the API
+  makes tag objects without a signature (ADR-0028), and whether GitHub refuses that ref the same way is unverified.
 - A version file in the repository. Rejected: it is a second source of truth beside the changelog and the plan.
 - A `paths: [CHANGELOG.md]` filter. Rejected: it misses a pre-release plan that does not touch the changelog.
 - Naming the workflow Release. Rejected: a project's own release workflow is often named Release too, and the Actions
@@ -56,8 +61,15 @@ section with `.template/Publish-Release.ps1 -Policy`. Only for `tag` or `tag+rel
 - "Protect release tags" refuses only updating and deleting a `v*` tag, so the token creates one and cannot move it.
 - A release made with the workflow's token starts no other workflow, so after it publishes a release, the script starts
   the project's `.github/workflows/publish.yml`, when it has one, through `workflow_dispatch`, as ADR-0137 records.
-- A failed run is retried with Re-run failed jobs on that run in the Actions tab, which keeps its commit; Run workflow uses the commit
-  `main` points to at that time.
+- A failed run is retried with Re-run failed jobs on that run in the Actions tab, which keeps its commit; Run workflow
+  uses the commit `main` points to at that time.
+- GitHub refuses the workflow's token a new tag whose workflow files differ from those `main` holds when the tag is
+  pushed, since no workflow's token can hold the `workflows` permission. When a pull request that changes a workflow
+  file merges while the run tests the release commit, the tag push fails, and so does every re-run while `main` keeps
+  that change. The script then fails naming the file and the commands that finish the release: a person whose
+  credentials may change workflow files runs `git tag -a <version> -m <version> <commit>` and pushes the tag, then
+  chooses Re-run failed jobs, which publishes the release, or runs `/ship-plan`. That tag is unsigned, as the one
+  `/ship-plan` makes with `git tag -a` is, though the workflow signs a public repository's tags (ADR-0028).
 - Smell: a release whose tag a person pushed by hand, or a `Release:` line that differs from the changelog's newest
   release heading.
 

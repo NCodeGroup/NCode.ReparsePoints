@@ -1,4 +1,8 @@
+<!-- template:package-header -->
 # NCode.ReparsePoints
+
+[![CI](https://github.com/NCodeGroup/NCode.ReparsePoints/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/NCodeGroup/NCode.ReparsePoints/actions/workflows/ci.yml?query=branch%3Amaster) [![Target framework](https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fraw.githubusercontent.com%2FNCodeGroup%2FNCode.ReparsePoints%2Fmaster%2Fsrc%2FNCode.ReparsePoints%2FNCode.ReparsePoints.csproj&query=%2F%2FTargetFramework%20%7C%20%2F%2FTargetFrameworks&label=target&logo=dotnet&color=512BD4)](https://www.nuget.org/packages/NCode.ReparsePoints#supportedframeworks-body-tab) [![License](https://img.shields.io/github/license/NCodeGroup/NCode.ReparsePoints)](https://github.com/NCodeGroup/NCode.ReparsePoints/blob/master/LICENSE.txt)
+<!-- /template:package-header -->
 
 Create and inspect Win32 file and folder reparse points such as hard links, junctions (also known as soft links) and symbolic links. The library wraps the Win32 APIs through P/Invoke, so it runs only on Windows, and targets .NET Framework 4.5.1.
 

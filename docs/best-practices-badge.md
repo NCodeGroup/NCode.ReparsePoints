@@ -56,7 +56,7 @@ Not registered yet. With one maintainer, silver stops below 100%: `access_contin
 
 ## Also Supported
 
-OpenSSF Scorecard runs on every push to `main` and once a week (`.github/workflows/scorecard.yml`), and
+OpenSSF Scorecard runs on every push to `master` and once a week (`.github/workflows/scorecard.yml`), and
 each release carries provenance attestations and an SBOM (`.github/workflows/release-provenance.yml`, which
 `publish.yml` calls,
 [ADR-0151](decisions/project-template/0151-release-follow-ups-are-jobs-publish-calls.md)).

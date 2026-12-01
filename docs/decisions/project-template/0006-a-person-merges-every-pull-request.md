@@ -1,6 +1,6 @@
 # 0006. A person merges every pull request; an agent never does
 
-- **Status:** Accepted (amended by 0022, 0034 and 0041)
+- **Status:** Accepted (amended by 0022, 0034, 0041 and 0065)
 - **Date:** 2026-10-31
 
 ## Context
@@ -67,6 +67,9 @@ a pull request that updates anything else, and every other pull request are stil
 
 ## Consequences
 
+- Under the Landing section's `merge: auto`, [ADR-0065](0065-under-merge-auto-an-agent-lands-a-clean-pull-request-through-auto-merge.md)
+  amends this record: under it, an agent marks a clean pull request ready and turns on auto-merge. `merge: person`,
+  the default, keeps it as written.
 - No agent's change reaches the default branch without a person's explicit action. The one change that merges without
   one is a minor or patch bump of the NCode Review pin, which a person already reviewed as that release.
 - Opening and merging are two steps, and the person may batch reviews; `/continue-plan` shows where each open plan

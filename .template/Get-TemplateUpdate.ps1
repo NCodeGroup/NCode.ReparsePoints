@@ -108,8 +108,8 @@ if (-not $current) { throw "Can't read the project's template version from .temp
 
 $src = Get-Answer $answersFile '_src_path'
 if (-not $src) { throw '.copier-answers.yml has no _src_path, the address of the template.' }
-# Copier's gh: shorthand, and the template's old address, which GitHub only redirects. Update-Project.ps1 moves a project
-# off the same old address; change both together.
+# Copier's gh: shorthand, and the template's old address, which GitHub only redirects. Update-Project.ps1 moves a
+# project off the same old address; change both together.
 if ($src -match '^gh:(.+)\z') { $src = "https://github.com/$($Matches[1])" }
 if ($src -match '^https://github\.com/polewskm/project-template(?:\.git)?/?\z') { $src = 'https://github.com/NCodeGroup/project-template.git' }
 # A project created from a local clone of the template names that folder, which no other PC has: read the

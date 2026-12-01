@@ -24,7 +24,8 @@
 
 root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
 [ -f "$root/AGENTS.md" ] || exit 0
-# The template's New-Project.ps1 (Set-ProtectHook) writes this line and its tools/Set-RepositoryBaseline.ps1 (Read-ProtectHook) reads it too; keep the three in step.
+# The template's New-Project.ps1 (Set-ProtectHook) writes this line and its tools/Set-RepositoryBaseline.ps1
+# (Read-ProtectHook) reads it too; keep the three in step.
 protect=$(awk '{ sub(/\r$/, "") } /^## Landing[[:space:]]*$/ { landing = 1; next } landing && /^## / { exit } landing && /^- protect:/ { print $3; exit }' "$root/AGENTS.md") || {
     echo "pre-push: can't read the protect value from AGENTS.md's Landing section, because awk is missing or failed. Put awk on PATH and push again." >&2
     exit 1

@@ -1,6 +1,6 @@
 # 0022. Where NCode Review approves, the ruleset requires an approval and pull requests open as drafts
 
-- **Status:** Accepted (amended by 0031, 0034, 0036, 0041, 0043 and 0044)
+- **Status:** Accepted (amended by 0031, 0034, 0036, 0041, 0043, 0044 and 0065)
 - **Date:** 2026-11-15
 - **Amends:** 0005, 0006, 0019, 0020, 0150
 
@@ -47,6 +47,8 @@ review when the review is clean. Last-push approval at zero approvals blocked NC
 - Dependabot pull requests wait for a maintainer's approval.
 - An existing project adopts this by pinning NCode Review v1.4.0, adding `approve: true`, setting `draft: yes` and
   rerunning the baseline.
+- Under `merge: auto`, marking a draft ready is the agent's step once the pull request is clean, not the maintainer's
+  review ([ADR-0065](0065-under-merge-auto-an-agent-lands-a-clean-pull-request-through-auto-merge.md)).
 
 ## References
 

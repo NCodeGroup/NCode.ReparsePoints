@@ -140,7 +140,7 @@ The [silver criteria](https://www.bestpractices.dev/en/criteria/1), 55 in all.
 | `governance` | MUST | no | yes | **Met**: [GOVERNANCE.md](../GOVERNANCE.md). |
 | `code_of_conduct` | MUST | no | yes | **Met**: [CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md), the Contributor Covenant 2.1. |
 | `roles_responsibilities` | MUST | no | yes | **Check**: [GOVERNANCE.md](../GOVERNANCE.md), Roles; Met once its Who column names the maintainers; it ships as 'The repository's owners', so leave it `?` until the project fills the names in. |
-| `access_continuity` | MUST | no | yes | **Person**: a second owner of the GitHub organization and of the nuget.org packages, as [GOVERNANCE.md](../GOVERNANCE.md#continuity) says. Unmet with one maintainer, which keeps silver from being earned. |
+| `access_continuity` | MUST | no | yes | **Person**: a second owner of the GitHub organization and of the nuget.org packages, as [GOVERNANCE.md](../GOVERNANCE.md) says. Unmet with one maintainer, which keeps silver from being earned. |
 | `bus_factor` | SHOULD | no | yes | **Person**: two or more people who could carry the project on; Unmet with one maintainer. |
 | `documentation_roadmap` | MUST | no | yes | **Check**: [ROADMAP.md](../ROADMAP.md); Met once its prompts are replaced with the project's plans. |
 | `documentation_architecture` | MUST | yes | yes | **Check**: [architecture.md](architecture.md); Met once its sections are written. |
@@ -202,8 +202,8 @@ The [silver criteria](https://www.bestpractices.dev/en/criteria/1), 55 in all.
 | `crypto_tls12` | SHOULD | yes | no | **Check**: N/A without TLS; otherwise Met when nothing pins a protocol older than TLS 1.2. |
 | `crypto_certificate_verification` | MUST | yes | no | **Check**: N/A without TLS; otherwise Met when nothing turns certificate verification off ([Checks](#checks)). |
 | `crypto_verification_private` | MUST | yes | no | **Check**: the same evidence. |
-| `signed_releases` | MUST | yes | no | **Met**: nuget.org signs each package, and each release carries build provenance; [SECURITY.md](../SECURITY.md#verify-a-package) says how to verify both. |
-| `version_tags_signed` | SUGGESTED | no | no | **Check**: Met while the repository is public and `AGENTS.md`'s Landing section says `release: tag` or `release: tag+release`: `.github/workflows/tag-release.yml` then signs each release tag with gitsign, and [SECURITY.md](../SECURITY.md#verify-a-release), Verify a Release, says how to check it ([ADR-0028](decisions/project-template/0028-github-releases-are-immutable-and-their-tags-signed.md)); a private repository's tags stay unsigned. |
+| `signed_releases` | MUST | yes | no | **Met**: nuget.org signs each package, and each release carries build provenance; [SECURITY.md](../SECURITY.md) says how to verify both. |
+| `version_tags_signed` | SUGGESTED | no | no | **Check**: Met while the repository is public and `AGENTS.md`'s Landing section says `release: tag` or `release: tag+release`: `.github/workflows/tag-release.yml` then signs each release tag with gitsign, and [SECURITY.md](../SECURITY.md) says how to check it ([ADR-0028](decisions/project-template/0028-github-releases-are-immutable-and-their-tags-signed.md)); a private repository's tags stay unsigned. |
 | `input_validation` | MUST | yes | no | **Check**: list the entry points that take untrusted input and the checks each one makes. A library that parses or deserializes caller-supplied data is not N/A; N/A holds only for software that reads no input from outside its own process. |
 | `hardening` | SHOULD | yes | no | **Check**: name the hardening in place, such as least-privilege workflow tokens, path guards and scoped credentials, e.g. every workflow sets `permissions: {}` and grants per job, actions are pinned to full commit SHAs, and `build/BannedSymbols.txt` bans unsafe APIs at build time. |
 | `assurance_case` | MUST | no | yes | **Check**: [assurance-case.md](assurance-case.md); Met once its threat model, trust boundary, principles and weaknesses are written. |
@@ -234,7 +234,7 @@ The [gold criteria](https://www.bestpractices.dev/en/criteria/2), 23 in all.
 | Criterion | Req | N/A | URL | Answer and evidence |
 | --- | --- | --- | --- | --- |
 | `repo_distributed` | MUST | no | no | **Met**: Git; autofill. |
-| `small_tasks` | MUST | no | yes | **Unmet**: the project takes no outside code yet, as its `contributions` answer, `curated`, and [README.md](../README.md) say, so it offers no small tasks for new contributors and uses no `good first issue` label ([ADR-0052](decisions/project-template/0052-each-repository-states-its-contribution-policy-and-the-baseline-enforces-it.md), [ADR-0058](decisions/project-template/0058-a-projects-contribution-policy-is-cited-from-its-readme.md)). It is Met once the answer is `open` and open issues carry that label. |
+| `small_tasks` | MUST | no | yes | **Unmet**: the project takes no outside code yet, as its `contributions` answer, `curated`, and [README.md](../README.md) say, so it offers no small tasks for new contributors and uses no `good first issue` label: a `curated` project invites a pull request in a comment on its issue, never with that label or `help wanted` ([ADR-0052](decisions/project-template/0052-each-repository-states-its-contribution-policy-and-the-baseline-enforces-it.md), [ADR-0058](decisions/project-template/0058-a-projects-contribution-policy-is-cited-from-its-readme.md), [ADR-0059](decisions/project-template/0059-a-curated-project-invites-a-pull-request-on-its-issue-never-with-a-label.md)). It is Met once the answer is `open` and open issues carry that label. |
 | `require_2FA` | MUST | no | no | **Person**: the GitHub organization requires two-factor authentication; only an owner can set and confirm it. Autofill's answer ('GitHub requires 2FA as of March 2023') is not evidence of the organization's own setting: an owner confirms it, and it stays Unmet until then. |
 | `secure_2FA` | SHOULD | no | no | **Person**: the organization allows only secure two-factor methods. Autofill's answer ('GitHub requires 2FA as of March 2023') is not evidence of the organization's own setting: an owner confirms it, and it stays Unmet until then. |
 
@@ -257,7 +257,7 @@ The [gold criteria](https://www.bestpractices.dev/en/criteria/2), 23 in all.
 | `crypto_used_network` | MUST | yes | no | **Check**: N/A without network calls; otherwise Met when every call uses HTTPS or another secure protocol ([Checks](#checks)). |
 | `crypto_tls12` | MUST | yes | no | **Check**: N/A without TLS; otherwise Met when nothing pins a protocol older than TLS 1.2. |
 | `hardened_site` | MUST | no | yes | **Check**: Met when the sites are GitHub and nuget.org, which send HSTS, a content security policy and `X-Content-Type-Options`; cite a header check ([Checks](#checks)). Autofill saves a bare 'Found all required security hardening headers.' with no URL: write 'Checked <date> with `curl -sI` on <the sites' addresses>: strict-transport-security, content-security-policy and x-content-type-options are present' and link the address. |
-| `security_review` | MUST | no | no | **Person**: a security review in the last 5 years that considered the security requirements and the trust boundary, recorded in [assurance-case.md](assurance-case.md#security-reviews); the assurance case alone isn't one. |
+| `security_review` | MUST | no | no | **Person**: a security review in the last 5 years that considered the security requirements and the trust boundary, recorded in [assurance-case.md](assurance-case.md); the assurance case alone isn't one. |
 | `hardening` | MUST | yes | yes | **Check**: name the hardening in place, such as least-privilege workflow tokens, path guards and scoped credentials, e.g. every workflow sets `permissions: {}` and grants per job, actions are pinned to full commit SHAs, and `build/BannedSymbols.txt` bans unsafe APIs at build time. |
 
 ### Analysis
@@ -272,12 +272,12 @@ The [gold criteria](https://www.bestpractices.dev/en/criteria/2), 23 in all.
 These criteria need people or their settings, which the template can't supply. Check them before registering, so the
 level to expect is known up front:
 
-- `access_continuity` (silver MUST): a second owner of the GitHub organization and of the nuget.org packages, as [GOVERNANCE.md](../GOVERNANCE.md#continuity) says. With one maintainer, silver stops below 100% here, whatever else is met.
+- `access_continuity` (silver MUST): a second owner of the GitHub organization and of the nuget.org packages, as [GOVERNANCE.md](../GOVERNANCE.md) says. With one maintainer, silver stops below 100% here, whatever else is met.
 - `bus_factor` (silver SHOULD, gold MUST) and `two_person_review` (gold MUST): a second maintainer; NCode Review's approval is a bot's, not a person's.
 - `contributors_unassociated` (gold MUST): two significant contributors from different organizations.
 - `small_tasks` (gold MUST): unmet while the `contributions` answer isn't `open`: the project takes no outside code yet, so it offers no small tasks to new contributors.
 - `require_2FA` (gold MUST) and `secure_2FA` (gold SHOULD): the GitHub organization requires two-factor authentication, with secure methods only; only an owner can confirm it. Autofill's answer ('GitHub requires 2FA as of March 2023') is not evidence of the organization's own setting: an owner confirms it, and it stays Unmet until then.
-- `security_review` (gold MUST): a security review in the last five years, recorded in [assurance-case.md](assurance-case.md#security-reviews).
+- `security_review` (gold MUST): a security review in the last five years, recorded in [assurance-case.md](assurance-case.md).
 - `dco` (silver SHOULD): unmet by choice: the template asks for a `Signed-off-by` line only where the `contributions` answer is `open`.
 
 The Gap rows are the rest: each stays Unmet until the project, or a later template version, closes it.

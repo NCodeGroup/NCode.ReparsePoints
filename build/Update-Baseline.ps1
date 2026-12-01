@@ -99,7 +99,7 @@ foreach ($candidate in $candidates) {
 }
 
 if ($setterFiles.Count -eq 0) {
-    Write-Host 'No Directory.Build.props or project file sets PackageValidationBaselineVersion: set it once by hand, as the template''s ADR-0147 says, and this script raises it from then on.'
+    Write-Host 'No Directory.Build.props or project file sets PackageValidationBaselineVersion: set it once by hand, as the template''s ADR-0147 says, and this script raises it from then on. A pre-release project sets none before its first stable release (the template''s ADR-0157).'
     return
 }
 if ($changed.Count -eq 0) {

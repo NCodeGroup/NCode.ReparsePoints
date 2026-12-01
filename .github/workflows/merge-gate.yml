@@ -1,0 +1,46 @@
+name: Merge gate
+
+# Under merge: auto in AGENTS.md's Landing section, checks the merge gate every week and after each change to the
+# default branch's workflows, AGENTS.md or .copier-answers.yml. It keeps one open issue labeled merge-gate while a part
+# of the gate is missing, and closes it once nothing is (the template's ADR-0064). A part its token should read but
+# can't, such as a ruleset or a file whose read failed, fails the run and leaves the issue as it is. Under merge:
+# person, the default, it closes any such issue and does nothing else. The workflow's token can't read every part:
+# tools/Set-RepositoryBaseline.ps1 and the landing stage check those with a maintainer's token. The template owns this
+# file: a template update replaces it, so a local edit is lost.
+on:
+  schedule:
+    - cron: '23 6 * * 2'
+  push:
+    branches: [master]
+    paths:
+      - '.github/workflows/**'
+      - 'AGENTS.md'
+      - '.copier-answers.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: merge-gate
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Merge gate check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Opens, edits and closes the merge-gate issue; the only write the workflow needs.
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the merge gate and keep its issue
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: ./.template/Test-MergeGate.ps1 -KeepIssue

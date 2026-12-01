@@ -49,8 +49,7 @@ A GitHub repository's releases are immutable, and a public repository's release 
   after a release is published can't have immutable releases whatever the template does; `publish.yml` is the
   project's, so a template update would never move an existing library to that order; a rerun of Publish packages
   and a backfill through `release-provenance.yml` attach files to a release already published, which an immutable
-  release refuses; and each release would stay a draft, its notes unseen, until a person approves the `nuget`
-  environment's deployment.
+  release refuses; and each release would stay a draft, its notes unseen, until its packages were pushed.
 - Immutable releases wherever no workflow attaches files to a published release, and mutable ones elsewhere (chosen).
 
 ## Consequences
