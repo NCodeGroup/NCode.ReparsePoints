@@ -6,10 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- From project-template v0.156.0, `/run-epic #<number>`, which takes an epic in this repository from open to closed one pass at a time through `/run-issues-all-in`, `/run-feedback`, `/ship-plan` and `/finish-plan`, and keeps one status comment on the epic.
+
 ### Changed
 
 - Package validation compares each package with the published 1.2.0 package.
 - The repository follows project-template v0.154.5, whose fixes let several template updates run at once on one PC and let `/run-feedback` recommend the merge of a pull request whose first review finds nothing; `.github/workflows/code-review.yml` drops NCode Review v1.7.0's cooldown exception, which has aged past ADR-0009's three days. ([#18](https://github.com/NCodeGroup/NCode.ReparsePoints/issues/18))
+- The repository follows project-template v0.156.0: `/plan-template-update` judges the open follow-up issues against the update, a template update's pull request closes each follow-up it completes, and `/run-issues`, `/run-issues-all-in` and `/run-feedback` open their merge recommendation with `Autopilot: ready to merge at <commit>.`
 
 ## [1.2.0] - 2026-11-30
 
