@@ -1,6 +1,6 @@
 # 0049. An issue that waits on other work is filed blocked by that work's issue
 
-- **Status:** Accepted (amended by 0050)
+- **Status:** Accepted (amended by 0050, 0070)
 - **Date:** 2026-11-28
 - **Amends:** 0042
 

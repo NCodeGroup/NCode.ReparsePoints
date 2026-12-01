@@ -43,7 +43,9 @@
     answer in .copier-answers.yml names, a library's own, or else .github/workflows/publish.yml, when the project has
     it, with a workflow_dispatch event on the tag, passing the tag as the tag input when the workflow declares one. It
     fails, naming the trigger, when one of them has no workflow_dispatch trigger, and naming the answer when a workflow
-    the answer names doesn't exist.
+    the answer names doesn't exist. Where the project builds a container image, it also starts
+    .github/workflows/publish-image.yml the same way, with the tag as input, and fails naming the trigger when it has
+    none (the template's ADR-0071).
 
 .PARAMETER Commit
     The commit to tag: in the workflow, the commit the push made main point to.
@@ -211,6 +213,12 @@ function Get-PackagePublisher([string]$Root) {
     @('.github/workflows/publish.yml' | Where-Object { Test-Path -LiteralPath (Join-Path $Root $_) -PathType Leaf })
 }
 
+# The template's workflow that publishes the project's container image, when the project has it (the template's
+# ADR-0071).
+function Get-ImagePublisher([string]$Root) {
+    @('.github/workflows/publish-image.yml' | Where-Object { Test-Path -LiteralPath (Join-Path $Root $_) -PathType Leaf })
+}
+
 $root = (& git rev-parse --show-toplevel)
 if ($LASTEXITCODE) { throw 'Run this in a clone of the repository.' }
 $agents = Join-Path $root 'AGENTS.md'
@@ -328,11 +336,12 @@ if ($release -eq 'tag+release') {
 }
 
 # A release made with the workflow's GITHUB_TOKEN starts no other workflow, so a .NET library's publishing workflows,
-# which run on a published release, are started through workflow_dispatch (the template's ADR-0137).
+# which run on a published release, and a project's publish-image.yml, which pushes its container image, are started
+# through workflow_dispatch (the template's ADR-0137 and ADR-0071).
 if ($publishedNow) {
     $untriggered = [Collections.Generic.List[string]]::new()
     $missing = [Collections.Generic.List[string]]::new()
-    foreach ($workflow in @(Get-PackagePublisher $root)) {
+    foreach ($workflow in @(Get-PackagePublisher $root) + @(Get-ImagePublisher $root)) {
         $path = Join-Path $root $workflow
         if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { $missing.Add($workflow); continue }
         $text = Get-Content -LiteralPath $path -Raw
@@ -349,6 +358,8 @@ if ($publishedNow) {
     $messages = @($missing | ForEach-Object { "Published the release $version, but $_, which the nuget_publisher answer in .copier-answers.yml names as this library's publishing workflow, doesn't exist, so nothing publishes its packages from it. Correct the answer, which .\.template\Update-Project.ps1 sets to the workflows that run nuget push, or restore the workflow, then run it from the Actions tab on the tag $version." }) + @($untriggered | ForEach-Object {
             if ($_ -eq '.github/workflows/publish.yml') {
                 "Published the release $version, but .github/workflows/publish.yml has no workflow_dispatch trigger, so nothing publishes its packages: a release made with the workflow's token starts no other workflow. Add the trigger with a tag input, as the project template's publish.yml has it, then run Publish packages from the Actions tab with the tag $version."
+            } elseif ($_ -eq '.github/workflows/publish-image.yml') {
+                "Published the release $version, but .github/workflows/publish-image.yml has no workflow_dispatch trigger, so nothing publishes its container image: a release made with the workflow's token starts no other workflow. Add the trigger with a tag input, as the project template's publish-image.yml has it, then run Publish container image from the Actions tab with the tag $version."
             } else {
                 "Published the release $version, but $_, which the nuget_publisher answer in .copier-answers.yml names as this library's publishing workflow, has no workflow_dispatch trigger, so nothing publishes its packages: a release made with the workflow's token starts no other workflow. Add a workflow_dispatch trigger to it, reading the tag from inputs.tag or github.ref_name when the run has no release, then run it from the Actions tab on the tag $version."
             }
