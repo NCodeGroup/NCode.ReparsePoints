@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 
 - Package validation compares each package with the published 1.2.0 package.
+- The repository follows project-template v0.154.5, whose fixes let several template updates run at once on one PC and let `/run-feedback` recommend the merge of a pull request whose first review finds nothing; `.github/workflows/code-review.yml` drops NCode Review v1.7.0's cooldown exception, which has aged past ADR-0009's three days. ([#18](https://github.com/NCodeGroup/NCode.ReparsePoints/issues/18))
 
 ## [1.2.0] - 2026-11-30
 
