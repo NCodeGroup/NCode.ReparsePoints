@@ -10,7 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
-- A dev container, `.devcontainer/`, for a GitHub Codespace or VS Code's Dev Containers; CI's `Markdown checks` job, which fails on a relative link or heading anchor that points nowhere; and `.github/workflows/dependency-review.yml`, which fails a pull request that adds a dependency with a known vulnerability. ([#29](https://github.com/NCodeGroup/NCode.ReparsePoints/issues/29))
+- From project-template v0.154.1, a dev container, `.devcontainer/`, for a GitHub Codespace or VS Code's Dev Containers; CI's `Markdown checks` job, which fails on a relative link or heading anchor that points nowhere; and `.github/workflows/dependency-review.yml`, which fails a pull request that adds a dependency with a known vulnerability. ([#29](https://github.com/NCodeGroup/NCode.ReparsePoints/issues/29))
 
 ### Changed
 
