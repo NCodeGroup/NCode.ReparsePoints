@@ -11,7 +11,8 @@ name: Tag and publish release
 # the same commit, and the release job waits for it to pass. It runs on every push to master because the
 # script does nothing when the tag and the release exist. For a .NET library, the script starts publish.yml, or the
 # workflows the nuget_publisher answer names, through workflow_dispatch after it publishes the release, because the
-# workflow's token starts no other workflow.
+# workflow's token starts no other workflow. Where the project builds a container image, it starts publish-image.yml
+# the same way.
 #
 # The project owns this file (project_owned_files in .copier-answers.yml): a template update shows its changes instead
 # of replacing it. To retry a run that failed, choose Re-run failed jobs on that run in the Actions tab: it tags the
