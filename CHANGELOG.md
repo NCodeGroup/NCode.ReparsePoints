@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- Package validation compares each package with the published 1.2.0 package.
+
 ## [1.2.0] - 2026-11-30
 
 ### Added
