@@ -6,6 +6,6 @@
   <!-- This project's own settings. Anything set here overrides the template's. -->
   <PropertyGroup>
     <!-- The newest version on nuget.org, which every pack is validated against (ADR-0147); the release workflow's pull request raises it. -->
-    <PackageValidationBaselineVersion>1.0.2</PackageValidationBaselineVersion>
+    <PackageValidationBaselineVersion>1.2.0</PackageValidationBaselineVersion>
   </PropertyGroup>
 </Project>
