@@ -9,12 +9,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 
 - From project-template v0.156.0, `/run-epic #<number>`, which takes an epic in this repository from open to closed one pass at a time through `/run-issues-all-in`, `/run-feedback`, `/ship-plan` and `/finish-plan`, and keeps one status comment on the epic.
+- From project-template v0.157.0, `/run-epic <owner/repo>#<number>`, which runs an epic in another repository, such as a planning repository, across the repositories its Repositories callout names, and holds a story until its blocker's release is published.
 
 ### Changed
 
 - Package validation compares each package with the published 1.2.0 package.
 - The repository follows project-template v0.154.5, whose fixes let several template updates run at once on one PC and let `/run-feedback` recommend the merge of a pull request whose first review finds nothing; `.github/workflows/code-review.yml` drops NCode Review v1.7.0's cooldown exception, which has aged past ADR-0009's three days. ([#18](https://github.com/NCodeGroup/NCode.ReparsePoints/issues/18))
 - The repository follows project-template v0.156.0: `/plan-template-update` judges the open follow-up issues against the update, a template update's pull request closes each follow-up it completes, and `/run-issues`, `/run-issues-all-in` and `/run-feedback` open their merge recommendation with `Autopilot: ready to merge at <commit>.`
+- The repository follows project-template v0.158.0: Stop the Line leaves Dependabot's update jobs out of the runs on the default branch's newest commit, `/plan-template-update` takes a project-owned hunk that an open follow-up deferred, and `AGENTS.md` and `tag-release.yml` describe the container-image publishing a project with a Dockerfile gets, which this repository doesn't use.
+
+### Fixed
+
+- `publish.yml` names the default branch when it refuses a release tag whose commit isn't on it; the message left the branch out.
 
 ## [1.2.0] - 2026-11-30
 
