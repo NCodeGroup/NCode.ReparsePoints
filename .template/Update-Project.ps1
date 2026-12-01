@@ -35,8 +35,8 @@
                       both sides conflict. An adopted project's own lines at the end of .gitignore,
                       .gitattributes and .editorconfig are set aside while Copier merges, so they never
                       conflict. A catch-all text rule among .gitattributes' kept lines, such as * text eol=lf,
-                      is left out, as the template's Adopt-Project.ps1 leaves it out, and the script says so: it came after
-                      the template's binary rules and overrode them.
+                      is left out, as the template's Adopt-Project.ps1 leaves it out, and the script says so: it came
+                      after the template's binary rules and overrode them.
       Project-owned   Written once, never touched again (copier.yml's _skip_if_exists). When the template changed
                       one since the project's version, the script shows the template's change, rendered with
                       the project's answers, leaving out what the project's file already has.
@@ -93,11 +93,24 @@
     about a publish.yml that packs without -p:PublicRelease=true and, when
     build/ProjectTemplate.props references Nerdbank.GitVersioning, as a library's does, names the files that
     reference it themselves (the template's ADR-0138).
-    It also names each job of the project's own workflows, other than publish.yml, that builds, packs, tests without --no-build or pushes packages with an actions/checkout step without fetch-depth: 0 whose folder holds such a step's working directory (its working-directory:, or the job's or the workflow's defaults:), on which Nerdbank.GitVersioning fails the build, or with a -p:Version argument, which it ignores; when it can't tell which checkout a step runs in, it names each shallow checkout of the job.
-    Such a library's nuget_publisher answer names its own publishing workflows, so the update also leaves out or deletes release-provenance.yml and raise-baseline.yml, and its documents name those workflows instead of publish.yml.
-    For a .NET library on GitHub whose AGENTS.md Landing section says release: none or tag, or has no release line, it names the one-line change to - release: tag+release, under which tag-release.yml tags and publishes each release as its pull request merges and starts the publishing workflow, also when the project is already up to date; it says nothing while .github/workflows/tag-release.yml is missing or a workflow the nuget_publisher answer names has no workflow_dispatch trigger or doesn't exist, and never changes AGENTS.md (the template's ADR-0016 and ADR-0137). The note also names ./.template/Publish-Release.ps1 -Policy and the ## [Unreleased] Changed entry that records the change (the template's ADR-0032 item 2).
-    When -Data turns csharp_format on, it counts the C# files that don't start with the header .editorconfig sets and names the first five, because IDE0073 then fails the build for each (the template's ADR-0148); it rewrites none.
-    An existing project keeps off the checks a new one starts with until -Data turns them on: csharp_format, node_lint, coverage_gate and file_headers are false when its answers lack them.
+    It also names each job of the project's own workflows, other than publish.yml, that builds, packs, tests without
+    --no-build or pushes packages with an actions/checkout step without fetch-depth: 0 whose folder holds such a step's
+    working directory (its working-directory:, or the job's or the workflow's defaults:), on which
+    Nerdbank.GitVersioning fails the build, or with a -p:Version argument, which it ignores; when it can't tell which
+    checkout a step runs in, it names each shallow checkout of the job.
+    Such a library's nuget_publisher answer names its own publishing workflows, so the update also leaves out or deletes
+    release-provenance.yml and raise-baseline.yml, and its documents name those workflows instead of publish.yml.
+    For a .NET library on GitHub whose AGENTS.md Landing section says release: none or tag, or has no release line, it
+    names the one-line change to - release: tag+release, under which tag-release.yml tags and publishes each release as
+    its pull request merges and starts the publishing workflow, also when the project is already up to date; it says
+    nothing while .github/workflows/tag-release.yml is missing or a workflow the nuget_publisher answer names has no
+    workflow_dispatch trigger or doesn't exist, and never changes AGENTS.md (the template's ADR-0016 and ADR-0137). The
+    note also names ./.template/Publish-Release.ps1 -Policy and the ## [Unreleased] Changed entry that records the
+    change (the template's ADR-0032 item 2).
+    When -Data turns csharp_format on, it counts the C# files that don't start with the header .editorconfig sets and
+    names the first five, because IDE0073 then fails the build for each (the template's ADR-0148); it rewrites none.
+    An existing project keeps off the checks a new one starts with until -Data turns them on: csharp_format, node_lint,
+    coverage_gate and file_headers are false when its answers lack them.
     A blank license answer beside a package_license answer, which template v0.63.0 replaced with license, takes that
     value, and the update says so. A NuGet package needs a license: when the answers and -Data give a library none, it
     stops before it changes anything and prints the -Data @{ license = '<SPDX expression, such as MIT or Apache-2.0>' }
@@ -133,9 +146,22 @@
     in .github/workflows runs on a release event or uploads release assets, whose releases the template's
     tools/Set-RepositoryBaseline.ps1 leaves mutable, it says to delete or leave out that paragraph, also when the
     project is already up to date (the template's ADR-0028).
-    With NCode Review, when .github/workflows/code-review.yml pins NCodeGroup/code-review before v1.5.0, passes no approve: true or passes approve: true without approver-private-key, or AGENTS.md's Landing section doesn't say draft: yes, it says what to change, to store the approver's key with tools/Enable-CodeReview.ps1 -ApproverPrivateKeyPath from NCodeGroup/code-review and to run the template's tools/Set-RepositoryBaseline.ps1 again, also when the project is already up to date (the template's ADR-0022 and ADR-0036).
-    When the update adds .github/workflows/codeql.yml, it says to run tools/Set-RepositoryBaseline.ps1 once the update merges, which turns CodeQL's default setup off, since GitHub refuses the workflow's results until then (the template's ADR-0044). It leaves .github/workflows/codeql.yml out of a project whose own workflow already runs CodeQL on pull_request, as tools/Set-RepositoryBaseline.ps1 counts one, and says so (the template's ADR-0047). When the project's .github/workflows/codeql.yml has no condition that skips the Analyze jobs in a private repository, it names the template's change that adds it, since GitHub Free offers no code scanning there (the template's ADR-0056).
-    It leaves .devcontainer/devcontainer.json and .devcontainer/Dockerfile out of a project with a dev container configuration of its own, .devcontainer.json, .devcontainer/devcontainer.json or .devcontainer/<folder>/devcontainer.json, and says so, naming it; either file the project deleted stays deleted, as every project-owned file does. When the update adds .devcontainer/devcontainer.json and README.md doesn't name .devcontainer, it prints the paragraph that points to the dev container (the template's ADR-0062).
+    With NCode Review, when .github/workflows/code-review.yml pins NCodeGroup/code-review before v1.5.0, passes no
+    approve: true or passes approve: true without approver-private-key, or AGENTS.md's Landing section doesn't say
+    draft: yes, it says what to change, to store the approver's key with tools/Enable-CodeReview.ps1
+    -ApproverPrivateKeyPath from NCodeGroup/code-review and to run the template's tools/Set-RepositoryBaseline.ps1
+    again, also when the project is already up to date (the template's ADR-0022 and ADR-0036).
+    When the update adds .github/workflows/codeql.yml, it says to run tools/Set-RepositoryBaseline.ps1 once the update
+    merges, which turns CodeQL's default setup off, since GitHub refuses the workflow's results until then (the
+    template's ADR-0044). It leaves .github/workflows/codeql.yml out of a project whose own workflow already runs CodeQL
+    on pull_request, as tools/Set-RepositoryBaseline.ps1 counts one, and says so (the template's ADR-0047). When the
+    project's .github/workflows/codeql.yml has no condition that skips the Analyze jobs in a private repository, it
+    names the template's change that adds it, since GitHub Free offers no code scanning there (the template's ADR-0056).
+    It leaves .devcontainer/devcontainer.json and .devcontainer/Dockerfile out of a project with a dev container
+    configuration of its own, .devcontainer.json, .devcontainer/devcontainer.json
+    or .devcontainer/<folder>/devcontainer.json, and says so, naming it; either file the project deleted stays deleted,
+    as every project-owned file does. When the update adds .devcontainer/devcontainer.json and README.md doesn't
+    name .devcontainer, it prints the paragraph that points to the dev container (the template's ADR-0062).
 
     On Windows it stops before it changes anything when the project's template version has a path Git for Windows
     refuses to check out, such as the uses_node file names of v0.69.0 to v0.75.0, because the update starts with
@@ -194,10 +220,11 @@ function Get-PreReleaseAnswer {
     'tracked'
 }
 
-# The release_policy answer, which Copier never records (copier.yml says when: false): the value of the "- release:" line of
-# AGENTS.md's Landing section, none without the line, as .template/Publish-Release.ps1 reads it. Nothing for a value that
-# script refuses or without AGENTS.md, so the answer's default applies. Runs in the project folder.
-# tools/adopt/Adoption.psm1 has a deliberate copy of this function for the template's Adopt-Project.ps1. Change both together; tests/Test-UpdateNotes.ps1 runs both copies through the same cases.
+# The release_policy answer, which Copier never records (copier.yml says when: false): the value of the "- release:"
+# line of AGENTS.md's Landing section, none without the line, as .template/Publish-Release.ps1 reads it. Nothing for a
+# value that script refuses or without AGENTS.md, so the answer's default applies. Runs in the project folder.
+# tools/adopt/Adoption.psm1 has a deliberate copy of this function for the template's Adopt-Project.ps1. Change both
+# together; tests/Test-UpdateNotes.ps1 runs both copies through the same cases.
 function Get-ReleasePolicyAnswer {
     $agents = 'AGENTS.md'
     if (-not (Test-Path -LiteralPath $agents -PathType Leaf)) { return }
@@ -219,19 +246,24 @@ function Get-OptInData {
     }
 }
 
-# A project from before the license question has no license answer: an update keeps it without a license rather than giving it copier.yml's Apache-2.0 default (ADR-0024); -Data sets one.
+# A project from before the license question has no license answer: an update keeps it without a license rather than
+# giving it copier.yml's Apache-2.0 default (ADR-0024); -Data sets one.
 function Get-LicenseData {
     if (-not $Data.ContainsKey('license') -and -not (Select-String -LiteralPath .copier-answers.yml -Pattern '^license:' -Quiet)) { '--data', 'license=' }
 }
 
-# A library from before template v0.63.0 recorded its packages' license as package_license, which v0.63.0 replaced with license: the value to carry over when the license answer is blank and -Data gives none, else nothing.
+# A library from before template v0.63.0 recorded its packages' license as package_license, which v0.63.0 replaced with
+# license: the value to carry over when the license answer is blank and -Data gives none, else nothing.
 function Get-PackageLicenseAnswer {
     if ($Data.ContainsKey('license') -or "$(Get-Answer 'license')".Trim()) { return }
     $value = "$(Get-Answer 'package_license')".Trim()
     if ($value) { $value }
 }
 
-# No license (ADR-0024): no LICENSE or COPYING file at the project's root. A blank answer gets the command that adds Apache-2.0; any other answer, one the template writes no file for or whose LICENSE.txt was deleted, is told to add that license's text. The template's Adopt-Project.ps1 prints the same lines; tests/Test-LicenseWarning.ps1 keeps them equal.
+# No license (ADR-0024): no LICENSE or COPYING file at the project's root. A blank answer gets the command that adds
+# Apache-2.0; any other answer, one the template writes no file for or whose LICENSE.txt was deleted, is told to add
+# that license's text. The template's Adopt-Project.ps1 prints the same lines; tests/Test-LicenseWarning.ps1 keeps them
+# equal.
 function Get-LicenseWarning {
     if (Get-ChildItem -LiteralPath $project -File | Where-Object Name -Match '^(LICEN[CS]E|COPYING)(\.\w+)?$') { return }
     $licenseAnswer = "$(Get-Answer 'license')".Trim()
@@ -277,7 +309,8 @@ function Get-BadgeReminder {
 
 # Owner/Name of the GitHub repository $Url names, an https address (with or without credentials), scp-style SSH or
 # ssh://, else nothing: the repository answer a library's README header links its badges to (the template's ADR-0055).
-# tools/adopt/Adoption.psm1 in the template has a deliberate copy, not shared code: this script runs on its own, from an older template's copy. Change both together; tests/Test-UpdateNotes.ps1 runs both copies on the same addresses.
+# tools/adopt/Adoption.psm1 in the template has a deliberate copy, not shared code: this script runs on its own, from an
+# older template's copy. Change both together; tests/Test-UpdateNotes.ps1 runs both copies on the same addresses.
 function Get-GitHubRepository([string]$Url) {
     if ($Url -cmatch '^(?:https://(?:[^@/]+@)?github\.com/|git@github\.com:|ssh://git@github\.com/)([A-Za-z0-9._-]+)/([A-Za-z0-9._-]+?)(?:\.git)?/?\z') { "$($Matches[1])/$($Matches[2])" }
 }
@@ -298,8 +331,12 @@ function Get-DefaultBranch {
     if ($branch -cmatch '^[A-Za-z0-9][A-Za-z0-9._-]*\z') { $branch }
 }
 
-# Whether the GitHub repository Owner/Name is private, as GitHub's REST API answers it, gh api repos/<Owner/Name> --jq .private, which is true for an internal repository too: Private is $true or $false, or $null when GitHub can't say, with Reason saying why. README.md, CONTRIBUTING.md and docs/replies.md word the maintainers policy by it (the template's ADR-0052).
-# tools/adopt/Adoption.psm1 has a deliberate copy of this function and the next for the template's Adopt-Project.ps1. Change both together; tests/Test-UpdateNotes.ps1 runs both copies through the same cases.
+# Whether the GitHub repository Owner/Name is private, as GitHub's REST API answers it, gh api repos/<Owner/Name>
+# --jq .private, which is true for an internal repository too: Private is $true or $false, or $null when GitHub can't
+# say, with Reason saying why. README.md, CONTRIBUTING.md and docs/replies.md word the maintainers policy by it (the
+# template's ADR-0052).
+# tools/adopt/Adoption.psm1 has a deliberate copy of this function and the next for the template's Adopt-Project.ps1.
+# Change both together; tests/Test-UpdateNotes.ps1 runs both copies through the same cases.
 function Get-RepositoryVisibility([string]$Repository) {
     if (-not $Repository) { return [pscustomobject]@{ Private = $null; Reason = 'the origin remote names no GitHub repository' } }
     if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { return [pscustomobject]@{ Private = $null; Reason = 'gh, the GitHub CLI, isn''t installed' } }
@@ -319,7 +356,8 @@ function Get-RepositoryVisibility([string]$Repository) {
     [pscustomobject]@{ Private = $null; Reason = "gh api repos/$Repository --jq .private $(if ($code) { 'failed' } else { 'answered' }): $said" }
 }
 
-# The note for a maintainers repository whose visibility GitHub couldn't give (Get-RepositoryVisibility): the files the run wrote say it is public for transparency.
+# The note for a maintainers repository whose visibility GitHub couldn't give (Get-RepositoryVisibility): the files the
+# run wrote say it is public for transparency.
 function Get-VisibilityNote([string]$Reason, [string[]]$Files) {
     ''
     "Visibility: GitHub couldn't say whether this repository is private ($Reason), so the files the run wrote keep the maintainers policy's wording for a public repository, `"public for transparency`": $($Files -join ', '). If the repository is private, change those words to `"private`" in each; they are the project's (the template's ADR-0052)."
@@ -350,8 +388,10 @@ function Get-ReadmeNote {
     'The template renders each of its blocks between their markers on every update. CI fails on each gap. /plan-template-update plans the step that brings the READMEs to the layout; ./.template/Test-Readme.ps1 names what is left.'
 }
 
-# tag-release.yml runs ci.yml as a reusable workflow before it tags a release (ADR-0026): without the trigger, no release is tagged.
-# tools/adopt/Adoption.psm1 has a deliberate copy of this function for the template's Adopt-Project.ps1. Change both together; tests/Test-UpdateNotes.ps1 runs both copies through the same cases.
+# tag-release.yml runs ci.yml as a reusable workflow before it tags a release (ADR-0026): without the trigger, no
+# release is tagged.
+# tools/adopt/Adoption.psm1 has a deliberate copy of this function for the template's Adopt-Project.ps1. Change both
+# together; tests/Test-UpdateNotes.ps1 runs both copies through the same cases.
 function Get-CiCallNote {
     $release = '.github/workflows/tag-release.yml'
     if (-not (Test-Path -LiteralPath $release) -or (Get-Content -LiteralPath $release -Raw) -notmatch '(?m)^\s+uses:\s*\./\.github/workflows/ci\.yml\s*$') { return }
@@ -361,7 +401,9 @@ function Get-CiCallNote {
     '.github/workflows/ci.yml is missing or has no workflow_call trigger. .github/workflows/tag-release.yml runs it as a reusable workflow before it tags a release, so until it has that trigger, no release is tagged or published. Add workflow_call: to its on: section, as the ci.yml the project template gives a GitHub project does (the template''s ADR-0026, in docs/decisions/project-template/).'
 }
 
-# A library whose own workflows publish its packages (the nuget_publisher answer), with release: tag+release: tag-release.yml starts each through workflow_dispatch once it publishes a release, so one without that trigger ships no packages (the template's ADR-0137).
+# A library whose own workflows publish its packages (the nuget_publisher answer), with release: tag+release:
+# tag-release.yml starts each through workflow_dispatch once it publishes a release, so one without that trigger ships
+# no packages (the template's ADR-0137).
 function Get-PublisherDispatchNote {
     if ((Get-ReleasePolicyAnswer) -ne 'tag+release' -or -not (Test-Path -LiteralPath .github/workflows/tag-release.yml)) { return }
     foreach ($workflow in @("$(Get-Answer 'nuget_publisher')" -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })) {
@@ -376,7 +418,11 @@ function Get-PublisherDispatchNote {
     }
 }
 
-# A .NET library on GitHub whose AGENTS.md says release: none or tag, or has no release line, publishes nothing as a release's pull request merges, though the template gives it tag+release and the workflows that publish on merge (the template's ADR-0016 and ADR-0137). AGENTS.md is the project's, so the note names the line to change and the update never changes it. Nothing without .github/workflows/tag-release.yml, or while a workflow the nuget_publisher answer names doesn't exist or has no workflow_dispatch trigger, through which tag-release.yml would start it.
+# A .NET library on GitHub whose AGENTS.md says release: none or tag, or has no release line, publishes nothing as a
+# release's pull request merges, though the template gives it tag+release and the workflows that publish on merge (the
+# template's ADR-0016 and ADR-0137). AGENTS.md is the project's, so the note names the line to change and the update
+# never changes it. Nothing without .github/workflows/tag-release.yml, or while a workflow the nuget_publisher answer
+# names doesn't exist or has no workflow_dispatch trigger, through which tag-release.yml would start it.
 # The template's Adopt-Project.ps1 has a copy; tests/Test-UpdateNotes.ps1 keeps the copies equal.
 function Get-ReleasePolicyNote {
     if ((Get-Answer 'nuget_package') -ne 'true' -or -not (Test-Path -LiteralPath .github/workflows/tag-release.yml)) { return }
@@ -397,8 +443,8 @@ function Get-ReleasePolicyNote {
 }
 
 # The events a workflow's top-level on: key names, in order: one event (on: push), a list in brackets, the keys or items
-# indented below it, or - items at its own indent, with quotes, comments and blank lines allowed. A mapping in braces, or
-# no on: key, gives none.
+# indented below it, or - items at its own indent, with quotes, comments and blank lines allowed. A mapping in braces,
+# or no on: key, gives none.
 # A copy of tools/Set-RepositoryBaseline.ps1's; the copies must match.
 function Get-WorkflowEvents([string]$Text) {
     $lines = @($Text -split '\r?\n')
@@ -468,9 +514,10 @@ function Get-ImmutableReleaseNote([bool]$Offered) {
     "$(if ($says) { 'SECURITY.md says' } else { 'The template''s change to SECURITY.md above says' }) releases are immutable, but $($files -join ', ') run on a release event or upload release assets, which an immutable release refuses once it is published, so the template's tools/Set-RepositoryBaseline.ps1 leaves this repository's releases mutable (the template's ADR-0028, in docs/decisions/project-template/). $(if ($says) { 'Delete' } else { 'Leave out' }) the paragraph of its Verify a Release section that starts `"Releases are immutable`"."
 }
 
-# tag-release.yml grants ci.yml only contents: read (ADR-0026). GitHub checks every job of a called workflow against that
-# as the run starts, whatever the job's if: says, and fails the run when one asks for more: no release is tagged.
-# tools/adopt/Adoption.psm1 has a deliberate copy of this function for the template's Adopt-Project.ps1. Change both together; tests/Test-UpdateNotes.ps1 runs both copies through the same cases.
+# tag-release.yml grants ci.yml only contents: read (ADR-0026). GitHub checks every job of a called workflow against
+# that as the run starts, whatever the job's if: says, and fails the run when one asks for more: no release is tagged.
+# tools/adopt/Adoption.psm1 has a deliberate copy of this function for the template's Adopt-Project.ps1. Change both
+# together; tests/Test-UpdateNotes.ps1 runs both copies through the same cases.
 function Get-CiPermissionNote {
     $release = '.github/workflows/tag-release.yml'
     if (-not (Test-Path -LiteralPath $release) -or (Get-Content -LiteralPath $release -Raw) -notmatch '(?m)^\s+uses:\s*\./\.github/workflows/ci\.yml\s*$') { return }
@@ -512,9 +559,10 @@ function Get-CiPermissionNote {
     ".github/workflows/ci.yml asks for more than contents: read: $($findings -join '; '). .github/workflows/tag-release.yml runs ci.yml as a reusable workflow before it tags a release and grants it only contents: read, and GitHub fails that run as it starts when a job of ci.yml asks for more, whatever the job's if: says, so no release is tagged or published. Move each such job into a workflow of its own, such as .github/workflows/coverage.yml, and keep ci.yml's top-level permissions at contents: read (the template's ADR-0026, in docs/decisions/project-template/)."
 }
 
-# NCode Review approves a clean pull request only with approve: true, and from NCodeGroup/code-review v1.5.0 on submits the
-# approval as the NCode Review Approver, which meets a required approval, when approver-private-key is passed; code-review.yml
-# and AGENTS.md are project-owned, so the update can only say what they still lack (the template's ADR-0022 and ADR-0036).
+# NCode Review approves a clean pull request only with approve: true, and from NCodeGroup/code-review v1.5.0 on submits
+# the approval as the NCode Review Approver, which meets a required approval, when approver-private-key is passed;
+# code-review.yml and AGENTS.md are project-owned, so the update can only say what they still lack (the template's
+# ADR-0022 and ADR-0036).
 function Get-CodeReviewNote {
     $workflow = '.github/workflows/code-review.yml'
     if (-not (Test-Path -LiteralPath $workflow -PathType Leaf)) { return }
@@ -545,12 +593,17 @@ function Get-CodeReviewNote {
     "NCode Review approves a clean pull request only with approve: true, and from NCodeGroup/code-review v1.5.0 on, given approver-private-key, submits the approval as the NCode Review Approver, an app that can write, so the approval meets a required approval (the template's ADR-0022, ADR-0034 and ADR-0036, in docs/decisions/project-template/): $($findings -join '; '). Pin v1.5.0 or later and pass approve: true and approver-private-key: `${{ secrets.NCODE_REVIEW_APPROVER_PRIVATE_KEY }} in the review job of .github/workflows/code-review.yml, as the template's code-review.yml does, store the approver's key in the code-review environment with tools/Enable-CodeReview.ps1 -ApproverPrivateKeyPath from NCodeGroup/code-review, set - draft: yes in AGENTS.md's Landing section, so a pull request opens as a draft and marking it ready is the maintainer's review, then run the template's tools/Set-RepositoryBaseline.ps1 again, so the default branch dismisses stale approvals and requires one approval, of the last push, where the approver is set up or a second person has write access."
 }
 
-# Nerdbank.GitVersioning, which version.json turns on (the template's ADR-0138), fails a build on a shallow clone and ignores -p:Version: name each job of the project's own workflows, other than publish.yml, which has its own check, that builds, packs, tests without --no-build or pushes packages in a shallow actions/checkout's folder, by the step's working-directory: or the job's or workflow's defaults:, or with a -p:Version argument.
-# tools/adopt/Adoption.psm1 has a deliberate copy of this function for the template's Adopt-Project.ps1. Change both together; tests/Test-UpdateNotes.ps1 runs both copies through the same cases.
+# Nerdbank.GitVersioning, which version.json turns on (the template's ADR-0138), fails a build on a shallow clone and
+# ignores -p:Version: name each job of the project's own workflows, other than publish.yml, which has its own check,
+# that builds, packs, tests without --no-build or pushes packages in a shallow actions/checkout's folder, by the step's
+# working-directory: or the job's or workflow's defaults:, or with a -p:Version argument.
+# tools/adopt/Adoption.psm1 has a deliberate copy of this function for the template's Adopt-Project.ps1. Change both
+# together; tests/Test-UpdateNotes.ps1 runs both copies through the same cases.
 function Get-GitVersioningWorkflowNote {
     if (-not (Test-Path -LiteralPath version.json) -or -not (Test-Path -LiteralPath .github/workflows -PathType Container)) { return }
     $findings = [Collections.Generic.List[string]]::new()
-    # A folder as the workspace-relative path actions/checkout's path: or a working-directory: names it: '' for the workspace, $null for one this check can't place.
+    # A folder as the workspace-relative path actions/checkout's path: or a working-directory: names it: '' for the
+    # workspace, $null for one this check can't place.
     $folderOf = {
         param([string]$Value)
         $v = ($Value -replace '\s+#.*$', '').Trim().Trim('''', '"').Trim()
@@ -563,7 +616,8 @@ function Get-GitVersioningWorkflowNote {
     $valueIn = { param([string[]]$Lines, [string]$Pattern) foreach ($l in $Lines) { if ($l -match $Pattern) { return $Matches[1] } } }
     $isBuild = { param([string]$Line) $Line -match '(?i)\bdotnet\s+(?:build|pack)\b' -or ($Line -match '(?i)\bdotnet\s+test\b' -and $Line -notmatch '--no-build') -or $Line -match '(?i)\bnuget(?:\.exe)?\s+push\b' }
     foreach ($file in @(Get-ChildItem -LiteralPath .github/workflows -File | Where-Object { $_.Name -match '\.ya?ml$' -and $_.Name -ne 'publish.yml' } | Sort-Object Name)) {
-        # The lines of each job under the top-level jobs: key, by job name, and the lines of the top-level defaults: key.
+        # The lines of each job under the top-level jobs: key, by job name, and the lines of the top-level defaults:
+        # key.
         $jobs = [ordered]@{}
         $defaults = [Collections.Generic.List[string]]::new()
         $inJobs = $false
@@ -590,7 +644,8 @@ function Get-GitVersioningWorkflowNote {
             if (-not @($lines | Where-Object { & $isBuild $_ }).Count) { continue }
             $stepAt = {
                 param([int]$At)
-                # The step starts at the nearest line at or above that starts a list item, and ends before the next one no deeper.
+                # The step starts at the nearest line at or above that starts a list item, and ends before the next one
+                # no deeper.
                 $start = $At
                 while ($start -ge 0 -and $lines[$start] -notmatch '^\s*-\s') { $start-- }
                 if ($start -lt 0) { $start = $At }
@@ -617,7 +672,9 @@ function Get-GitVersioningWorkflowNote {
                 $step = @(& $stepAt $i)
                 [pscustomobject]@{ Step = $step; Folder = (& $folderOf "$(& $valueIn $step '(?:^\s*(?:-\s+)?|[{,]\s*)path:\s*([^,}]+)')"); Used = $false }
             })
-            # Each build step uses the checkout whose folder holds its working directory most closely. When a folder can't be placed, or no checkout holds a build's working directory, every checkout of the job counts as used.
+            # Each build step uses the checkout whose folder holds its working directory most closely. When a folder
+            # can't be placed, or no checkout holds a build's working directory, every checkout of the job counts as
+            # used.
             $everyCheckout = @($checkouts | Where-Object { $null -eq $_.Folder }).Count -gt 0
             for ($i = 0; $i -lt $lines.Count -and -not $everyCheckout; $i++) {
                 if (-not (& $isBuild $lines[$i])) { continue }
@@ -686,7 +743,8 @@ function Get-TemplateList([string]$Repo, [string]$Version, [string]$Key) {
     }
 }
 
-# Whether a project file matches one of Copier's file patterns, which Copier reads like .gitignore. A pattern with a / names the file from the project root, and one without names a file of that name in any folder.
+# Whether a project file matches one of Copier's file patterns, which Copier reads like .gitignore. A pattern with a /
+# names the file from the project root, and one without names a file of that name in any folder.
 function Test-CopierPattern([string]$File, [string[]]$Pattern) {
     foreach ($p in $Pattern) {
         if ($p.Contains('/')) { if ($File -ceq $p.TrimStart('/')) { return $true } }
@@ -700,12 +758,14 @@ function ConvertTo-ProjectName([string]$Source) {
     $Source -replace '^template/' -replace ('\{' + '%.*?%' + '\}') -replace '\.jinja$'
 }
 
-# Whether a project can own a file the template renders: any but the update's own files. tests/Test-Adoption.ps1 checks that Get-OwnableFile in tools/adopt/Adoption.psm1 follows the same rule.
+# Whether a project can own a file the template renders: any but the update's own files. tests/Test-Adoption.ps1 checks
+# that Get-OwnableFile in tools/adopt/Adoption.psm1 follows the same rule.
 function Test-OwnableName([string]$Name) {
     $Name -notmatch '^\.template/' -and -not $Name.Contains('{') -and $Name -notin '.copier-answers.yml', '.template-version'
 }
 
-# The files the template renders at a version, named as in a project. A file whose name holds a condition is listed whatever the answers.
+# The files the template renders at a version, named as in a project. A file whose name holds a condition is listed
+# whatever the answers.
 function Get-RenderedFile([string]$Repo, [string]$Version) {
     foreach ($source in git -C $Repo ls-tree -r --name-only $Version -- template/) { ConvertTo-ProjectName $source }
 }
@@ -716,7 +776,8 @@ function Get-NewestTag([string]$Repo) {
         Sort-Object { $v = $_ -replace '^v'; if ($v -notmatch '\.') { $v += '.0' }; [version]$v } | Select-Object -Last 1
 }
 
-# Whether Windows can hold a file or folder name, by the rules tests/Test-WindowsFileNames.ps1 checks this repository's paths with; change both together.
+# Whether Windows can hold a file or folder name, by the rules tests/Test-WindowsFileNames.ps1 checks this repository's
+# paths with; change both together.
 function Test-WindowsName([string]$Name) {
     $Name -notmatch '[\x00-\x1F<>:"|?*\\]' -and $Name -notmatch '^(?i:CON|PRN|AUX|NUL|COM[0-9\xB9\xB2\xB3]|LPT[0-9\xB9\xB2\xB3]|CONIN\$|CONOUT\$)(\..*)?$' -and $Name -notmatch '[. ]$'
 }
@@ -744,9 +805,10 @@ function Get-Change {
     }
 }
 
-# Stage the files the update added, by name from a list file, so a long list can't overflow Windows' command line. Git leaves
-# out every ignored path, and with the copy of the project's .gitignore in info/exclude also one the project ignored when the
-# update started, so a folder only the project's own rules ignore, such as node_modules/, is never staged.
+# Stage the files the update added, by name from a list file, so a long list can't overflow Windows' command line. Git
+# leaves out every ignored path, and with the copy of the project's .gitignore in info/exclude also one the project
+# ignored when the update started, so a folder only the project's own rules ignore, such as node_modules/, is never
+# staged.
 function Add-NewFile([string]$Folder) {
     $new = @((git -c core.quotePath=false ls-files -z --others --exclude-standard) -split "`0" | Where-Object { $_ })
     if (-not $new) { return }
@@ -757,7 +819,8 @@ function Add-NewFile([string]$Folder) {
     if ($LASTEXITCODE) { throw 'Staging the files the update added failed.' }
 }
 
-# Stage the update's changes to tracked files, deletions included, and the files it added (Add-NewFile); never git add -A.
+# Stage the update's changes to tracked files, deletions included, and the files it added (Add-NewFile); never git
+# add -A.
 function Add-UpdateChange([string]$Folder) {
     git add -u
     if ($LASTEXITCODE) { throw 'Staging the update failed.' }
@@ -772,7 +835,8 @@ function Test-HunkApplied([string]$File, [string[]]$Hunk, [string]$Folder) {
     -not $LASTEXITCODE
 }
 
-# The fraction of the project file's distinct, trimmed, non-blank lines that the template's file also has; 1 for a file with none.
+# The fraction of the project file's distinct, trimmed, non-blank lines that the template's file also has; 1 for a file
+# with none.
 function Get-SharedLineFraction([string]$Project, [string]$Template) {
     $templateLines = [Collections.Generic.HashSet[string]]::new([string[]]@($Template -split '\r?\n' | ForEach-Object Trim | Where-Object { $_ }))
     $projectLines = @($Project -split '\r?\n' | ForEach-Object Trim | Where-Object { $_ } | Select-Object -Unique)
@@ -780,7 +844,8 @@ function Get-SharedLineFraction([string]$Project, [string]$Template) {
     [double]@($projectLines | Where-Object { $templateLines.Contains($_) }).Count / $projectLines.Count
 }
 
-# The files, of those given, that share less than half their lines with the template's render of them in $Folder, leaving out the lines an adopted file keeps under its "# Kept from" comment.
+# The files, of those given, that share less than half their lines with the template's render of them in $Folder,
+# leaving out the lines an adopted file keeps under its "# Kept from" comment.
 function Get-RewrittenFile([string[]]$Files, [string]$Folder) {
     foreach ($file in $Files) {
         $rendered = Join-Path $Folder $file
@@ -820,7 +885,10 @@ function Test-EditKept([string]$File, [string]$ResetCommit, [string]$Head) {
     $true
 }
 
-# Writes back each action pin of a template-owned file that the project moved past the new version's pin of that action, such as a Dependabot bump the template hasn't made yet (#495), so the update never downgrades it. Leaves a file Git lists as conflicted as it is, and throws, naming the file, when Git can't read its state or the project's changes to it. Returns File, Action, Kept and Template, once per action written back, in the order the file pins them.
+# Writes back each action pin of a template-owned file that the project moved past the new version's pin of that action,
+# such as a Dependabot bump the template hasn't made yet (#495), so the update never downgrades it. Leaves a file Git
+# lists as conflicted as it is, and throws, naming the file, when Git can't read its state or the project's changes to
+# it. Returns File, Action, Kept and Template, once per action written back, in the order the file pins them.
 function Restore-NewerPin([string]$File, [string]$ResetCommit, [string]$Head) {
     $pin = '^(?<lead>[ \t]*(?:-[ \t]+)?uses:[ \t]*)(?<action>[A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+)@(?<sha>[0-9a-fA-F]{40})(?<gap>[ \t]+#[ \t]*)(?<version>v?[0-9]+(?:\.[0-9]+){0,3})[ \t]*\z'
     $unmerged = @(git -c core.quotePath=false ls-files --unmerged -- $File)
@@ -875,7 +943,8 @@ function Restore-NewerPin([string]$File, [string]$ResetCommit, [string]$Head) {
 # Note to warn with. A hooks path turns off the hooks in .git/hooks.
 # A hooks path the clone already has, from any Git config, is never changed: one that names a .githooks folder runs the
 # template's hooks, and any other, such as husky's or a global hooks folder, gets a note naming the command to run.
-# With "- protect: hook" in AGENTS.md's Landing section, it also says how to run .githooks/pre-push until something does.
+# With "- protect: hook" in AGENTS.md's Landing section, it also says how to run .githooks/pre-push until something
+# does.
 # This is a deliberate copy of Get-GitHooksSetup in the template's tools/adopt/Adoption.psm1, not shared code: this
 # script runs on its own, from an older template's copy. Change both together, or Update and Adopt can decide
 # differently for the same clone; tests/Test-GitHooks.ps1 runs both copies through the same cases.
@@ -936,8 +1005,9 @@ function Get-GitHooksSetup {
     [pscustomobject]@{ HooksPath = -not $preCommit -and -not $ownHooks; Note = if ($parts) { $parts -join "`n" } else { $null } }
 }
 
-# What a project does after an update removes the Commit attribution check (the template's ADR-0018): a ruleset that still
-# requires the check blocks every pull request, and a config or hook that still calls the removed commit-msg hook fails every commit.
+# What a project does after an update removes the Commit attribution check (the template's ADR-0018): a ruleset that
+# still requires the check blocks every pull request, and a config or hook that still calls the removed commit-msg hook
+# fails every commit.
 function Get-AttributionCheckNote([object[]]$Changes) {
     if (-not ($Changes | Where-Object { $_.Kind -eq 'deleted' -and $_.File -eq '.template/Test-CommitAttribution.ps1' })) { return }
     ''
@@ -952,7 +1022,9 @@ function Get-AttributionCheckNote([object[]]$Changes) {
     if ($callers) { "These files still call .githooks/commit-msg, which this update removed, so every commit fails until you delete that call: $($callers -join ', ')" }
 }
 
-# What a project does after an update adds .github/workflows/codeql.yml (the template's ADR-0044): GitHub refuses its results while CodeQL's default setup is on, so the setup is turned off before the pull request merges, with the command for $Repository, the origin's Owner/Name, or <owner>/<name>.
+# What a project does after an update adds .github/workflows/codeql.yml (the template's ADR-0044): GitHub refuses its
+# results while CodeQL's default setup is on, so the setup is turned off before the pull request merges, with the
+# command for $Repository, the origin's Owner/Name, or <owner>/<name>.
 # The template's Adopt-Project.ps1 has a word-for-word copy; tests/Test-UpdateNotes.ps1 keeps the two equal.
 function Get-CodeQLWorkflowNote([object[]]$Changes, [string]$Repository) {
     if (-not ($Changes | Where-Object { $_.Kind -eq 'added' -and $_.File -eq '.github/workflows/codeql.yml' })) { return }
@@ -966,7 +1038,10 @@ function Get-CodeQLWorkflowNote([object[]]$Changes, [string]$Repository) {
     "Once it merges, run tools/Set-RepositoryBaseline.ps1 -Repo $name -Owner $owner from the template's clone, which adds the code-scanning rule."
 }
 
-# After every update of a project with a GitHub origin, the command that brings the repository's GitHub settings up to this template version: $Repository is the origin's Owner/Name. The script reads the default branch's .copier-answers.yml, AGENTS.md and workflows, so the command needs no other argument (the template's ADR-0068). Nothing when the origin is not on GitHub.
+# After every update of a project with a GitHub origin, the command that brings the repository's GitHub settings up to
+# this template version: $Repository is the origin's Owner/Name. The script reads the default branch's
+# .copier-answers.yml, AGENTS.md and workflows, so the command needs no other argument (the template's ADR-0068).
+# Nothing when the origin is not on GitHub.
 function Get-BaselineNote([string]$Repository) {
     if (-not $Repository) { return }
     ''
@@ -984,7 +1059,9 @@ function Get-DevContainerNote([object[]]$Changes) {
     '  The quickest way to start is the dev container: open the repository in a GitHub Codespace, or in VS Code with the Dev Containers extension, and [.devcontainer/devcontainer.json](.devcontainer/devcontainer.json) installs PowerShell 7 and the project''s tools and packages, so the commands below run as they are.'
 }
 
-# codeql.yml is project-owned, so an update can only name the change that keeps CodeQL out of a private repository (the template's ADR-0056). It looks for the condition that skips the Analyze jobs, an if: line that names needs.languages.outputs.public, so a visibility read that appears only in a comment doesn't count.
+# codeql.yml is project-owned, so an update can only name the change that keeps CodeQL out of a private repository (the
+# template's ADR-0056). It looks for the condition that skips the Analyze jobs, an if: line that names
+# needs.languages.outputs.public, so a visibility read that appears only in a comment doesn't count.
 function Get-CodeQLVisibilityNote {
     if (-not (Test-Path -LiteralPath .github/workflows/codeql.yml -PathType Leaf)) { return }
     if ((Get-Content -LiteralPath .github/workflows/codeql.yml -Raw) -match '(?m)^\s+if:.*\bneeds\.languages\.outputs\.public\b') { return }
@@ -995,7 +1072,8 @@ function Get-CodeQLVisibilityNote {
 # The *.cs files under the current folder that don't start with the header .editorconfig's file_header_template sets,
 # as relative paths with /: what IDE0073 fails once a project turns csharp_format on (the template's ADR-0148). Nothing
 # when .editorconfig sets no header. Generated code is skipped, as IDE0073 skips it.
-# tools/adopt/Adoption.psm1 in the template has a deliberate copy of this function, not shared code: this script runs on its own, from an older template's copy. Change both together; tests/Test-LibraryRelease.ps1 keeps the two equal.
+# tools/adopt/Adoption.psm1 in the template has a deliberate copy of this function, not shared code: this script runs on
+# its own, from an older template's copy. Change both together; tests/Test-LibraryRelease.ps1 keeps the two equal.
 function Get-CSharpFileWithoutHeader {
     if (-not (Test-Path -LiteralPath .editorconfig -PathType Leaf)) { return }
     $setting = [regex]::Match([IO.File]::ReadAllText((Join-Path (Get-Location).Path '.editorconfig')), '(?m)^file_header_template\s*=\s*(.+?)\r?$')
@@ -1009,11 +1087,14 @@ function Get-CSharpFileWithoutHeader {
     }
 }
 
-# The changelog AGENTS.md's Landing section names (CHANGELOG.md by default) as File, and as Range the version tags merged into HEAD
-# that have no release heading in it: <oldest>..<newest>, the tag alone, or -. .template/Get-PlanState.ps1 prints Range as changelog-backfill.
+# The changelog AGENTS.md's Landing section names (CHANGELOG.md by default) as File, and as Range the version tags
+# merged into HEAD that have no release heading in it: <oldest>..<newest>, the tag alone, or -.
+# .template/Get-PlanState.ps1 prints Range as changelog-backfill.
 # With pre-release: untracked in the Landing section, a tag below 1.0.0 needs no section.
-# This is a deliberate copy of that logic, not shared code: Update-Project.ps1 runs on its own, from an older template's copy, before any workflow script exists to dot-source.
-# Change the release-heading pattern and the merged-tag filter in both places, or the request printed here can disagree with changelog-backfill.
+# This is a deliberate copy of that logic, not shared code: Update-Project.ps1 runs on its own, from an older template's
+# copy, before any workflow script exists to dot-source.
+# Change the release-heading pattern and the merged-tag filter in both places, or the request printed here can disagree
+# with changelog-backfill.
 function Get-ChangelogBackfill {
     $file = 'CHANGELOG.md'
     $untracked = $false
@@ -1032,7 +1113,8 @@ function Get-ChangelogBackfill {
     [pscustomobject]@{ File = $file; Range = $range }
 }
 
-# Deliberate copies of tools/adopt/Adoption.psm1's functions, as for Get-ChangelogBackfill: change both, or tests\Test-LibraryRelease.ps1 fails.
+# Deliberate copies of tools/adopt/Adoption.psm1's functions, as for Get-ChangelogBackfill: change both, or
+# tests\Test-LibraryRelease.ps1 fails.
 function Get-NuGetPublisher {
     if (-not (Test-Path -LiteralPath .github/workflows -PathType Container)) { return }
     $found = foreach ($file in Get-ChildItem -LiteralPath .github/workflows -File) {
@@ -1041,8 +1123,10 @@ function Get-NuGetPublisher {
     @($found) | Sort-Object
 }
 
-# The nuget_publisher answer: the workflows other than publish.yml that run nuget push, joined with ", ", when the library has no publish.yml,
-# else blank. tools/adopt/Adoption.psm1 has a deliberate copy of this function for the template's Adopt-Project.ps1. Change both together; tests/Test-UpdateNotes.ps1 runs both copies through the same cases.
+# The nuget_publisher answer: the workflows other than publish.yml that run nuget push, joined with ", ", when the
+# library has no publish.yml, else blank. tools/adopt/Adoption.psm1 has a deliberate copy of this function for the
+# template's Adopt-Project.ps1. Change both together; tests/Test-UpdateNotes.ps1 runs both copies through the same
+# cases.
 function Get-NuGetPublisherAnswer {
     if (Test-Path -LiteralPath .github/workflows/publish.yml) { return '' }
     @(Get-NuGetPublisher) -join ', '
@@ -1053,7 +1137,8 @@ function Get-NuGetPublisherAnswer {
 # names pull_request and a line that isn't a comment uses github/codeql-action/analyze@. A repository with one has a
 # CodeQL setup of its own, and the template's codeql.yml beside it would analyze each commit a second time under the
 # same categories (the template's ADR-0047).
-# tools/adopt/Adoption.psm1 has a deliberate copy of this function for the template's Adopt-Project.ps1. Change both together; tests/Test-UpdateNotes.ps1 runs both copies through the same cases.
+# tools/adopt/Adoption.psm1 has a deliberate copy of this function for the template's Adopt-Project.ps1. Change both
+# together; tests/Test-UpdateNotes.ps1 runs both copies through the same cases.
 function Get-CodeQLWorkflow {
     if (-not (Test-Path -LiteralPath .github/workflows -PathType Container)) { return }
     $found = @(foreach ($file in Get-ChildItem -LiteralPath .github/workflows -File) {
@@ -1066,12 +1151,13 @@ function Get-CodeQLWorkflow {
     $found | Sort-Object
 }
 
-# The repository's own dev container: each configuration Codespaces and VS Code's Dev Containers read, .devcontainer.json,
-# .devcontainer/devcontainer.json and .devcontainer/<folder>/devcontainer.json, sorted, as Configs; and as Files, when there
-# is one, the files of the template's dev container the repository lacks, other than those it deleted, which $Deleted
-# names. A repository with a configuration of its own keeps it alone, without those files beside it (the template's
-# ADR-0062), so Files is what to leave out; it is empty without a configuration.
-# tools/adopt/Adoption.psm1 has a deliberate copy of this function for the template's Adopt-Project.ps1. Change both together; tests/Test-UpdateNotes.ps1 runs both copies through the same cases.
+# The repository's own dev container: each configuration Codespaces and VS Code's Dev Containers read,
+# .devcontainer.json, .devcontainer/devcontainer.json and .devcontainer/<folder>/devcontainer.json, sorted, as Configs;
+# and as Files, when there is one, the files of the template's dev container the repository lacks, other than those it
+# deleted, which $Deleted names. A repository with a configuration of its own keeps it alone, without those files beside
+# it (the template's ADR-0062), so Files is what to leave out; it is empty without a configuration.
+# tools/adopt/Adoption.psm1 has a deliberate copy of this function for the template's Adopt-Project.ps1. Change both
+# together; tests/Test-UpdateNotes.ps1 runs both copies through the same cases.
 function Get-DevContainerLeftOut([string[]]$Deleted = @()) {
     $configs = @(@(
             if (Test-Path -LiteralPath .devcontainer.json -PathType Leaf) { '.devcontainer.json' }
@@ -1126,7 +1212,8 @@ function Get-PublishedPackageVersion {
     }
 }
 
-# A deliberate copy of tools/adopt/Adoption.psm1's Get-PackageMetadataDrift: change both, or tests\Test-LibraryRelease.ps1 fails.
+# A deliberate copy of tools/adopt/Adoption.psm1's Get-PackageMetadataDrift: change both, or
+# tests\Test-LibraryRelease.ps1 fails.
 function Get-PackageMetadataDrift {
     param(
         [scriptblock]$Fetch = { param($Uri) Invoke-RestMethod -Uri $Uri -TimeoutSec 20 },
@@ -1178,7 +1265,8 @@ function Get-PackageMetadataDrift {
     }
 }
 
-# A deliberate copy of tools/adopt/Adoption.psm1's Get-NuGetLogistics: change both, or tests\Test-NuGetLogistics.ps1 fails.
+# A deliberate copy of tools/adopt/Adoption.psm1's Get-NuGetLogistics: change both, or tests\Test-NuGetLogistics.ps1
+# fails.
 function Get-NuGetLogistics {
     $root = (Get-Location).ProviderPath
     $excluded = 'bin', 'obj', 'node_modules', 'artifacts', '.git', '.claude'
@@ -1258,8 +1346,10 @@ function Get-NuGetLogistics {
     }
 }
 
-# Whether Directory.Build.props, or a project file under the current folder, already sets PackageValidationBaselineVersion.
-# tools/adopt/Adoption.psm1 in the template has a deliberate copy of this function, not shared code: this script runs on its own, from an older template's copy. Change both together; tests/Test-LibraryRelease.ps1 keeps the two equal.
+# Whether Directory.Build.props, or a project file under the current folder, already sets
+# PackageValidationBaselineVersion.
+# tools/adopt/Adoption.psm1 in the template has a deliberate copy of this function, not shared code: this script runs on
+# its own, from an older template's copy. Change both together; tests/Test-LibraryRelease.ps1 keeps the two equal.
 function Test-PackageValidationBaseline {
     if ((Test-Path -LiteralPath Directory.Build.props -PathType Leaf) -and (Get-Content -LiteralPath Directory.Build.props -Raw) -match 'PackageValidationBaselineVersion') { return $true }
     $root = (Get-Location).ProviderPath
@@ -1292,7 +1382,8 @@ function Test-PreReleaseProject {
     -not @($tags | Where-Object { $_ -match '^v?([0-9]+)\.[0-9]+\.[0-9]+\z' -and $Matches[1] -notmatch '^0+$' }).Count
 }
 
-# A deliberate copy of tools/adopt/Adoption.psm1's Update-VersionFile: change both, or tests\Test-LibraryRelease.ps1 fails.
+# A deliberate copy of tools/adopt/Adoption.psm1's Update-VersionFile: change both, or tests\Test-LibraryRelease.ps1
+# fails.
 function Update-VersionFile {
     $path = Join-Path (Get-Location) 'version.json'
     if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { return }
@@ -1321,7 +1412,9 @@ function Update-VersionFile {
     $result
 }
 
-# The files, other than the template's own, that reference Nerdbank.GitVersioning, when build/ProjectTemplate.props references it too, as a library's does once version.json exists (the template's ADR-0138). Without that reference, as in a project that isn't a library, the project's own reference is its only one: nothing to name.
+# The files, other than the template's own, that reference Nerdbank.GitVersioning, when build/ProjectTemplate.props
+# references it too, as a library's does once version.json exists (the template's ADR-0138). Without that reference, as
+# in a project that isn't a library, the project's own reference is its only one: nothing to name.
 function Get-GitVersioningReference {
     if (-not (Test-Path -LiteralPath build/ProjectTemplate.props -PathType Leaf) -or (Get-Content -LiteralPath build/ProjectTemplate.props -Raw) -notmatch '<PackageReference\s+Include="Nerdbank\.GitVersioning"') { return }
     $found = foreach ($file in @(git ls-files -- '*.props' '*.targets' '*.csproj') | Where-Object { $_ -ne 'build/ProjectTemplate.props' }) {
@@ -1334,7 +1427,11 @@ function Get-GitVersioningReference {
     @($found) | Sort-Object
 }
 
-# The project's own build scripts that run CSharpier's check, which build/dod.ps1 runs in its Format stage once .config/dotnet-tools.json names CSharpier (ADR-0148): such a wrapper checks the formatting twice. Only a command that runs the check counts, found through PowerShell's parser, so a comment, comment-based help or a string that names it doesn't. A script with a syntax error is searched as far as the parser recovers, without a warning, since a broken wrapper fails on its own.
+# The project's own build scripts that run CSharpier's check, which build/dod.ps1 runs in its Format stage
+# once .config/dotnet-tools.json names CSharpier (ADR-0148): such a wrapper checks the formatting twice. Only a command
+# that runs the check counts, found through PowerShell's parser, so a comment, comment-based help or a string that names
+# it doesn't. A script with a syntax error is searched as far as the parser recovers, without a warning, since a broken
+# wrapper fails on its own.
 function Get-CSharpierWrapper([string[]]$TemplateFiles) {
     if (-not (Test-Path -LiteralPath .config/dotnet-tools.json -PathType Leaf) -or (Get-Content -LiteralPath .config/dotnet-tools.json -Raw) -notmatch '(?i)csharpier') { return }
     foreach ($file in @(Get-ChildItem -LiteralPath build -Filter *.ps1 -File -ErrorAction SilentlyContinue | Sort-Object Name)) {
@@ -1364,7 +1461,8 @@ try {
     try { [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false) } catch { Write-Verbose "Couldn't set the console's output encoding: $_" }
     if (-not (Test-Path -LiteralPath .copier-answers.yml)) { throw "$project has no .copier-answers.yml, so it wasn't created from the template." }
     if (git status --porcelain) { throw "$project has uncommitted changes. Commit or stash them first." }
-    # copier.yml's license validator refuses a NuGet library without a license: stop before anything changes, naming the -Data that gives one.
+    # copier.yml's license validator refuses a NuGet library without a license: stop before anything changes, naming
+    # the -Data that gives one.
     $nugetAnswer = if ($Data.ContainsKey('nuget_package')) { "$($Data['nuget_package'])" } else { Get-Answer 'nuget_package' }
     $licenseAnswer = if ($Data.ContainsKey('license')) { "$($Data['license'])" } else { Get-Answer 'license' }
     # The contributions answer before the update: blank for a project from before the question, which takes its default.
@@ -1379,10 +1477,10 @@ try {
     $head = git rev-parse HEAD
     $from = Get-Answer '_commit'
     $src = Get-Answer '_src_path'
-    # The template moved from polewskm/project-template to NCodeGroup/project-template. A project whose answers still name the old
-    # address moves over with this update, so it stops depending on GitHub's redirect. Only the _src_path line changes, written
-    # after the hand-over, and the update commits it with everything else. Get-TemplateUpdate.ps1 reads the same old address
-    # for the weekly notice; change both together.
+    # The template moved from polewskm/project-template to NCodeGroup/project-template. A project whose answers still
+    # name the old address moves over with this update, so it stops depending on GitHub's redirect. Only the _src_path
+    # line changes, written after the hand-over, and the update commits it with everything else. Get-TemplateUpdate.ps1
+    # reads the same old address for the weekly notice; change both together.
     $movedSource = 'https://github.com/NCodeGroup/project-template.git'
     $oldSource = $null
     if ($src -match '^https://github\.com/polewskm/project-template(?:\.git)?/?$') {
@@ -1437,7 +1535,8 @@ try {
     }
 
     # copier recopy and the renders below check out the project's version, which Git for Windows refuses when a name
-    # in it is one Windows can't hold, such as the uses_node file names of v0.69.0 to v0.75.0: stop before any of them runs.
+    # in it is one Windows can't hold, such as the uses_node file names of v0.69.0 to v0.75.0: stop before any of them
+    # runs.
     if ($IsWindows) {
         $badPath = Get-WindowsCheckoutProblem $TemplateClone $from
         if ($badPath) { throw "This project is on template $from, which Git for Windows can't check out: it refuses the path $badPath. The update starts by resetting the template-owned files to $from, so it can't run on Windows. Update once from Linux, macOS or WSL, such as with pwsh ./.template/Update-Project.ps1 in WSL; later updates run on Windows again." }
@@ -1447,35 +1546,45 @@ try {
     $projectOwned = @($skipFrom | ForEach-Object { $_.TrimStart('/') })
     $skipTo = @(Get-TemplateList $TemplateClone $to '_skip_if_exists')
     $merged = @(Get-TemplateList $TemplateClone $from '_merged_files')
-    # Files the project owns (its project_owned_files answer), merged or template-owned: updates leave them alone and show the template's change, as for project-owned files.
+    # Files the project owns (its project_owned_files answer), merged or template-owned: updates leave them alone and
+    # show the template's change, as for project-owned files.
     # -Data wins, because this update records it, and a single file becomes the list the answer must be.
     if ($Data.ContainsKey('project_owned_files')) { $Data['project_owned_files'] = @($Data['project_owned_files'] | Where-Object { $_ } | Select-Object -Unique) }
     $ownedFiles = @(if ($Data.ContainsKey('project_owned_files')) { $Data['project_owned_files'] } else { Get-AnswerList 'project_owned_files' })
-    # Checked against the version the update moves to, so a file that version first adds or merges can be owned from this update on; the update's own files can't be.
+    # Checked against the version the update moves to, so a file that version first adds or merges can be owned from
+    # this update on; the update's own files can't be.
     $ownable = @(Get-RenderedFile $TemplateClone $to | Where-Object { Test-OwnableName $_ })
     $notOwnable = @($ownedFiles | Where-Object { $_ -notin $ownable })
     if ($notOwnable) { throw "project_owned_files names $($notOwnable -join ', '), which template $to doesn't render or the update itself needs. It can name any file template $to renders except .copier-answers.yml, .template-version and the files in .template/." }
-    # The answers the template's documents and release workflows follow, in $Data so the update and every render take them; -Data wins.
-    # nuget_publisher names a library's own NuGet publishing workflows, which keeps publish.yml, release-provenance.yml and raise-baseline.yml out.
+    # The answers the template's documents and release workflows follow, in $Data so the update and every render take
+    # them; -Data wins.
+    # nuget_publisher names a library's own NuGet publishing workflows, which keeps publish.yml, release-provenance.yml
+    # and raise-baseline.yml out.
     if ((Get-Answer 'nuget_package') -eq 'true' -and -not $Data.ContainsKey('nuget_publisher')) { $Data['nuget_publisher'] = Get-NuGetPublisherAnswer }
-    # The GitHub repository the origin remote names, read once for the README header, the visibility read and the CodeQL note.
+    # The GitHub repository the origin remote names, read once for the README header, the visibility read and the CodeQL
+    # note.
     $originRepository = Get-RepositoryAnswer
-    # A library's README header links its badges to the repository (the template's ADR-0055): take it from the origin remote when the answers and -Data have none.
+    # A library's README header links its badges to the repository (the template's ADR-0055): take it from the origin
+    # remote when the answers and -Data have none.
     if ((Get-Answer 'nuget_package') -eq 'true' -and -not "$(Get-Answer 'repository')".Trim() -and -not $Data.ContainsKey('repository')) {
         if ($originRepository) { $Data['repository'] = $originRepository }
     }
-    # The workflows and a library's README badges name the default branch (the template's ADR-0060): take it from origin/HEAD when the answers and -Data have none. Main is copier.yml's default, which the answers don't record.
+    # The workflows and a library's README badges name the default branch (the template's ADR-0060): take it from
+    # origin/HEAD when the answers and -Data have none. Main is copier.yml's default, which the answers don't record.
     if (-not "$(Get-Answer 'default_branch')".Trim() -and -not $Data.ContainsKey('default_branch')) {
         $defaultBranch = Get-DefaultBranch
         if ($defaultBranch -and $defaultBranch -cne 'main') { $Data['default_branch'] = $defaultBranch }
     }
     $releasePolicy = Get-ReleasePolicyAnswer
     if ($releasePolicy -and -not $Data.ContainsKey('release_policy')) { $Data['release_policy'] = $releasePolicy }
-    # README.md, CONTRIBUTING.md and docs/replies.md word the maintainers policy by whether the repository is private (the template's ADR-0052).
-    # Copier writes one only when the project lacks it and never deleted it, and then the private_repository answer comes from GitHub, unless -Data gives it.
+    # README.md, CONTRIBUTING.md and docs/replies.md word the maintainers policy by whether the repository is private
+    # (the template's ADR-0052).
+    # Copier writes one only when the project lacks it and never deleted it, and then the private_repository answer
+    # comes from GitHub, unless -Data gives it.
     $visibility = $null
     $visibilityFiles = @()
-    # The policy the update records: -Data's, the project's, else copier.yml's default; the template's Adopt-Project.ps1 works out the adoption's the same way. Change both together.
+    # The policy the update records: -Data's, the project's, else copier.yml's default; the template's Adopt-Project.ps1
+    # works out the adoption's the same way. Change both together.
     $policyAnswer = if ($Data.ContainsKey('contributions')) { "$($Data['contributions'])" } elseif ("$contributionsBefore".Trim()) { "$contributionsBefore".Trim() } elseif ($nugetAnswer -eq 'true') { 'curated' } else { 'maintainers' }
     if ($policyAnswer -eq 'maintainers' -and -not $Data.ContainsKey('private_repository')) {
         $visibilityFiles = @('README.md', 'CONTRIBUTING.md', 'docs/replies.md' | Where-Object { -not (Test-Path -LiteralPath $_) -and -not (git log --diff-filter=D --format=%h -1 -- $_) })
@@ -1484,7 +1593,9 @@ try {
             if ($null -ne $visibility.Private) { $Data['private_repository'] = $visibility.Private }
         }
     }
-    # A merged file the project rewrote shares few lines with the template's render of it, so the template's changes to it conflict in unrelated places (copier-org/copier#2759): suggest the project_owned_files answer. Only a file the template changed can conflict.
+    # A merged file the project rewrote shares few lines with the template's render of it, so the template's changes to
+    # it conflict in unrelated places (copier-org/copier#2759): suggest the project_owned_files answer. Only a file the
+    # template changed can conflict.
     $rewritten = @()
     $fromRendered = $null
     $renderedFrom = Join-Path $scratch 'rendered\from'
@@ -1494,7 +1605,8 @@ try {
                     $file = ConvertTo-ProjectName $source
                     if ($file -in $merged -and $file -notin $ownedFiles -and (Test-Path -LiteralPath $file -PathType Leaf)) { $file }
                 })
-            # A renamed template source, such as one that gained .jinja, lists its file under both names: keep each file once.
+            # A renamed template source, such as one that gained .jinja, lists its file under both names: keep each file
+            # once.
             $changedMerged = @($changedMerged | Select-Object -Unique)
             if ($changedMerged) { $fromRendered = Invoke-TemplateRender $from $renderedFrom }
             if ($fromRendered) { $rewritten = @(Get-RewrittenFile $changedMerged $renderedFrom) }
@@ -1505,8 +1617,8 @@ try {
             $rewritten = @()
         }
     }
-    # Written after the hand-over, whose script makes these moves itself and refuses uncommitted changes, and after every
-    # check that can stop the update, so a stopped update leaves the answers as they were.
+    # Written after the hand-over, whose script makes these moves itself and refuses uncommitted changes, and after
+    # every check that can stop the update, so a stopped update leaves the answers as they were.
     if ($oldSource -or $localSource) {
         $answersFile = Join-Path $project '.copier-answers.yml'
         $answersText = [IO.File]::ReadAllText($answersFile)
@@ -1518,12 +1630,12 @@ try {
             ".copier-answers.yml named the template by $localSource, a folder that isn't on this PC; it now names $src, so the project updates from any PC."
         }
     }
-    # Copier writes the template's .gitignore over the project's before merging the project's edits back, then passes every path
-    # Git reports as ignored to one `git apply` command, and the update sets an adopted .gitignore's kept lines aside while
-    # Copier merges. Keep the project's whole .gitignore, kept lines included, in force through info/exclude from the reset
-    # to the end of the run, or a folder only it ignores, such as node_modules/, is staged with the reset, or is listed file
-    # by file and overflows Windows' command line. The copy sits between marker lines, so a run that was killed before
-    # restoring info/exclude is cleaned up here; the outer finally restores it.
+    # Copier writes the template's .gitignore over the project's before merging the project's edits back, then passes
+    # every path Git reports as ignored to one `git apply` command, and the update sets an adopted .gitignore's kept
+    # lines aside while Copier merges. Keep the project's whole .gitignore, kept lines included, in force through
+    # info/exclude from the reset to the end of the run, or a folder only it ignores, such as node_modules/, is staged
+    # with the reset, or is listed file by file and overflows Windows' command line. The copy sits between marker lines,
+    # so a run that was killed before restoring info/exclude is cleaned up here; the outer finally restores it.
     $infoExclude = git rev-parse --path-format=absolute --git-path info/exclude
     $beginCopy = '# Update-Project.ps1: the project''s .gitignore, in force while Copier updates'
     $endCopy = '# Update-Project.ps1: end of the .gitignore copy'
@@ -1540,16 +1652,19 @@ try {
     $resetCommit = $null
     $keptPins = @()
     try {
-        # Reset the template-owned files to the project's current version; what changes was edited or deleted here. A file the project owns is left out, so its copy is never overwritten.
+        # Reset the template-owned files to the project's current version; what changes was edited or deleted here. A
+        # file the project owns is left out, so its copy is never overwritten.
         $exclude = foreach ($file in $projectOwned + $merged + $ownedFiles) { '--exclude', "/$file" }
         $recopyData = @(Get-OptInData) + @(Get-LicenseData)
         Invoke-Copier recopy --force --quiet --vcs-ref :current: @recopyData @exclude
         $reset = @(Get-Change)
-        # A file that the project's version skips, which the target version doesn't skip, merge or let the project own, was never updated:
-        # one the project's version listed under _skip_if_exists, such as NCodeGroup.png, or one it skipped only through a name without a /,
-        # which Copier matches in every folder, such as docs/decisions/project-template/README.md. Copier would carry the project's copy over
-        # as a local edit, so reset it to the project's version, as the recopy does the other template-owned files, and the update replaces it;
-        # after $reset, so it is listed as refreshed, not as an edit. Compared by bytes, since a file such as NCodeGroup.png isn't text.
+        # A file that the project's version skips, which the target version doesn't skip, merge or let the project own,
+        # was never updated: one the project's version listed under _skip_if_exists, such as NCodeGroup.png, or one it
+        # skipped only through a name without a /, which Copier matches in every folder, such as
+        # docs/decisions/project-template/README.md. Copier would carry the project's copy over as a local edit, so
+        # reset it to the project's version, as the recopy does the other template-owned files, and the update replaces
+        # it; after $reset, so it is listed as refreshed, not as an edit. Compared by bytes, since a file such as
+        # NCodeGroup.png isn't text.
         $stale = @(Get-RenderedFile $TemplateClone $from | Select-Object -Unique | Where-Object { (Test-CopierPattern $_ $skipFrom) -and -not (Test-CopierPattern $_ $skipTo) -and $_ -notin $merged -and $_ -notin $ownedFiles -and (Test-Path -LiteralPath $_ -PathType Leaf) })
         $refreshed = @()
         if ($stale) {
@@ -1563,8 +1678,9 @@ try {
             }
             else { Write-Warning "Skipped refreshing $($stale -join ', '): without template $from rendered, the update can't reset them." }
         }
-        # The template's Adopt-Project.ps1 ends these files with the repository's own lines under a "# Kept from …" comment. Set them aside while
-        # Copier merges, so a template change to the file's last lines can't conflict with them or take them into its conflict.
+        # The template's Adopt-Project.ps1 ends these files with the repository's own lines under a "# Kept from …"
+        # comment. Set them aside while Copier merges, so a template change to the file's last lines can't conflict with
+        # them or take them into its conflict.
         $keptLines = @{}
         $droppedTextRules = @()
         foreach ($file in '.gitignore', '.gitattributes', '.editorconfig') {
@@ -1574,9 +1690,11 @@ try {
             if (-not $match.Success) { continue }
             $templatePart = $text.Substring(0, $match.Index).TrimEnd("`r", "`n")
             $keptLines[$file] = $text.Substring($templatePart.Length)
-            # The template's Adopt-Project.ps1 leaves a catch-all text rule, such as "* text eol=lf", out of the lines it keeps (Merge-AdoptedFile in the template's
-            # tools/adopt/Adoption.psm1), because Git uses the last rule that matches and the rule would override the template's binary rules. A project
-            # adopted before it did still has the rule: leave it out here too, and say so below. A deliberate copy of that pattern; change both together.
+            # The template's Adopt-Project.ps1 leaves a catch-all text rule, such as "* text eol=lf", out of the lines
+            # it keeps (Merge-AdoptedFile in the template's tools/adopt/Adoption.psm1), because Git uses the last rule
+            # that matches and the rule would override the template's binary rules. A project adopted before it did
+            # still has the rule: leave it out here too, and say so below. A deliberate copy of that pattern; change
+            # both together.
             if ($file -eq '.gitattributes') {
                 $keptSplit = $keptLines[$file] -split "`n"
                 $catchAll = @($keptSplit | Where-Object { $_ -match '^\*\s+text(?:=auto)?(?:\s+eol=lf)?\s*$' })
@@ -1595,15 +1713,18 @@ try {
         # A project-owned file the project deleted stays deleted; Copier would otherwise create it again.
         $deleted = $projectOwned | Where-Object { -not (Test-Path -LiteralPath $_) -and (git log --diff-filter=D --format=%h -1 -- $_) }
         foreach ($file in $deleted) { $copierArgs += '--exclude', "/$file" }
-        # A library whose own workflow already pushes NuGet packages gets no publish.yml, which would push them a second time.
+        # A library whose own workflow already pushes NuGet packages gets no publish.yml, which would push them a second
+        # time.
         $publishers = @(if ((Get-Answer 'nuget_package') -eq 'true') { Get-NuGetPublisher })
         $publishLeftOut = $publishers.Count -gt 0 -and -not (Test-Path -LiteralPath .github/workflows/publish.yml) -and '.github/workflows/publish.yml' -notin @($deleted)
         if ($publishLeftOut) { $copierArgs += '--exclude', '/.github/workflows/publish.yml' }
-        # A project whose own workflow already runs CodeQL on pull_request gets no codeql.yml, which would analyze each commit a second time under the same categories (the template's ADR-0047).
+        # A project whose own workflow already runs CodeQL on pull_request gets no codeql.yml, which would analyze each
+        # commit a second time under the same categories (the template's ADR-0047).
         $codeqlWorkflows = @(Get-CodeQLWorkflow)
         $codeqlLeftOut = $codeqlWorkflows.Count -gt 0 -and -not (Test-Path -LiteralPath .github/workflows/codeql.yml) -and '.github/workflows/codeql.yml' -notin @($deleted)
         if ($codeqlLeftOut) { $copierArgs += '--exclude', '/.github/workflows/codeql.yml' }
-        # A project with a dev container of its own keeps it alone, without the template's dev container files beside it (the template's ADR-0062).
+        # A project with a dev container of its own keeps it alone, without the template's dev container files beside it
+        # (the template's ADR-0062).
         $devContainer = Get-DevContainerLeftOut @($deleted)
         foreach ($file in $devContainer.Files) { $copierArgs += '--exclude', "/$file" }
         # A file the project owns, merged or template-owned, stays as it is; its template change is shown below.
@@ -1617,9 +1738,10 @@ try {
             if (Test-Path -LiteralPath $full) { [IO.File]::WriteAllText($full, [IO.File]::ReadAllText($full).TrimEnd("`r", "`n") + $keptLines[$file]) }
         }
 
-        # Each block the template owns in a library's README.md and package readmes is the template's, and every other line
-        # the project's (the template's ADR-0055 and ADR-0061): render each again from the answers. -Render adds no block: a
-        # file without the markers is left as it is, and so is one with only one of them; Get-ReadmeNote names what it lacks.
+        # Each block the template owns in a library's README.md and package readmes is the template's, and every other
+        # line the project's (the template's ADR-0055 and ADR-0061): render each again from the answers. -Render adds no
+        # block: a file without the markers is left as it is, and so is one with only one of them; Get-ReadmeNote names
+        # what it lacks.
         $readmeCheck = Join-Path $project '.template/Test-Readme.ps1'
         if (Test-Path -LiteralPath $readmeCheck) {
             $actions = $env:GITHUB_ACTIONS
@@ -1632,7 +1754,8 @@ try {
             if ($code) { throw "Rendering the template's blocks of README.md again failed: .template/Test-Readme.ps1 -Render exited with code $code." }
         }
 
-        # Put back each action pin the project moved past the new version's (Restore-NewerPin, #495), so the update never downgrades one.
+        # Put back each action pin the project moved past the new version's (Restore-NewerPin, #495), so the update
+        # never downgrades one.
         if ($resetCommit) {
             $keptPins = @(foreach ($change in $reset) { if ($change.Kind -eq 'modified') { Restore-NewerPin $change.File $resetCommit $head } })
         }
@@ -1654,7 +1777,11 @@ try {
         if (Test-Path -LiteralPath .githooks/pre-push) { git update-index --chmod=+x .githooks/pre-push }
     }
     else {
-        # git add -A or git add -u would mark the conflicted files resolved, conflict markers and all, so stage every other change to a tracked file by name, as the update left it: the files the reset changed, whose index otherwise keeps the reset's version, and the files Copier changed or deleted, whose deletion a commit that stages only the files that still exist would otherwise leave out. A list file, as in Add-NewFile, so a long list can't overflow Windows' command line.
+        # git add -A or git add -u would mark the conflicted files resolved, conflict markers and all, so stage every
+        # other change to a tracked file by name, as the update left it: the files the reset changed, whose index
+        # otherwise keeps the reset's version, and the files Copier changed or deleted, whose deletion a commit that
+        # stages only the files that still exist would otherwise leave out. A list file, as in Add-NewFile, so a long
+        # list can't overflow Windows' command line.
         $unmerged = @((git -c core.quotePath=false diff --name-only --diff-filter=U -z) -split "`0" | Where-Object { $_ })
         $restage = @((git -c core.quotePath=false diff --name-only --no-renames -z) -split "`0" | Where-Object { $_ -and $_ -notin $unmerged } | Select-Object -Unique)
         if ($restage) {
@@ -1664,7 +1791,8 @@ try {
             git --literal-pathspecs add -u --pathspec-from-file=$list --pathspec-file-nul
             if ($LASTEXITCODE) { throw 'Staging the update around its conflicts failed.' }
         }
-        # The files the update added are staged too, so git add -u after the conflicts are resolved stages the whole update.
+        # The files the update added are staged too, so git add -u after the conflicts are resolved stages the whole
+        # update.
         Add-NewFile $scratch
     }
     # Enable the template's versioned hooks in this clone, unless it already has a hooks path or runs hooks another way
@@ -1684,12 +1812,15 @@ try {
             foreach ($group in $changedOwned | Group-Object File) { [pscustomobject]@{ File = $group.Name; Source = @($group.Group | ForEach-Object Source) } }
         })
 
-    # A success ends with exit 0, not return, which would hand a caller that runs this with & the exit code of the last git command, such as git apply --check's 1 for a hunk the project lacks.
+    # A success ends with exit 0, not return, which would hand a caller that runs this with & the exit code of the last
+    # git command, such as git apply --check's 1 for a hunk the project lacks.
     if (-not (git status --porcelain)) { "Already up to date: template $to."; Get-ReleasePolicyNote; Get-LicenseWarning; Get-BadgeReminder; Get-ReadmeNote; Get-ImmutableReleaseNote $false; Get-CodeReviewNote; Get-CodeQLVisibilityNote; exit 0 }
     "Template $from -> ${to}:"
     $changes | Sort-Object Kind, File | ForEach-Object { '  {0,-9} {1}' -f $_.Kind, $_.File }
-    # A file the update leaves as the project had it lost nothing, such as a local edit the new version also makes or a deleted file it also deletes: list only the files that differ from the commit the update started from.
-    # An edited file whose every changed line the update keeps lost nothing either (Test-EditKept), such as a pin bump the new version also makes beside changes of its own (#488).
+    # A file the update leaves as the project had it lost nothing, such as a local edit the new version also makes or a
+    # deleted file it also deletes: list only the files that differ from the commit the update started from.
+    # An edited file whose every changed line the update keeps lost nothing either (Test-EditKept), such as a pin bump
+    # the new version also makes beside changes of its own (#488).
     $differs = @((git -c core.quotePath=false diff --name-only --no-renames -z $head) -split "`0" | Where-Object { $_ })
     $edited = @($reset | Where-Object { $_.Kind -ne 'added' -and $_.File -in $differs -and -not ($_.Kind -eq 'modified' -and $resetCommit -and (Test-EditKept $_.File $resetCommit $head)) } | ForEach-Object File)
     $restored = @($reset | Where-Object { $_.Kind -eq 'added' -and $_.File -in $differs } | ForEach-Object File)
@@ -1738,7 +1869,8 @@ try {
         }
     }
 
-    # A conflict in a file the target version owns, neither merged nor project-owned there, comes from the project's own copy of it, such as a build/dod.ps1 the template now adds: the project_owned_files answer keeps that copy.
+    # A conflict in a file the target version owns, neither merged nor project-owned there, comes from the project's own
+    # copy of it, such as a build/dod.ps1 the template now adds: the project_owned_files answer keeps that copy.
     $ownedConflicts = @()
     if ($conflicts) {
         $mergedTo = @(Get-TemplateList $TemplateClone $to '_merged_files')
@@ -1759,7 +1891,8 @@ try {
         $ownedCommand
     }
 
-    # A library release built with a higher AssemblyVersion than build/ProjectTemplate.props pins (Get-AssemblyVersionFloor), in a library without version.json, whose assemblyVersion holds it instead.
+    # A library release built with a higher AssemblyVersion than build/ProjectTemplate.props pins
+    # (Get-AssemblyVersionFloor), in a library without version.json, whose assemblyVersion holds it instead.
     $floor = if (-not (Test-Path -LiteralPath version.json)) { Get-AssemblyVersionFloor }
     if ($floor) {
         ''
@@ -1796,7 +1929,8 @@ try {
         ''
         "Left out $($devContainer.Files -join ' and '): the project's own dev container, $($devContainer.Configs -join ', '), stays as it is, and the update adds none of the template's beside it (the template's ADR-0062, in docs/decisions/project-template/). Its setup can run .template/Initialize-DevContainer.ps1, which installs the project's tools and packages as .github/workflows/copilot-setup-steps.yml does.$(if ('.devcontainer/Dockerfile' -in $devContainer.Files) { ' Without a .devcontainer/Dockerfile of the project''s own, delete the docker entry for /.devcontainer from .github/dependabot.yml.' }) To take the template's dev container instead, delete $($devContainer.Configs -join ', ') and run the update again."
     }
-    # A library's publish.yml without the trigger tag-release.yml starts it with: a release that workflow publishes would ship no packages.
+    # A library's publish.yml without the trigger tag-release.yml starts it with: a release that workflow publishes
+    # would ship no packages.
     if ((Test-Path -LiteralPath .github/workflows/tag-release.yml) -and (Test-Path -LiteralPath .github/workflows/publish.yml) -and @(Get-WorkflowEvents (Get-Content -LiteralPath .github/workflows/publish.yml -Raw)) -notcontains 'workflow_dispatch') {
         ''
         '.github/workflows/publish.yml has no workflow_dispatch trigger. .github/workflows/tag-release.yml publishes each release with the workflow''s token, which starts no other workflow, so it starts publish.yml through workflow_dispatch, and until publish.yml has that trigger, a release ships no packages. Add the trigger with a required tag input to its on: section, read the tag from inputs.tag when the run has no release, and check out refs/tags/<tag>, as the publish.yml the project template gives a .NET library on GitHub does (the template''s ADR-0137, which such a library has in docs/decisions/project-template/).'

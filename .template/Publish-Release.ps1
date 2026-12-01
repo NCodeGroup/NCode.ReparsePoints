@@ -29,10 +29,10 @@
     after its own run failed, a later merge's run tags or publishes it, as any run does.
 
     It tags -Commit, the commit the pull request merged as, with an annotated tag, and only when the version is newer
-    than every version tag the remote has, so an edit to an older section tags nothing. It's safe to run again: a tag the
-    remote has is never moved and a release GitHub has is never changed, so /ship-plan run after the merge finds both
-    done, and a run that stopped after the tag publishes the release the next time. -WhatIf says what it would do and
-    pushes and publishes nothing.
+    than every version tag the remote has, so an edit to an older section tags nothing. It's safe to run again: a tag
+    the remote has is never moved and a release GitHub has is never changed, so /ship-plan run after the merge finds
+    both done, and a run that stopped after the tag publishes the release the next time. -WhatIf says what it would do
+    and pushes and publishes nothing.
 
     When GitHub refuses the tag because the default branch has moved on to a commit that changes a workflow file, which
     the workflow's token may not do, it fails naming the file and the commands that tag the commit from a person's
@@ -112,7 +112,8 @@ function Get-NewestRelease([string[]]$Lines) {
     $null
 }
 
-# The lines after `## [Unreleased]` up to the next `## ` heading or the link reference definitions, without the blank lines around them.
+# The lines after `## [Unreleased]` up to the next `## ` heading or the link reference definitions, without the blank
+# lines around them.
 function Get-UnreleasedNotes([string[]]$Lines) {
     for ($i = 0; $i -lt $Lines.Count; $i++) {
         if ($Lines[$i] -notmatch '^## \[Unreleased\]') { continue }
@@ -143,9 +144,10 @@ function Get-RemoteTag([string]$Name) {
 }
 
 # The events a workflow's top-level on: key names, in order: one event (on: push), a list in brackets, the keys or items
-# indented below it, or - items at its own indent, with quotes, comments and blank lines allowed. A mapping in braces, or
-# no on: key, gives none.
-# A copy of .template/Update-Project.ps1's, itself a copy of tools/Set-RepositoryBaseline.ps1's; tests/Test-PublishRelease.ps1 checks they match.
+# indented below it, or - items at its own indent, with quotes, comments and blank lines allowed. A mapping in braces,
+# or no on: key, gives none.
+# A copy of .template/Update-Project.ps1's, itself a copy of tools/Set-RepositoryBaseline.ps1's;
+# tests/Test-PublishRelease.ps1 checks they match.
 function Get-WorkflowEvents([string]$Text) {
     $lines = @($Text -split '\r?\n')
     for ($i = 0; $i -lt $lines.Count; $i++) {
@@ -175,7 +177,8 @@ function Get-WorkflowEvents([string]$Text) {
     @()
 }
 
-# Whether a workflow's workflow_dispatch block declares a tag input, as the template's publish.yml does: only then does the dispatch pass the tag as inputs[tag], since GitHub refuses an input the workflow doesn't declare.
+# Whether a workflow's workflow_dispatch block declares a tag input, as the template's publish.yml does: only then does
+# the dispatch pass the tag as inputs[tag], since GitHub refuses an input the workflow doesn't declare.
 function Test-DispatchTagInput([string]$Text) {
     $lines = @($Text -split '\r?\n')
     for ($i = 0; $i -lt $lines.Count; $i++) {
@@ -193,7 +196,8 @@ function Test-DispatchTagInput([string]$Text) {
     $false
 }
 
-# The workflows that publish a .NET library's packages: those the nuget_publisher answer in .copier-answers.yml names, a library's own, whether or not they exist, or else the template's publish.yml when the project has it.
+# The workflows that publish a .NET library's packages: those the nuget_publisher answer in .copier-answers.yml names, a
+# library's own, whether or not they exist, or else the template's publish.yml when the project has it.
 function Get-PackagePublisher([string]$Root) {
     $answers = Join-Path $Root '.copier-answers.yml'
     if (Test-Path -LiteralPath $answers) {
@@ -260,8 +264,10 @@ if ($tags -ccontains $version) {
         "The release is $version, but $Remote has $(($newer | Sort-Object { [version]($_ -replace '^v') } | Select-Object -Last 1)) already: nothing to tag."
         exit 0
     }
-    # A .NET library's packages take their version from version.json (ADR-0138): a tag whose commit holds another would publish none.
-    # Only a commit without the file skips the check; one whose file Git can't list or read stops the release, because a tag is never moved.
+    # A .NET library's packages take their version from version.json (ADR-0138): a tag whose commit holds another would
+    # publish none.
+    # Only a commit without the file skips the check; one whose file Git can't list or read stops the release, because a
+    # tag is never moved.
     $listed = @(& git ls-tree --name-only $sha -- version.json)
     if ($LASTEXITCODE) { throw "git ls-tree couldn't list $sha (exit $LASTEXITCODE), so version.json can't be checked: nothing is tagged." }
     if ($listed -contains 'version.json') {
@@ -281,7 +287,8 @@ if ($tags -ccontains $version) {
             if ($LASTEXITCODE) { Write-Warning "Couldn't delete the local tag $version; delete it with git tag -d $version." }
             # Another run, or /ship-plan, may have pushed the same tag a moment ago; the release below still needs it.
             if (-not ((Get-RemoteTag $Remote) -ccontains $version)) {
-                # GitHub refuses the workflow's token a new tag whose workflow files differ from the default branch's, as after a later merge changes one (#653): a re-run can't fix that, so say how to finish the release.
+                # GitHub refuses the workflow's token a new tag whose workflow files differ from the default branch's,
+                # as after a later merge changes one (#653): a re-run can't fix that, so say how to finish the release.
                 if ($pushText -match 'refusing to allow a GitHub App to create or update workflow') {
                     $file = if ($pushText -match 'create or update workflow `(?<file>[^`]+)`') { $Matches.file } else { 'a workflow file' }
                     throw "GitHub refused the tag $version for ${sha}: the default branch has moved on to a commit that changes $file, and this workflow's token can't push a tag whose workflow files differ from the default branch's, since a workflow's token can't hold the workflows permission. A re-run fails the same way. Nothing is tagged or published. To finish the release, run these from a clone whose credentials may change workflow files: git fetch $Remote; git tag -a $version -m $version $sha; git push $Remote refs/tags/$version.$(if ($Sign) { ' That tag is unsigned, though this run would have signed it.' }) Then choose Re-run failed jobs on this run, which finds the tag and does the rest, such as publishing the GitHub release. Or run /ship-plan, which tags and publishes what this run didn't. GitHub said: $pushText"
@@ -297,10 +304,12 @@ if ($tags -ccontains $version) {
 
 $publishedNow = $false
 if ($release -eq 'tag+release') {
-    # REST, not `gh release view` and `gh release create`, which use GraphQL: a Claude Code cloud session can run this too.
+    # REST, not `gh release view` and `gh release create`, which use GraphQL: a Claude Code cloud session can run this
+    # too.
     $lookup = (& $Gh api "repos/{owner}/{repo}/releases/tags/$version" --silent 2>&1 | ForEach-Object { "$_" }) -join "`n"
     $lookupCode = $LASTEXITCODE
-    # Only a 404 means there is no release; any other failure, such as a bad token or an outage, stops here with gh's message.
+    # Only a 404 means there is no release; any other failure, such as a bad token or an outage, stops here with gh's
+    # message.
     if ($lookupCode -and $lookup -notmatch 'HTTP 404') { throw "Can't tell whether GitHub has the release ${version}: $lookup" }
     if (-not $lookupCode) {
         "GitHub has the release $version already."
@@ -318,7 +327,8 @@ if ($release -eq 'tag+release') {
     }
 }
 
-# A release made with the workflow's GITHUB_TOKEN starts no other workflow, so a .NET library's publishing workflows, which run on a published release, are started through workflow_dispatch (the template's ADR-0137).
+# A release made with the workflow's GITHUB_TOKEN starts no other workflow, so a .NET library's publishing workflows,
+# which run on a published release, are started through workflow_dispatch (the template's ADR-0137).
 if ($publishedNow) {
     $untriggered = [Collections.Generic.List[string]]::new()
     $missing = [Collections.Generic.List[string]]::new()

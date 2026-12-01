@@ -122,7 +122,10 @@ export function markdownFiles() {
   return [...new Set(names)].filter((name) => existsSync(name));
 }
 
-/** Checks argv's files, or the Markdown files Git lists, and returns the exit code: 0 for no problem, 1 for a broken link, 2 when git fails. */
+/**
+ * Checks argv's files, or the Markdown files Git lists, and returns the exit code: 0 for no problem, 1 for a broken
+ * link, 2 when git fails.
+ */
 export function main(argv, log = console.log) {
   let files = argv;
   if (files.length === 0) {

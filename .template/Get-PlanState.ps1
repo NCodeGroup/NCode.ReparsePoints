@@ -7,36 +7,107 @@
 
 .DESCRIPTION
     Reads the Git repository that contains the folder and prints one "key: value" line per fact, in a fixed order:
-    folder, worktree, branch, push-branch, pr-branch, default, host, plan, issue, refs, feedback, release, steps, reviewed, landing, pre-release, protected, ahead, behind, landed,
-    pr, pr-branch-state, merge, tag, renumber, conflicts, changelog-format, changelog-version, changelog-backfill, changelog-duplicates, version-file, published, issue-state, issue-states, unfiled, dirty, plans, analyses and next. A fact that does not apply prints
-    "-". With an origin remote, the script fetches it, ignoring a failure, unless -NoFetch is given. The calls that wait on the network start together, each in a runspace of its own: the fetch, git ls-remote for origin's tags, and, through gh's REST API (gh api, which works where GitHub's GraphQL API is refused, as in a Claude Code cloud session), the pull request list, the branch protection, each issue's state and the release. The release check starts with them only when the clone already has the Release: tag, and otherwise once the fetch shows origin has it. The script waits for the fetch before it reads origin's refs, and for each other call where it uses the answer. landed is
-    yes when HEAD is on the default branch, or when any of the branch's merged pull requests has its
-    merge commit there and its head holds HEAD, or has HEAD's tree while HEAD changes a file since it left the default branch, so a new plan's empty commits on top of an earlier request's merge don't count. pr names that request, or else the newest one.
+    folder, worktree, branch, push-branch, pr-branch, default, host, plan, issue, refs, feedback, release, steps,
+    reviewed, landing, pre-release, protected, ahead, behind, landed, pr, pr-branch-state, merge, tag, renumber,
+    conflicts, changelog-format, changelog-version, changelog-backfill, changelog-duplicates, version-file, published,
+    issue-state, issue-states, unfiled, dirty, plans, analyses and next. A fact that does not apply prints "-". With an
+    origin remote, the script fetches it, ignoring a failure, unless -NoFetch is given. The calls that wait on the
+    network start together, each in a runspace of its own: the fetch, git ls-remote for origin's tags, and, through gh's
+    REST API (gh api, which works where GitHub's GraphQL API is refused, as in a Claude Code cloud session), the pull
+    request list, the branch protection, each issue's state and the release. The release check starts with them only
+    when the clone already has the Release: tag, and otherwise once the fetch shows origin has it. The script waits for
+    the fetch before it reads origin's refs, and for each other call where it uses the answer. landed is yes when HEAD
+    is on the default branch, or when any of the branch's merged pull requests has its merge commit there and its head
+    holds HEAD, or has HEAD's tree while HEAD changes a file since it left the default branch, so a new plan's empty
+    commits on top of an earlier request's merge don't count. pr names that request, or else the newest one.
     merge is the commit that request merged as, when it merged. issue is the plan's Issue: line, which names one
     issue or up to three separated by spaces; issue-states gives each one's state as <reference>=<state>, and
-    issue-state is OPEN while any of them is open, CLOSED when all are closed, and unknown otherwise. refs is the plan's Refs: line, the issues it relates to without resolving them; the script reads no state for them. feedback is the number on the plan's Pull request: line above its first ## heading, written #<number>, in ASCII digits: the pull request whose feedback an /address-feedback run's plan answers, or -. For such a plan, pr names that pull request and its state, read by its number (gh api repos/{owner}/{repo}/pulls/<number>) in place of the branch's own, and conflicts is -. Its next names the stage to run, then address-feedback <number> once its steps are done and reviewed, which pushes the fixes to that pull request's branch and replies, never ship-plan, wait or finish-plan; once that pull request is merged or closed, next is none pull request #<number> is merged (or closed): address-feedback <number> discards this run.
-    push-branch is the clone's plan.pushBranch Git setting, the branch a session with a designated push branch, such as a Claude Code cloud session's claude/<words>-<id> branch, pushes each plan to, or -; it is invalid when it isn't a valid branch name or names the default branch. pr-branch is the branch on origin the plan's pull request comes from: the branch's upstream on origin, read from its branch.<name>.remote and branch.<name>.merge settings, which outlast the branch on origin, unless it is the default branch; else the push branch; else the branch itself; - on the default branch or a detached HEAD. The pull request list is read for pr-branch. When pr-branch isn't the branch itself, a request counts for pr only when it holds this plan's commits: its head commit is in this clone, isn't on the default branch, and is in HEAD's history or holds HEAD; the requests other plans opened from the same branch are left out.
-    pr-branch-state says whether origin's copy of pr-branch can take this plan: new when origin has no such branch; ours when its tip holds this plan's commits, as above; landed when its tip is on the default branch; else unknown when GitHub's pull requests can't be read; else busy <number> when a request from it is open; else landed when its tip is the head of a merged request; else other. It is - on the default branch, for a feedback plan or once the plan has landed.
+    issue-state is OPEN while any of them is open, CLOSED when all are closed, and unknown otherwise. refs is the plan's
+    Refs: line, the issues it relates to without resolving them; the script reads no state for them. feedback is the
+    number on the plan's Pull request: line above its first ## heading, written #<number>, in ASCII digits: the pull
+    request whose feedback an /address-feedback run's plan answers, or -. For such a plan, pr names that pull request
+    and its state, read by its number (gh api repos/{owner}/{repo}/pulls/<number>) in place of the branch's own, and
+    conflicts is -. Its next names the stage to run, then address-feedback <number> once its steps are done and
+    reviewed, which pushes the fixes to that pull request's branch and replies, never ship-plan, wait or finish-plan;
+    once that pull request is merged or closed, next is none pull request #<number> is merged (or closed):
+    address-feedback <number> discards this run.
+    push-branch is the clone's plan.pushBranch Git setting, the branch a session with a designated push branch, such as
+    a Claude Code cloud session's claude/<words>-<id> branch, pushes each plan to, or -; it is invalid when it isn't a
+    valid branch name or names the default branch. pr-branch is the branch on origin the plan's pull request comes from:
+    the branch's upstream on origin, read from its branch.<name>.remote and branch.<name>.merge settings, which outlast
+    the branch on origin, unless it is the default branch; else the push branch; else the branch itself; - on the
+    default branch or a detached HEAD. The pull request list is read for pr-branch. When pr-branch isn't the branch
+    itself, a request counts for pr only when it holds this plan's commits: its head commit is in this clone, isn't on
+    the default branch, and is in HEAD's history or holds HEAD; the requests other plans opened from the same branch are
+    left out.
+    pr-branch-state says whether origin's copy of pr-branch can take this plan: new when origin has no such branch; ours
+    when its tip holds this plan's commits, as above; landed when its tip is on the default branch; else unknown when
+    GitHub's pull requests can't be read; else busy <number> when a request from it is open; else landed when its tip is
+    the head of a merged request; else other. It is - on the default branch, for a feedback plan or once the plan has
+    landed.
     landing gives each key of AGENTS.md's Landing section that the workflow reads as key=value, with its default when
-    the section leaves it out; a value may be written in backticks, and a value with a space is printed in double quotes.
-    The Landing section's pre-release is tracked, the default, or untracked; any other value prints as invalid. pre-release is yes while it is untracked, no tag merged into HEAD is a stable version (shaped like v1.2.3 or 1.2.3, with a major version of 1 or more) and the plan's Release: version, when it has one, isn't stable; else no.
+    the section leaves it out; a value may be written in backticks, and a value with a space is printed in double
+    quotes.
+    The Landing section's pre-release is tracked, the default, or untracked; any other value prints as invalid.
+    pre-release is yes while it is untracked, no tag merged into HEAD is a stable version (shaped like v1.2.3 or 1.2.3,
+    with a major version of 1 or more) and the plan's Release: version, when it has one, isn't stable; else no.
     gate is the command /ship-plan runs before it pushes, or none.
-    prelude is the PowerShell command that sets up the shell, such as putting a tool on PATH, before the gate and each Done-when command, or none. It is invalid unless it is one command on one line, with no ;, |, &, &&, || or # comment: a script in the repository, written as ./<path>.ps1, that exists, or another command with its arguments.
+    prelude is the PowerShell command that sets up the shell, such as putting a tool on PATH, before the gate and each
+    Done-when command, or none. It is invalid unless it is one command on one line, with no ;, |, &, &&, || or #
+    comment: a script in the repository, written as ./<path>.ps1, that exists, or another command with its arguments.
     pr-format is <file>#<heading>, the section that sets a pull request's title and description, or none.
     review-bots names the review bots whose findings /run-issues and /address-feedback may act on, by login without
     the [bot] suffix GitHub's REST API adds, joined by commas: ncode-review by default, or none.
     max-review-rounds is the number of rounds of pull request feedback after which /run-issues and /run-feedback ask
-    the review bot for no further review, while still fixing and answering its findings, 3 by default; a value that isn't a whole number from 1 to 999 reads as 3.
-    board is the GitHub Project whose Status the commands move a story on, written <owner>/<number>, such as NCodeGroup/7, or none, the default; any other value prints as invalid.
-    planning is the organization's private planning repository, written <owner/repo>, such as NCodeGroup/planning, whose epics /decompose-issue splits into stories filed here, or none, the default; a value that isn't an owner/repo, an owner of ASCII letters, digits and - that doesn't start with -, of at most 39 characters, a /, and a repository of ASCII letters, digits, ., _ and - that doesn't start with - and is neither . nor .., prints as invalid.
-    merge is person, the default, or auto, as the Landing section says; any other value prints as invalid. Under auto on GitHub, it reads the repository's rulesets, and is unenforceable when GitHub refuses them with HTTP 403 and a message that asks to upgrade, as for a private repository on GitHub Free, whose gate can't be enforced (the template's ADR-0064).
-    renumber is the version the plan moves to when another plan has landed its Release: version, or a later one, first: the newest version tag on origin (the clone's tags when origin's can't be read) or newest release heading of the changelog, ## [<version>] - <date> or ## <version>, on origin's default branch, raised as the plan's version was raised (patch, else minor, else major). It is - when that version is older, release is none, or the plan has landed. next is ship-plan rather than wait while a pull request is open and renumber isn't -, so /ship-plan renumbers the plan.
-    tag is present when origin has the plan's Release: version tag, local when only this clone has it, such as one a failed push left, absent when neither has it, and unknown when git ls-remote can't read origin's tags. Without an origin remote, it reads the clone's tags: present or absent. It is - for a plan without a Release: line, which a plan that changes nothing a release ships doesn't have; next then sends it to finish-plan once it has landed, without a tag.
-    conflicts names the files that conflict when origin's default branch merges into HEAD, joined by ", ", from git merge-tree --write-tree, which changes neither the index nor the working tree; none when the merge is clean, unknown when Git can't say, such as Git older than 2.38, and - on the default branch or once the plan has landed. next is ship-plan rather than wait while a pull request is open and conflicts names files, so /ship-plan adds a step that merges the default branch in.
-    changelog-format is keep-a-changelog when the changelog has a ## [Unreleased] or ## [<version>] heading, other when it has neither, and missing without the file; changelog-version is its newest release, with a leading v when the plan's Release: version has one, or -. changelog-backfill names the version tags merged into HEAD, shaped like v1.2.3 or 1.2.3, that have no release heading in the changelog, as <oldest>..<newest>, the tag alone when there is one, or - when there is none. With pre-release untracked, a tag below 1.0.0 doesn't count. changelog-duplicates names each Keep a Changelog heading (### Added, Changed, Deprecated, Removed, Fixed or Security) that a section of the changelog has more than once, as <section> <heading> joined by ", ", such as [Unreleased] Changed, or - when every section has at most one of each; two pull requests that each add the same heading to a section leave it twice once both merge.
-    version-file is match when the root version.json's version is the plan's Release: version without its v, mismatch <version> when it holds another (mismatch unreadable when it can't be read), and - without the file or a Release: line.
-    unfiled counts the lines of PLAN.md's ## Follow-ups section, up to the next ## heading, that start with "- " or "* " and don't end with a mark /ship-plan appends: an em dash, then "filed as #<number>" or "already tracked as #<number>", either with <owner/repo> before the #, or "dropped". A line that says only None or Nothing doesn't count. It is 0 without the section and - without a plan. next is ship-plan rather than finish-plan for a landed plan while unfiled is above 0 and the Landing section's follow-ups isn't none, so /ship-plan files them.
-    analyses names the other worktrees under .claude/worktrees/ that hold no PLAN.md but an ANALYSIS.md, or whose newest commit's subject starts with "Record decision: ", as <name>=<title> sorted by name and joined by "; ", or -. The title is ANALYSIS.md's first # heading without an "Analysis:" prefix, else the subject after "Record decision: ". Without a plan, next names the open plans and analyses.
+    the review bot for no further review, while still fixing and answering its findings, 3 by default; a value that
+    isn't a whole number from 1 to 999 reads as 3.
+    board is the GitHub Project whose Status the commands move a story on, written <owner>/<number>, such as
+    NCodeGroup/7, or none, the default; any other value prints as invalid.
+    planning is the organization's private planning repository, written <owner/repo>, such as NCodeGroup/planning, whose
+    epics /decompose-issue splits into stories filed here, or none, the default; a value that isn't an owner/repo, an
+    owner of ASCII letters, digits and - that doesn't start with -, of at most 39 characters, a /, and a repository of
+    ASCII letters, digits, ., _ and - that doesn't start with - and is neither . nor .., prints as invalid.
+    merge is person, the default, or auto, as the Landing section says; any other value prints as invalid. Under auto on
+    GitHub, it reads the repository's rulesets, and is unenforceable when GitHub refuses them with HTTP 403 and a
+    message that asks to upgrade, as for a private repository on GitHub Free, whose gate can't be enforced (the
+    template's ADR-0064).
+    renumber is the version the plan moves to when another plan has landed its Release: version, or a later one, first:
+    the newest version tag on origin (the clone's tags when origin's can't be read) or newest release heading of the
+    changelog, ## [<version>] - <date> or ## <version>, on origin's default branch, raised as the plan's version was
+    raised (patch, else minor, else major). It is - when that version is older, release is none, or the plan has landed.
+    next is ship-plan rather than wait while a pull request is open and renumber isn't -, so /ship-plan renumbers the
+    plan.
+    tag is present when origin has the plan's Release: version tag, local when only this clone has it, such as one a
+    failed push left, absent when neither has it, and unknown when git ls-remote can't read origin's tags. Without an
+    origin remote, it reads the clone's tags: present or absent. It is - for a plan without a Release: line, which a
+    plan that changes nothing a release ships doesn't have; next then sends it to finish-plan once it has landed,
+    without a tag.
+    conflicts names the files that conflict when origin's default branch merges into HEAD, joined by ", ", from git
+    merge-tree --write-tree, which changes neither the index nor the working tree; none when the merge is clean, unknown
+    when Git can't say, such as Git older than 2.38, and - on the default branch or once the plan has landed. next is
+    ship-plan rather than wait while a pull request is open and conflicts names files, so /ship-plan adds a step that
+    merges the default branch in.
+    changelog-format is keep-a-changelog when the changelog has a ## [Unreleased] or ## [<version>] heading, other when
+    it has neither, and missing without the file; changelog-version is its newest release, with a leading v when the
+    plan's Release: version has one, or -. changelog-backfill names the version tags merged into HEAD, shaped like
+    v1.2.3 or 1.2.3, that have no release heading in the changelog, as <oldest>..<newest>, the tag alone when there is
+    one, or - when there is none. With pre-release untracked, a tag below 1.0.0 doesn't count. changelog-duplicates
+    names each Keep a Changelog heading (### Added, Changed, Deprecated, Removed, Fixed or Security) that a section of
+    the changelog has more than once, as <section> <heading> joined by ", ", such as [Unreleased] Changed, or - when
+    every section has at most one of each; two pull requests that each add the same heading to a section leave it twice
+    once both merge.
+    version-file is match when the root version.json's version is the plan's Release: version without its v, mismatch
+    <version> when it holds another (mismatch unreadable when it can't be read), and - without the file or a Release:
+    line.
+    unfiled counts the lines of PLAN.md's ## Follow-ups section, up to the next ## heading, that start with "- " or "* "
+    and don't end with a mark /ship-plan appends: an em dash, then "filed as #<number>" or "already tracked as
+    #<number>", either with <owner/repo> before the #, or "dropped". A line that says only None or Nothing doesn't
+    count. It is 0 without the section and - without a plan. next is ship-plan rather than finish-plan for a landed plan
+    while unfiled is above 0 and the Landing section's follow-ups isn't none, so /ship-plan files them.
+    analyses names the other worktrees under .claude/worktrees/ that hold no PLAN.md but an ANALYSIS.md, or whose newest
+    commit's subject starts with "Record decision: ", as <name>=<title> sorted by name and joined by "; ", or -. The
+    title is ANALYSIS.md's first # heading without an "Analysis:" prefix, else the subject after "Record decision: ".
+    Without a plan, next names the open plans and analyses.
     protected is hook when protect is hook and Git runs .githooks/pre-push, host when GitHub requires pull
     requests into the default branch, no when it does not, unknown when the host or its CLI cannot say, and - without
     a default branch.
@@ -109,20 +180,22 @@ function Get-ChangelogFormat([string[]]$Lines) {
     'other'
 }
 
-# The tags in -Tags, each a Tag and its Version, that have no release heading in a changelog: <oldest>..<newest>, the tag alone, or -. With -Untracked, a tag below 1.0.0 needs no section.
+# The tags in -Tags, each a Tag and its Version, that have no release heading in a changelog: <oldest>..<newest>, the
+# tag alone, or -. With -Untracked, a tag below 1.0.0 needs no section.
 function Get-ChangelogBackfill([string[]]$Lines, [object[]]$Tags, [switch]$Untracked) {
     $listed = @(foreach ($line in $Lines) { if ("$line" -match '^## \[?(v?[0-9]+\.[0-9]+\.[0-9]+)\]?(?: - [0-9]{4}-[0-9]{2}-[0-9]{2})?(?: \[YANKED\])?\s*\z') { ConvertTo-PlanVersion $Matches[1] } })
     $missing = @($Tags | Where-Object { $_.Version -notin $listed -and -not ($Untracked -and $_.Version.Major -lt 1) } | Sort-Object Version)
     if ($missing.Count -eq 0) { '-' } elseif ($missing.Count -eq 1) { $missing[0].Tag } else { "$($missing[0].Tag)..$($missing[-1].Tag)" }
 }
 
-# The Keep a Changelog headings that a changelog section has more than once, as "<section> <heading>" joined by ", ", or -.
+# The Keep a Changelog headings that a changelog section has more than once, as "<section> <heading>" joined by ", ",
+# or -.
 function Get-ChangelogDuplicate([string[]]$Lines) {
     $found = [Collections.Generic.List[string]]::new()
     $section = $null; $seen = @{}; $fence = $null
     foreach ($line in $Lines) {
-        # As in Markdown, a fence closes only on a bare run of its own character at least as long as the one that opened it,
-        # and a fence that never closes runs to the end of the file.
+        # As in Markdown, a fence closes only on a bare run of its own character at least as long as the one that opened
+        # it, and a fence that never closes runs to the end of the file.
         if ($null -ne $fence) {
             if ("$line" -match '^\s*(`{3,}|~{3,})\s*$' -and $Matches[1][0] -eq $fence[0] -and $Matches[1].Length -ge $fence.Length) { $fence = $null }
             continue
@@ -138,7 +211,8 @@ function Get-ChangelogDuplicate([string[]]$Lines) {
     if ($found.Count) { $found -join ', ' } else { '-' }
 }
 
-# version.json's version against the plan's Release: version: match, mismatch <version>, or - without the file or the line.
+# version.json's version against the plan's Release: version: match, mismatch <version>, or - without the file or the
+# line.
 function Get-VersionFileState([string]$Path, [string]$Release) {
     if ($Release -eq '-' -or -not (Test-Path -LiteralPath $Path -PathType Leaf)) { return '-' }
     $held = try { "$((Get-Content -Raw -LiteralPath $Path | ConvertFrom-Json).version)" } catch { '' }
@@ -182,7 +256,8 @@ function Get-IssueState([string]$Ref, [string]$HostName) {
     $issueState
 }
 
-# A commit holds this plan's work when it is in this clone, isn't on the default branch, and is in HEAD's history or holds HEAD.
+# A commit holds this plan's work when it is in this clone, isn't on the default branch, and is in HEAD's history or
+# holds HEAD.
 function Test-PlanCommit([string]$Commit, [string]$Default) {
     if (-not $Commit) { return $false }
     & git rev-parse -q --verify "${Commit}^{commit}" 2>$null | Out-Null
@@ -202,7 +277,8 @@ function Test-RequestLanded([string]$Merge, [string]$Head, [string]$Default) {
     $headInPr = ($LASTEXITCODE -eq 0)
     $prTree = (& git rev-parse -q --verify "${Head}^{tree}" 2>$null | Out-String).Trim()
     $headTreeNow = (& git rev-parse -q --verify 'HEAD^{tree}' 2>$null | Out-String).Trim()
-    # HEAD's tree counts only when HEAD changes a file since it left the default branch: a new plan's empty commits on top of an earlier request's merge have that request's tree too.
+    # HEAD's tree counts only when HEAD changes a file since it left the default branch: a new plan's empty commits on
+    # top of an earlier request's merge have that request's tree too.
     $base = (& git merge-base HEAD "origin/$Default" 2>$null | Out-String).Trim()
     $baseTree = if ($base) { (& git rev-parse -q --verify "${base}^{tree}" 2>$null | Out-String).Trim() } else { '' }
     $mergeOnDefault -and ($headInPr -or ($prTree -and $headTreeNow -and $prTree -eq $headTreeNow -and $headTreeNow -ne $baseTree))
@@ -229,8 +305,8 @@ function Get-Protected([string]$HostName, [string]$Default, [string]$Protect) {
     if ($Default -eq '-') { return '-' }
     if ($HostName -ne 'github' -or -not (Get-Command gh -ErrorAction SilentlyContinue)) { return 'unknown' }
     # The answer is no only when the host says so: rules without a pull request rule, or "not found" (HTTP 404). Any
-    # other status, no response at all, or a body that can't be read may hide a rule that requires pull requests, so that
-    # is unknown.
+    # other status, no response at all, or a body that can't be read may hide a rule that requires pull requests, so
+    # that is unknown.
     $unknown = $false
     $rules = Invoke-HostApi gh "repos/{owner}/{repo}/rules/branches/$Default"
     if ($rules.Status -eq 200) {
@@ -329,7 +405,8 @@ try {
         & git check-ref-format --branch $pushBranch 2>$null | Out-Null
         if ($LASTEXITCODE -or $pushBranch -notmatch '^[A-Za-z0-9._/][A-Za-z0-9._/-]*\z' -or $pushBranch -eq $default) { $pushBranch = 'invalid' }
     }
-    # The branch on origin the plan's pull request comes from: its upstream once pushed, else the push branch, else the branch itself.
+    # The branch on origin the plan's pull request comes from: its upstream once pushed, else the push branch, else the
+    # branch itself.
     $prBranch = '-'
     if ($branch -ne '-' -and $branch -ne $default) {
         $upstreamRemote = (& git config --get "branch.$branch.remote" 2>$null | Out-String).Trim()
@@ -428,7 +505,8 @@ try {
         $requestsCall = Start-Concurrent $folder 'gh' @('api', "repos/{owner}/{repo}/pulls/$feedback")
     }
     elseif ($hasCli -and $prBranch -ne '-') {
-        # The colon is written %3A: gh api fills :owner, :repo and :branch as well as {owner}, so a branch such as repo-x would lose its name.
+        # The colon is written %3A: gh api fills :owner, :repo and :branch as well as {owner}, so a branch such as
+        # repo-x would lose its name.
         # One page of 100, as gh pr list --limit 100 read before: a branch's own pull requests are far fewer.
         $requestsCall = Start-Concurrent $folder 'gh' @('api', "repos/{owner}/{repo}/pulls?head={owner}%3A$([uri]::EscapeDataString($prBranch))&state=all&per_page=100")
     }
@@ -441,7 +519,8 @@ try {
     $issueCalls = @(foreach ($ref in $issueRefs) { Start-Concurrent $folder 'Get-IssueState' @($ref, $hostName) -Functions 'Get-IssueState' })
     if ($fetchCall) { $null = Receive-Concurrent $fetchCall }
 
-    # The fetch may have brought the release tag in: then start the release check now, alongside the calls still running.
+    # The fetch may have brought the release tag in: then start the release check now, alongside the calls still
+    # running.
     $localTag = $false
     if ($release -ne '-') {
         & git rev-parse -q --verify "refs/tags/$release" 2>$null | Out-Null
@@ -496,7 +575,8 @@ try {
                         if ($request.State -eq 'MERGED' -and $request.Merge -and $request.Head -and (Test-RequestLanded $request.Merge $request.Head $default)) { $landed = 'yes'; $chosen = $request; break }
                     }
                     if (-not $chosen) {
-                        # A push branch carries other plans' pull requests too: count only those that hold this plan's commits.
+                        # A push branch carries other plans' pull requests too: count only those that hold this plan's
+                        # commits.
                         $own = if ($feedback -eq '-' -and $prBranch -ne $branch) { @($requests | Where-Object { Test-PlanCommit $_.Head $default }) } else { $requests }
                         if ($own.Count) { $chosen = $own[0] }
                     }
@@ -546,7 +626,9 @@ try {
     $changelogBackfill = Get-ChangelogBackfill $changelogLines $mergedTags -Untracked:($policy['pre-release'] -eq 'untracked')
     $changelogDuplicates = Get-ChangelogDuplicate $changelogLines
     $versionFile = Get-VersionFileState (Join-Path $folder 'version.json') $release
-    # Pre-release: the Landing section says untracked, no stable version (1.0.0 or later) is tagged in HEAD's history, and the plan's Release: version isn't stable.
+    # Pre-release: the Landing section says untracked, no stable version (1.0.0 or later) is tagged in HEAD's history,
+    # and the plan's Release: version isn't stable. .template/Test-Readme.ps1's Test-PreRelease copies the first two
+    # parts for a library's ## Project block: change both together.
     $preRelease = 'no'
     if ($policy['pre-release'] -eq 'untracked') {
         $stableTags = @($mergedTags | Where-Object { $_.Version.Major -ge 1 })

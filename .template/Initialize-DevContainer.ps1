@@ -12,11 +12,10 @@
     steps the Copilot setup runs for the stack, in the same order, each run line as that workflow writes it and under
     the same hashFiles() condition, which Test-HashFiles applies here (the template's ADR-0062, in
     docs/decisions/project-template/). The template's tests fail when the two drift apart.
-    The workflow's actions have stand-ins: the .NET SDK and runtimes come from build/Install-Dotnet.ps1, into ~/.dotnet,
-    which devcontainer.json puts on PATH; Node.js comes from .template/Initialize-Nvs.ps1, which installs the
-    .node-version release with nvs and sets up the bash and PowerShell profiles to use it; Bun comes from npm; and
-    Python comes with the container's image. A step the project adds to copilot-setup-steps.yml doesn't reach this
-    script: add it to devcontainer.json's postCreateCommand, which is the project's.
+    The workflow's .NET setup has a stand-in here: the SDK and runtimes come from build/Install-Dotnet.ps1, into
+    ~/.dotnet, which devcontainer.json puts on PATH.
+    A step the project adds to copilot-setup-steps.yml doesn't reach this script: add it to devcontainer.json's
+    postCreateCommand, which is the project's.
 
 .EXAMPLE
     pwsh -NoProfile -File .template/Initialize-DevContainer.ps1

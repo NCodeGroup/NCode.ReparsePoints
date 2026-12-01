@@ -16,21 +16,22 @@
     ## Project.
 
     Each package ships the README.md beside its project file as the readme nuget.org shows. A package is a .csproj
-    outside a folder whose name starts with a dot and outside bin, obj and node_modules, whose name doesn't end
-    in .Tests and that doesn't set IsPackable to false; its id is its PackageId, or else the file's name. Its readme
-    opens with the package header block, between <!-- template:package-header --> and <!-- /template:package-header -->:
-    the package id as a # title and one Markdown line of badges, CI, the package's own target framework, documentation
-    and license, each only when its answer is set, linking to the default_branch answer's branch, main without one. It
-    is plain Markdown, because nuget.org renders only part of README.md's HTML and shows images only from the hosts it
-    allows. Below it come what the package is for, how to install it and an example.
+    outside a folder whose name starts with a dot and outside bin, obj, node_modules and artifacts, that Git doesn't
+    ignore, whose name doesn't end in .Tests and that doesn't set IsPackable to false; its id is its PackageId, or else
+    the file's name. Its readme opens with the package header block, between <!-- template:package-header --> and
+    <!-- /template:package-header -->: the package id as a # title and one Markdown line of badges, CI, the package's
+    own target framework, documentation and license, each only when its answer is set, linking to the default_branch
+    answer's branch, main without one. It is plain Markdown, because nuget.org renders only part of README.md's HTML and
+    shows images only from the hosts it allows. Below it come what the package is for, how to install it and an example.
 
     Each block is the template's, and every update renders it again; every other line is the project's. A library's own
     badges, such as a coverage badge, go in a centred paragraph of their own, <p align="center"> … </p>, right below
     <!-- /template:readme-header -->, a second row under the header, and in a package readme on a line of Markdown
     badges right below <!-- /template:package-header -->; the check accepts both. README.md's ## Project list opens
     with the template's own block, between <!-- template:readme-project --> and
-    <!-- /template:readme-project -->: a link to each file the template writes, and to the documentation site and the
-    issues when their answers are set. The project's own links go below it.
+    <!-- /template:readme-project -->: a link to each file the template writes, CHANGELOG.md linked once it exists and
+    described as a catalog of what the product does only while the project is pre-release, and to the documentation
+    site and the issues when their answers are set. The project's own links go below it.
 
     The check names each gap on a line of its own, "<file>: <gap>". In README.md: no README.md, no block, a block that
     differs from what the answers render, a blank repository answer, which leaves the header without its CI, target
@@ -171,6 +172,37 @@ function Get-ReadmeHeader {
     $end
 }
 
+# Whether the project is pre-release, as .template/Get-PlanState.ps1 reads it (ADR-0015), a deliberate copy of its rule,
+# so change both together: AGENTS.md's Landing section says `pre-release: untracked` and no tag merged into HEAD is a
+# stable version. Tags that Git can't list, as outside a Git work tree, count as none.
+function Test-PreRelease {
+    $agents = Join-Path $Root 'AGENTS.md'
+    if (-not (Test-Path -LiteralPath $agents -PathType Leaf)) { return $false }
+    $value = 'tracked'
+    $inLanding = $false
+    foreach ($line in Get-Content -LiteralPath $agents) {
+        if ($line -match '^## Landing\s*$') { $inLanding = $true; continue }
+        if ($inLanding -and $line -match '^## ') { break }
+        if ($inLanding -and $line -match '^- pre-release:\s*(\S.*)$') {
+            $value = $Matches[1].Trim()
+            if ($value -match '^`(.+)`$' -or $value -match '^"(.+)"$') { $value = $Matches[1].Trim() }
+            $value = ($value -split '\s+')[0]
+        }
+    }
+    if ($value -ne 'untracked') { return $false }
+    if (-not (Get-Command git -ErrorAction SilentlyContinue)) { return $true }
+    $tags = @(git -C $Root tag --list --merged HEAD 2>$null)
+    if ($LASTEXITCODE) {
+        # Outside a Git work tree there are no tags; anywhere else a failure is named, since it reads the project as
+        # pre-release.
+        git -C $Root rev-parse --is-inside-work-tree 2>$null | Out-Null
+        if (-not $LASTEXITCODE) { Write-Warning "git tag --list --merged HEAD failed in $Root, so the changelog line reads the project as pre-release." }
+        $tags = @()
+    }
+    $global:LASTEXITCODE = 0
+    -not @($tags | Where-Object { $_ -match '^v?([0-9]+)\.[0-9]+\.[0-9]+\z' -and $Matches[1] -notmatch '^0+$' }).Count
+}
+
 # The ## Project list's lines, as template/README.md.jinja renders them for a library: change both together. Each link
 # points to a file the template writes; the project's own links go below the block.
 function Get-ReadmeProject {
@@ -186,7 +218,10 @@ function Get-ReadmeProject {
     '- [docs/architecture.md](docs/architecture.md) and [docs/assurance-case.md](docs/assurance-case.md): how the project is built, and why it meets its security requirements.'
     '- [docs/decisions/](docs/decisions/README.md): the decisions behind the design, the project''s and the template''s.'
     '- [docs/replies.md](docs/replies.md): the replies the maintainers post to people outside the project.'
-    '- `CHANGELOG.md`: in the Keep a Changelog format, what the product does until its first stable release, and what changed in each release from then on. The first plan creates it.'
+    $changelogFound = Test-Path -LiteralPath (Join-Path $Root 'CHANGELOG.md') -PathType Leaf
+    $changelogName = if ($changelogFound) { '[CHANGELOG.md](CHANGELOG.md)' } else { '`CHANGELOG.md`' }
+    $changelogWhat = if (Test-PreRelease) { 'what the product does until its first stable release, and what changed in each release from then on' } else { 'what changed in each release' }
+    "- ${changelogName}: in the Keep a Changelog format, $changelogWhat.$(if (-not $changelogFound) { ' The first plan creates it.' })"
     if ($license -cin 'Apache-2.0', 'MIT', 'Proprietary') { '- [LICENSE.txt](LICENSE.txt): the license.' }
     $projectEnd
 }
@@ -219,7 +254,8 @@ function Get-PackageHeader([pscustomobject]$Package) {
 }
 
 # Each package: its id, its project file and its readme, relative to the root with / separators, and the readme's full
-# path. A project file at the root shares README.md, which the check reads as README.md, so it is left out.
+# path. A project file at the root shares README.md, which the check reads as README.md, so it is left out, as is one
+# under artifacts or in a folder Git ignores.
 function Get-PackageProject {
     $folders = [Collections.Generic.Queue[string]]::new()
     $folders.Enqueue($Root)
@@ -227,7 +263,7 @@ function Get-PackageProject {
     while ($folders.Count) {
         foreach ($item in @(Get-ChildItem -LiteralPath $folders.Dequeue() -Force)) {
             if ($item.PSIsContainer) {
-                if (-not $item.LinkType -and -not $item.Name.StartsWith('.') -and $item.Name -notin 'bin', 'obj', 'node_modules') { $folders.Enqueue($item.FullName) }
+                if (-not $item.LinkType -and -not $item.Name.StartsWith('.') -and $item.Name -notin 'bin', 'obj', 'node_modules', 'artifacts') { $folders.Enqueue($item.FullName) }
                 continue
             }
             if ($item.Extension -ne '.csproj' -or $item.BaseName.EndsWith('.Tests')) { continue }
@@ -243,7 +279,14 @@ function Get-PackageProject {
                 })
         }
     }
-    $packages | Sort-Object Project
+    # A project file Git ignores is a build's output. Outside a Git work tree, or without git, none is left out.
+    $ignored = @()
+    if ($packages.Count -and (Get-Command git -ErrorAction SilentlyContinue)) {
+        $ignored = @($packages.Project | git -C $Root check-ignore --stdin 2>$null)
+        if ($LASTEXITCODE -notin 0, 1) { $ignored = @() }
+        $global:LASTEXITCODE = 0
+    }
+    $packages | Where-Object { $_.Project -notin $ignored } | Sort-Object Project
 }
 
 # A file's text as lines, without the empty string a final newline leaves after the split, with what it takes to write
@@ -257,7 +300,8 @@ function Read-Doc([string]$Path) {
     [pscustomobject]@{ Path = $Path; Text = $text; Lines = $lines; FinalNewline = $finalNewline; Newline = $(if ($text.Contains("`r`n")) { "`r`n" } else { "`n" }) }
 }
 
-# Writes lines back to a file read with Read-Doc, keeping its line endings and final newline, and only when they changed.
+# Writes lines back to a file read with Read-Doc, keeping its line endings and final newline, and only when they
+# changed.
 function Write-Doc([pscustomobject]$Doc, [string[]]$Lines, [switch]$FinalNewline) {
     $out = ($Lines -join $Doc.Newline) + $(if ($Doc.FinalNewline -or $FinalNewline) { $Doc.Newline } else { '' })
     if ($out -cne $Doc.Text) { [IO.File]::WriteAllText($Doc.Path, $out, [Text.UTF8Encoding]::new($false)) }

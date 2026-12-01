@@ -1,6 +1,8 @@
 <Project>
 
-  <!-- Shared build settings from the project template, imported by Directory.Build.props. Template updates replace this file; never edit it. Override a setting in Directory.Build.props, after the import. The decisions behind them are in docs/decisions/project-template/. -->
+  <!-- Shared build settings from the project template, imported by Directory.Build.props. Template updates replace this
+       file; never edit it. Override a setting in Directory.Build.props, after the import. The decisions behind them are
+       in docs/decisions/project-template/. -->
   <PropertyGroup>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
@@ -10,7 +12,8 @@
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <!-- Roslyn reports unused usings (IDE0005) in the build only when it generates XML documentation. -->
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <!-- A newly published NuGet advisory fails CI and the full Definition of Done (build/dod.ps1 sets FailOnNuGetAdvisories), but not a local build of unchanged code. -->
+    <!-- A newly published NuGet advisory fails CI and the full Definition of Done (build/dod.ps1 sets
+         FailOnNuGetAdvisories), but not a local build of unchanged code. -->
     <WarningsNotAsErrors Condition="'$(CI)' != 'true' and '$(FailOnNuGetAdvisories)' != 'true'">$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
     <!-- Minimal-API request delegates are generated at compile time; only the Web SDK reads this. -->
     <EnableRequestDelegateGenerator>true</EnableRequestDelegateGenerator>
@@ -22,18 +25,26 @@
     <NeutralLanguage>en-US</NeutralLanguage>
   </PropertyGroup>
 
-  <!-- Analyzer severities (ProjectTemplate.globalconfig; .editorconfig overrides them) and the banned APIs (BannedApiAnalyzers, referenced in Directory.Packages.props). Add a list of the project's own as BannedSymbols.<name>.txt in Directory.Build.props. -->
+  <!-- Analyzer severities (ProjectTemplate.globalconfig; .editorconfig overrides them) and the banned APIs
+       (BannedApiAnalyzers, referenced in Directory.Packages.props). Add a list of the project's own as
+       BannedSymbols.<name>.txt in Directory.Build.props. -->
   <ItemGroup>
     <GlobalAnalyzerConfigFiles Include="$(MSBuildThisFileDirectory)ProjectTemplate.globalconfig" />
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.txt" />
   </ItemGroup>
 
-  <!-- The null-forgiving operator (!) fails the build outside test projects (Nullable.Extended.Analyzer, NX0001-NX0004). Restructure instead; its '// !' justification comment is not an escape here. Item conditions see the project's final properties. -->
+  <!-- The null-forgiving operator (!) fails the build outside test projects (Nullable.Extended.Analyzer,
+       NX0001-NX0004). Restructure instead; its '// !' justification comment is not an escape here. Item conditions see
+       the project's final properties. -->
   <ItemGroup Condition="!$(MSBuildProjectName.EndsWith('.Tests'))">
     <PackageReference Include="Nullable.Extended.Analyzer" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />
   </ItemGroup>
 
-  <!-- .NET code targets only LTS releases (ADR-0155): a target framework on an odd-numbered major, a Standard Term Support release, fails the build. Only the majors of the yearly even/odd cadence are checked; build/Test-DotnetSupport.ps1 reports earlier ones, which are past their end of support. It reads only the target framework, so it needs no network and no clock. A project that can't migrate yet sets ProjectTemplateLtsCheck to false in Directory.Build.props until it has. -->
+  <!-- .NET code targets only LTS releases (ADR-0155): a target framework on an odd-numbered major, a Standard Term
+       Support release, fails the build. Only the majors of the yearly even/odd cadence are checked;
+       build/Test-DotnetSupport.ps1 reports earlier ones, which are past their end of support. It reads only the target
+       framework, so it needs no network and no clock. A project that can't migrate yet sets ProjectTemplateLtsCheck to
+       false in Directory.Build.props until it has. -->
   <Target Name="ProjectTemplateLtsTargetFramework" BeforeTargets="BeforeBuild" Condition="'$(ProjectTemplateLtsCheck)' != 'false' and '$(TargetFramework)' != '' and '$([MSBuild]::GetTargetFrameworkIdentifier($(TargetFramework)))' == '.NETCoreApp'">
     <PropertyGroup>
       <_ProjectTemplateFrameworkMajor>$([System.Version]::Parse($([MSBuild]::GetTargetFrameworkVersion($(TargetFramework)))).Major)</_ProjectTemplateFrameworkMajor>
@@ -41,7 +52,11 @@
     <Error Condition="$(_ProjectTemplateFrameworkMajor) &gt;= 5 and $([MSBuild]::Modulo($(_ProjectTemplateFrameworkMajor), 2)) == 1" Code="PT0155" Text="$(TargetFramework) is a Standard Term Support release: target an LTS release, an even-numbered major, or set ProjectTemplateLtsCheck to false in Directory.Build.props until the project migrates (docs/decisions/project-template/0155-dotnet-code-targets-only-lts-releases-and-prose-names-no-dotnet-version.md)." />
   </Target>
 
-  <!-- NuGet packages: license (expression or file), README and icon in each package, Source Link (built into the .NET SDK) with untracked sources, symbol packages and XML documentation. A project's own README.md, which opens with the package header block (ADR-0061), is its package's readme; without one, the repository's is, whose HTML header nuget.org renders only in part. Package validation compares each pack with its other target frameworks and with PackageValidationBaselineVersion, which the project sets. -->
+  <!-- NuGet packages: license (expression or file), README and icon in each package, Source Link (built into the .NET
+       SDK) with untracked sources, symbol packages and XML documentation. A project's own README.md, which opens with
+       the package header block (ADR-0061), is its package's readme; without one, the repository's is, whose HTML header
+       nuget.org renders only in part. Package validation compares each pack with its other target frameworks and with
+       PackageValidationBaselineVersion, which the project sets. -->
   <PropertyGroup>
     <EnablePackageValidation>true</EnablePackageValidation>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
@@ -59,23 +74,30 @@
     <None Include="$(MSBuildThisFileDirectory)../NCodeGroup.png" Pack="true" PackagePath="/" Visible="false" />
   </ItemGroup>
 
-  <!-- Each packable project's public API is the one its PublicAPI.Shipped.txt and PublicAPI.Unshipped.txt declare: a public change not recorded there fails the build (RS0016, RS0017). build/Update-PublicApi.ps1 creates and fills the files; set IsPackable to false on a project that isn't published. -->
+  <!-- Each packable project's public API is the one its PublicAPI.Shipped.txt and PublicAPI.Unshipped.txt declare: a
+       public change not recorded there fails the build (RS0016, RS0017). build/Update-PublicApi.ps1 creates and fills
+       the files; set IsPackable to false on a project that isn't published. -->
   <ItemGroup Condition="'$(IsPackable)' != 'false'">
     <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />
   </ItemGroup>
 
-  <!-- Nerdbank.GitVersioning stamps every assembly and package with the version in the root version.json: exactly that version from a release tag or with -p:PublicRelease=true, <version>-g<commit> from any other commit, and its assemblyVersion keeps AssemblyVersion on the major version. Without version.json, the version comes from -p:Version and the target below pins AssemblyVersion (ADR-0136, ADR-0138). -->
+  <!-- Nerdbank.GitVersioning stamps every assembly and package with the version in the root version.json: exactly that
+       version from a release tag or with -p:PublicRelease=true, <version>-g<commit> from any other commit, and its
+       assemblyVersion keeps AssemblyVersion on the major version. Without version.json, the version comes from
+       -p:Version and the target below pins AssemblyVersion (ADR-0136, ADR-0138). -->
   <ItemGroup Condition="Exists('$(MSBuildThisFileDirectory)../version.json')">
     <PackageReference Include="Nerdbank.GitVersioning" PrivateAssets="all" />
   </ItemGroup>
 
-  <!-- A documentation site built with the NCodeGroup/docs toolchain is the package's project page: site.url in docs/site/site.config.json, read here, so a PackageProjectUrl the project sets later still wins (ADR-0152). -->
+  <!-- A documentation site built with the NCodeGroup/docs toolchain is the package's project page: site.url in
+       docs/site/site.config.json, read here, so a PackageProjectUrl the project sets later still wins (ADR-0152). -->
   <PropertyGroup Condition="'$(PackageProjectUrl)' == '' and Exists('$(MSBuildThisFileDirectory)../docs/site/site.config.json')">
     <_ProjectTemplateSiteUrl>$([System.Text.RegularExpressions.Regex]::Replace($([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../docs/site/site.config.json')), '(?s)^(?:.*?"site"\s*:\s*\{[^{}]*?"url"\s*:\s*"(https?://[^"\s]+)".*|.*)$', '$1').TrimEnd('/'))</_ProjectTemplateSiteUrl>
     <PackageProjectUrl Condition="'$(_ProjectTemplateSiteUrl)' != ''">$(_ProjectTemplateSiteUrl)/</PackageProjectUrl>
   </PropertyGroup>
 
-  <!-- Without a documentation site, the package's project page points at the repository Source Link finds from the git remote, and its release notes at the changelog there, unless the project sets them. -->
+  <!-- Without a documentation site, the package's project page points at the repository Source Link finds from the git
+       remote, and its release notes at the changelog there, unless the project sets them. -->
   <Target Name="ProjectTemplateRepositoryLinks" BeforeTargets="GenerateNuspec" DependsOnTargets="InitializeSourceControlInformation" Condition="'$(RepositoryUrl)' != '' or '$(PrivateRepositoryUrl)' != ''">
     <PropertyGroup>
       <_ProjectTemplateRepository>$(RepositoryUrl)</_ProjectTemplateRepository>
@@ -86,7 +108,9 @@
     </PropertyGroup>
   </Target>
 
-  <!-- Semantic versioning for the assemblies: AssemblyVersion moves only with the major version, so a minor or patch upgrade is a drop-in replacement and two majors load side by side; FileVersion and InformationalVersion keep the exact version. A target, so it reads the final Version, from the project file or the command line. -->
+  <!-- Semantic versioning for the assemblies: AssemblyVersion moves only with the major version, so a minor or patch
+       upgrade is a drop-in replacement and two majors load side by side; FileVersion and InformationalVersion keep the
+       exact version. A target, so it reads the final Version, from the project file or the command line. -->
   <Target Name="ProjectTemplatePinAssemblyVersion" BeforeTargets="GetAssemblyVersion" Condition="'$(AssemblyVersion)' == '' and !Exists('$(MSBuildThisFileDirectory)../version.json')">
     <PropertyGroup>
       <FileVersion Condition="'$(FileVersion)' == ''">$(Version.Split('-')[0].Split('+')[0])</FileVersion>
@@ -94,7 +118,9 @@
     </PropertyGroup>
   </Target>
 
-  <!-- Test projects, named <Name>.Tests by the C# conventions. IsTestProject isn't set yet when this file is read. They keep XML documentation on, which IDE0005 needs, and take the severities in ProjectTemplate.Tests.globalconfig, which .editorconfig overrides. -->
+  <!-- Test projects, named <Name>.Tests by the C# conventions. IsTestProject isn't set yet when this file is read. They
+       keep XML documentation on, which IDE0005 needs, and take the severities in ProjectTemplate.Tests.globalconfig,
+       which .editorconfig overrides. -->
   <PropertyGroup Condition="$(MSBuildProjectName.EndsWith('.Tests'))">
     <IsPackable>false</IsPackable>
   </PropertyGroup>

@@ -61,7 +61,8 @@ function Get-ReportFile([string]$Entry) {
     }
 }
 
-# A file name from a report made relative to the root, with / separators, or $null when the file is test code or the template's.
+# A file name from a report made relative to the root, with / separators, or $null when the file is test code or the
+# template's.
 function ConvertTo-CoveragePath([string]$Name, [string]$Source) {
     $path = $Name.Trim()
     if (-not $path) { return $null }
@@ -88,7 +89,8 @@ if (-not $files.Count) {
     exit 1
 }
 
-# Line key -> the file and whether any report covers it; branch key -> the most covered and valid branches any report gives.
+# Line key -> the file and whether any report covers it; branch key -> the most covered and valid branches any report
+# gives.
 $lines = [Collections.Generic.Dictionary[string, object]]::new()
 $branchCounts = [Collections.Generic.Dictionary[string, int[]]]::new()
 function Add-Line([string]$File, [string]$Key, [bool]$Covered) {

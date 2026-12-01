@@ -7,14 +7,15 @@
 
 .DESCRIPTION
     From the project template; template updates replace this file. A decision record is a file named NNNN-<title>.md
-    directly in docs/decisions/, other than 0000-template.md; the template's own records in docs/decisions/project-template/
-    have an index of their own, which template updates keep. Fails, naming each one, on a record the README's index
-    doesn't link, on a link in it to a record that doesn't exist, on two records that share a number (as when two
-    branches each took the next free one), and on an index row whose link text shows another number than its record's.
+    directly in docs/decisions/, other than 0000-template.md; the template's own records in
+    docs/decisions/project-template/ have an index of their own, which template updates keep. Fails, naming each one, on
+    a record the README's index doesn't link, on a link in it to a record that doesn't exist, on two records that share
+    a number (as when two branches each took the next free one), and on an index row whose link text shows another
+    number than its record's.
     Also fails on a new record numbered below 1000, the template's range: one whose number no record in docs/decisions/
-    had at the merge base of HEAD and the default branch (origin/HEAD, else origin/main or origin/master), or of HEAD and
-    -Base. A project's older records below 1000 still pass, also under a new title. Without a merge base, as in a shallow
-    clone, a clone without origin, or a folder that isn't a repository's root, it skips that check and says so.
+    had at the merge base of HEAD and the default branch (origin/HEAD, else origin/main or origin/master), or of HEAD
+    and -Base. A project's older records below 1000 still pass, also under a new title. Without a merge base, as in a
+    shallow clone, a clone without origin, or a folder that isn't a repository's root, it skips that check and says so.
     Passes when the repository has no docs/decisions/.
 
 .PARAMETER Path
@@ -46,7 +47,8 @@ $dangling = @($linked | Where-Object { $_ -notin $records })
 $duplicates = @($records | Group-Object { $_.Substring(0, 4) } | Where-Object Count -GT 1 | ForEach-Object { "$($_.Name): $($_.Group -join ', ')" })
 # An index row shows a number as its link text; it must be its record's.
 $mismatched = @([regex]::Matches($index, '\[(?:ADR-)?(\d{4})\]\((?:\./)?(\d{4})-[^)/#]+\.md') | Where-Object { $_.Groups[1].Value -ne $_.Groups[2].Value } | ForEach-Object { $_.Value })
-# A project numbers its records from 1000 (template ADR-0012). One below 1000 is new when no record at the merge base with the default branch had its number, so older records, also under a new title, still pass.
+# A project numbers its records from 1000 (template ADR-0012). One below 1000 is new when no record at the merge base
+# with the default branch had its number, so older records, also under a new title, still pass.
 $belowRange = @($records | Where-Object { [int]$_.Substring(0, 4) -lt 1000 })
 $newBelow = @()
 if ($belowRange) {
