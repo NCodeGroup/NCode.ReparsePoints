@@ -73,6 +73,9 @@ jobs:
           if (@($files -match '\.(c|cc|cpp|cxx)$').Count) { $languages.Add('c-cpp') }
           if (@($files -match '\.(cs|csx|cshtml|razor)$').Count) { $languages.Add('csharp') }
           if (@($files -match '\.java$').Count) { $languages.Add('java-kotlin') }
+          # CodeQL's JavaScript extractor skips every folder whose name starts with a dot, so a script only there, such
+          # as .template/check-markdown.mjs, would fail the analysis with no code to process: count only scripts outside
+          # such folders. A dot-file outside them, such as src/.eslintrc.js, still counts.
           $scripts = @($files -match '\.(js|jsx|mjs|cjs|ts|tsx|mts|cts)$' -notmatch '(^|/)\.[^/]+/')
           if ($scripts.Count) { $languages.Add('javascript-typescript') }
           if (@($files -match '\.py$').Count) { $languages.Add('python') }
