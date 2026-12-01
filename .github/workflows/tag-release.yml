@@ -7,8 +7,8 @@ name: Tag and publish release
 #
 # Named for what it does, so it never shares its name with a release workflow of the project's own. The policy job, with
 # only contents: read and a checkout that keeps no token, reads release: from AGENTS.md's Landing section; the release
-# job, the only one that can write, runs only for release: tag or tag+release. Before it, the test job runs ci.yml on the
-# same commit, and the release job waits for it to pass. It runs on every push to master because the
+# job, the only one that can write, runs only for release: tag or tag+release. Before it, the test job runs ci.yml on
+# the same commit, and the release job waits for it to pass. It runs on every push to master because the
 # script does nothing when the tag and the release exist. For a .NET library, the script starts publish.yml, or the
 # workflows the nuget_publisher answer names, through workflow_dispatch after it publishes the release, because the
 # workflow's token starts no other workflow.
