@@ -1,6 +1,6 @@
 # 0147. Each pack is validated against the last published package
 
-- **Status:** Accepted (amended by 0150)
+- **Status:** Accepted (amended by 0150 and 0157)
 - **Date:** 2026-11-14
 
 ## Context

@@ -8,12 +8,13 @@
 
 .DESCRIPTION
     From the project template; template updates replace this file. Runs these stages from the repository root and stops
-    at the first that fails, with its name; prints "Definition of Done: PASSED" as its last line, and exits 0, when every
-    stage passes. A script that runs it tests the exit code rather than that line, which build output can follow in a
-    merged stream.
+    at the first that fails, with its name; prints "Definition of Done: PASSED" as its last line, and exits 0, when
+    every stage passes. A script that runs it tests the exit code rather than that line, which build output can follow
+    in a merged stream.
 
     1. Tools: dotnet tool restore, when .config/dotnet-tools.json exists.
-    2. Format: dotnet csharpier check ., when .config/dotnet-tools.json names CSharpier; fails with the command that fixes it.
+    2. Format: dotnet csharpier check ., when .config/dotnet-tools.json names CSharpier; fails with the command that
+       fixes it.
     3. Decisions: .template/Test-AdrIndex.ps1 checks that docs/decisions/README.md indexes every decision record.
     4. Build: restore and build the solution at the repository root, in Release, with warnings as errors, the analyzers
        and the banned APIs that build/ProjectTemplate.props sets up, and for a library its public API checked. NuGet
@@ -24,7 +25,8 @@
        below 90% of the statements or 80% of the branches; skipped with -Filter and while no *.Tests project exists.
     7. Pack: for a library (the nuget_package answer), every packable project into artifacts/packages, with its symbols.
 
-    -Fast is the local gate: Debug, no pack, no test results, and advisories as warnings; the Format stage runs there too. CI runs the full gate.
+    -Fast is the local gate: Debug, no pack, no test results, and advisories as warnings; the Format stage runs there
+    too. CI runs the full gate.
 
 .PARAMETER Fast
     Build in Debug and skip the pack stage.
@@ -83,7 +85,8 @@ try {
     if (-not $Fast) { $testArgs += '--logger', 'trx' }
     if ($coverage -or -not $Fast) { $testArgs += '--results-directory', 'artifacts/test-results' }
     if ($coverage) {
-        # Microsoft.CodeCoverage, which Microsoft.NET.Test.Sdk brings, writes one Cobertura report per test project; an earlier run's would count again.
+        # Microsoft.CodeCoverage, which Microsoft.NET.Test.Sdk brings, writes one Cobertura report per test project; an
+        # earlier run's would count again.
         $testArgs += '--collect', 'Code Coverage;Format=cobertura'
         Get-ChildItem -LiteralPath artifacts/test-results -Recurse -File -Filter '*.cobertura.xml' -ErrorAction SilentlyContinue | Remove-Item -Force
     }

@@ -1,5 +1,5 @@
 # Written by Copier; never edit by hand. Change an answer with .template\Update-Project.ps1 -Data.
-_commit: v0.145.2
+_commit: v0.154.1
 _src_path: https://github.com/NCodeGroup/project-template.git
 author_name: NCode Group
 build_command: dotnet build
@@ -8,6 +8,7 @@ conduct_contact: ''
 contributions: curated
 coverage_gate: false
 csharp_format: false
+default_branch: master
 docs_url: ''
 license: Apache-2.0
 main_project: src/NCode.ReparsePoints/NCode.ReparsePoints.csproj

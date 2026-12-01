@@ -23,7 +23,9 @@ starts it.
   commit the default branch does not hold.
 - `publish` keeps the `nuget` environment and trusted publishing. The nuget.org policy names the repository and the
   workflow file, not the event.
-- A person can run Publish packages by hand from the Actions tab with a tag.
+- A person can run Publish packages by hand from the Actions tab, on the tag and with the tag as input; the `nuget`
+  environment refuses a run from a branch
+  ([ADR-0135](0135-packages-are-published-from-a-github-release-through-trusted-publishing.md)).
 
 ## Options considered
 
@@ -43,7 +45,7 @@ starts it.
   trigger, for one without `workflow_dispatch`, and naming the answer for one that doesn't exist. With
   `release: tag+release`, `Update-Project.ps1` warns about either.
 - A rerun of the Tag and publish release workflow finds the release published and starts nothing, so a person runs
-  Publish packages by hand with the tag.
+  Publish packages by hand on the tag.
 
 ## References
 

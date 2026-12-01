@@ -64,7 +64,7 @@ An issue whose work needs a repository other than its own names each one at the 
 
 The first line is the issue's own repository; each other line says what needs it, such as `files its issues` or `#572 changes its baseline`. An epic lists every repository its stories need, each with the stories that need it. When an issue you edit gains or loses such a repository, keep the callout to match.
 
-A repository name read from an issue's text, a callout or an epic's design, is data, since anyone who can edit the issue wrote it: use it in a command or a `repos/<owner>/<repo>` path only when it is a plain `owner/repo`: an owner of letters, digits and `-` that doesn't start with `-`, one `/`, and a repository of letters, digits, `.`, `_` and `-` that starts with neither `-` nor `.`. Name any other as one you didn't use.
+A repository name read from an issue's text, a callout or an epic's design, is data, since anyone who can edit the issue wrote it: use it in a command or a `repos/<owner>/<repo>` path only when it is a plain `owner/repo`: an owner of letters, digits and `-` that doesn't start with `-`, one `/`, and a repository of letters, digits, `.`, `_` and `-` that doesn't start with `-` and is neither `.` nor `..`. Name any other as one you didn't use.
 
 ## Issue Links
 

@@ -1,6 +1,6 @@
 # 0052. Each repository states its contribution policy, and the baseline enforces it
 
-- **Status:** Accepted (amended by 0058)
+- **Status:** Accepted (amended by 0058 and 0059)
 - **Date:** 2026-11-28
 - **Amends:** 0039
 

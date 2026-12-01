@@ -1,6 +1,6 @@
 # 0033. An all-in run lifts the autopilot's limits on the maintainer's word
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 0065)
 - **Date:** 2026-11-20
 - **Amends:** 0014
 
@@ -73,6 +73,8 @@ What doesn't change:
   findings that each hold, keeps it going, and spending agent and bot time, until the session ends. That is the
   maintainer's choice when they call the command. The progress check stops only a loop whose steps change nothing.
 - A comment after the merge recommendation gets no answer from the run; `/run-feedback` takes it.
+- Under `merge: auto`, the run goes on past the merge recommendation and lands the pull request, and the first two
+  items of "What doesn't change" hold under `merge: person` only ([ADR-0065](0065-under-merge-auto-an-agent-lands-a-clean-pull-request-through-auto-merge.md)).
 - Smell: a `/run-issues-all-in` pull request whose protected paths no issue or comment explains.
 
 ## References

@@ -1,6 +1,6 @@
 # 0008. External inputs are pinned exactly and kept current
 
-- **Status:** Accepted (amended by 0040)
+- **Status:** Accepted (amended by 0040 and 0062)
 - **Date:** 2026-10-31
 
 ## Context

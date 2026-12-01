@@ -15,7 +15,7 @@
 #
 # A release made with a workflow's GITHUB_TOKEN, as tag-release.yml makes it, starts no workflow, so tag-release.yml
 # starts this one through workflow_dispatch, on the tag and with the tag as input. To publish a release by hand:
-# Actions > Publish packages > Run workflow, with its tag.
+# Actions > Publish packages > Run workflow, with "Use workflow from" set to its tag and the tag as input.
 #
 # Set up once: on nuget.org, a trusted publishing policy for this repository and the workflow file publish.yml; in the
 # repository, the `nuget` environment, with required reviewers, and the variable NUGET_USER naming the nuget.org account

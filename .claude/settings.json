@@ -9,7 +9,8 @@
     "allow": [
       "EnterWorktree",
       "Bash",
-      "PowerShell"
+      "PowerShell",
+      "mcp__claude-code-remote__add_repo"
     ],
     "deny": [
       "Read(./.env)",

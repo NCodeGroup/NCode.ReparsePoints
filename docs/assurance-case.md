@@ -1,8 +1,8 @@
 # Assurance Case
 
-This page states NCode.ReparsePoints's security requirements, the threats it considers, and why the design and the way it
-is built meet them. [architecture.md](architecture.md) describes the components; [README.md](../README.md) is the
-user-facing summary.
+This page states NCode.ReparsePoints's security requirements, the threats it considers, and why
+the design and the way it is built meet them. [architecture.md](architecture.md) describes the components;
+[README.md](../README.md) is the user-facing summary.
 
 ## Security Requirements
 
@@ -146,16 +146,19 @@ GitHub or nuget.org account, and a maintainer with write access acting against t
   `build-and-test` check to pass on a branch up to date with `master`.
 - **Dependencies:** pinned, and moved by reviewed updates
   ([ADR-0008](decisions/project-template/0008-external-inputs-are-pinned-and-kept-current.md)) that wait three days for
-  a new version ([ADR-0009](decisions/project-template/0009-new-dependency-versions-wait-a-cooldown.md)). Dependabot proposes the updates. Central package management keeps one version of each package
+  a new version ([ADR-0009](decisions/project-template/0009-new-dependency-versions-wait-a-cooldown.md)). Dependabot
+  proposes the updates. Central package management keeps one version of each package
   ([ADR-0101](decisions/project-template/0101-central-package-management.md)).
 - **Release integrity:** packages are deterministic and source-linked
-  ([ADR-0130](decisions/project-template/0130-source-link-and-symbol-packages.md)). `publish.yml` builds them from a tagged commit the default branch holds and pushes them through
+  ([ADR-0130](decisions/project-template/0130-source-link-and-symbol-packages.md)).
+  `publish.yml` builds them from a tagged commit the default branch holds and pushes them through
   nuget.org trusted publishing with no stored key, from the `nuget` environment, which, as of 2026-11-29, deploys only
   `v*` tags and where a maintainer approves each publication
   ([ADR-0135](decisions/project-template/0135-packages-are-published-from-a-github-release-through-trusted-publishing.md),
   [ADR-0137](decisions/project-template/0137-the-release-workflow-starts-package-publishing.md)), and once they are
   pushed, the release gets signed provenance and an SBOM ([ADR-0139](decisions/project-template/0139-releases-carry-build-provenance.md),
-  [ADR-0151](decisions/project-template/0151-release-follow-ups-are-jobs-publish-calls.md)). [SECURITY.md](../SECURITY.md#verify-a-package) says how to verify a package.
+  [ADR-0151](decisions/project-template/0151-release-follow-ups-are-jobs-publish-calls.md)).
+  [SECURITY.md](../SECURITY.md#verify-a-package) says how to verify a package.
 - **Response:** [SECURITY.md](../SECURITY.md) defines private reporting, coordinated disclosure and credit.
 
 ## Security Reviews
