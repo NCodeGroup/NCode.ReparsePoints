@@ -6,8 +6,9 @@
 # Four jobs, so the job that builds the code never holds a publishing credential:
 #   - pack checks the tag is a version (v1.2.3 or v1.2.3-rc.1) and names a commit the default branch holds, so a tag on
 #     an unreviewed commit publishes nothing; then it tests and packs in Release, and uploads the packages;
-#   - publish runs in the protected `nuget` environment, exchanges the job's OIDC token for a short-lived nuget.org API
-#     key through nuget.org trusted publishing, and pushes them. A rerun skips the packages already pushed;
+#   - publish runs in the `nuget` environment, which takes only release tags and has no required reviewers, exchanges
+#     the job's OIDC token for a short-lived nuget.org API key through nuget.org trusted publishing, and pushes them
+#     with no approval after the merge. A rerun skips the packages already pushed;
 #   - provenance calls release-provenance.yml, which attests the packages and attaches them, the provenance and an SBOM
 #     to the release, and baseline calls raise-baseline.yml, which pushes the branch that raises the package validation
 #     baseline and opens an issue whose link opens its pull request, for a stable version only (the template's ADR-0151
@@ -18,7 +19,8 @@
 # Actions > Publish packages > Run workflow, with "Use workflow from" set to its tag and the tag as input.
 #
 # Set up once: on nuget.org, a trusted publishing policy for this repository and the workflow file publish.yml; in the
-# repository, the `nuget` environment, with required reviewers, and the variable NUGET_USER naming the nuget.org account
+# repository, the `nuget` environment, whose deployment rule takes only the tag pattern v* and which has no required
+# reviewers, and the variable NUGET_USER naming the nuget.org account
 # that owns the policy. The project owns this file: template updates never change it. A project that publishes from a
 # workflow of its own deletes it; the template's update and adoption leave it out of a repository where another
 # workflow runs nuget push, and the update warns when both do.
