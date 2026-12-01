@@ -20,7 +20,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
-- `README.md`'s CI and target framework badges read the `master` branch instead of `main`, which this repository doesn't have. ([#29](https://github.com/NCodeGroup/NCode.ReparsePoints/issues/29))
+- `README.md`'s CI and target framework badges read `master`, the default branch, instead of `main`, a branch this repository doesn't have. ([#29](https://github.com/NCodeGroup/NCode.ReparsePoints/issues/29))
 
 ## [1.1.0] - 2026-11-29
 
