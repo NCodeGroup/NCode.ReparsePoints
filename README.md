@@ -105,8 +105,6 @@ See [Symbolic Links](https://learn.microsoft.com/windows/win32/fileio/symbolic-l
 - [LICENSE.txt](LICENSE.txt): the license.
 <!-- /template:readme-project -->
 
-- [CHANGELOG.md](CHANGELOG.md): what changed in each release, in the Keep a Changelog format.
-
 ## License
 
 NCode.ReparsePoints is licensed under the [Apache License 2.0](LICENSE.txt).
