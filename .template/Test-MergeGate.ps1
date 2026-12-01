@@ -157,7 +157,6 @@ function Close-GateIssues([string]$Comment) {
 
 # -KeepIssue, when a part is missing or the gate is unenforceable: leaves one open merge-gate issue that lists them.
 function Set-GateIssue([string[]]$MissingLines, [string[]]$UnreadableLines) {
-    $owner, $repoName = $Repository -split '/', 2
     $body = (@(
             'The merge gate that merge: auto needs is incomplete, so nothing lands through auto-merge in this repository until it is complete again (the template''s ADR-0064). The merge-gate workflow checks it every week and after each change to the default branch''s workflows, and closes this issue once nothing is missing.'
             ''
@@ -169,7 +168,7 @@ function Set-GateIssue([string[]]$MissingLines, [string[]]$UnreadableLines) {
             ''
         ) + $(if ($UnreadableLines.Count) { $UnreadableLines } else { @('- Nothing.') }) + @(
             ''
-            "Run ``tools/Set-RepositoryBaseline.ps1 -Repo $repoName -Owner $owner -WhatIf`` from a clone of NCodeGroup/project-template to see every part with an admin's token, then without ``-WhatIf`` to set what it can."
+            "Run ``tools/Set-RepositoryBaseline.ps1 -Repo $Repository -WhatIf`` from a clone of NCodeGroup/project-template to see every part with an admin's token, then without ``-WhatIf`` to set what it can."
         )) -join "`n"
     $open = @(Get-OpenGateIssues)
     $same = @($open | Where-Object { ("$($_.body)" -replace "`r`n", "`n").TrimEnd() -ceq $body })

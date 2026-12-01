@@ -41,7 +41,8 @@
                       one since the project's version, the script shows the template's change, rendered with
                       the project's answers, leaving out what the project's file already has.
                       The render takes pre_release from AGENTS.md's Landing section, untracked only
-                      with - pre-release: untracked, else tracked, and release_policy from its release line.
+                      when its last - pre-release: line says untracked, else tracked, and release_policy from
+                      its release line.
                       A merged or template-owned file that the project's project_owned_files answer names
                       is project-owned too; a project that replaced one sets it with -Data @{ project_owned_files
                       = '.github/workflows/ci.yml', 'build/dod.ps1' }. The answer can name any file the version
@@ -206,18 +207,26 @@ function ConvertTo-CopierValue($Value) {
     if ($Value -is [Collections.IList]) { '[' + ($Value -join ', ') + ']' } else { "$Value" }
 }
 
-# The pre_release answer, which Copier never records (copier.yml says when: false): untracked when AGENTS.md's Landing
-# section has "- pre-release: untracked", else tracked, as .template/Get-PlanState.ps1 reads it.
+# The pre_release answer, which Copier never records (copier.yml says when: false), and the one reading of the
+# "- pre-release:" line of AGENTS.md's Landing section, which Test-PreReleaseProject and Get-ChangelogBackfill share:
+# untracked when the last such line says untracked, in backticks or double quotes and by its first word, as
+# .template/Get-PlanState.ps1 reads it, else tracked. Runs in the project folder.
+# tools/adopt/Adoption.psm1 has a deliberate copy of this function, not shared code: this script runs on its own, from
+# an older template's copy. Change both together; tests/Test-UpdateNotes.ps1 keeps the two equal.
 function Get-PreReleaseAnswer {
-    $agents = Join-Path $project 'AGENTS.md'
-    if (-not (Test-Path -LiteralPath $agents -PathType Leaf)) { return 'tracked' }
+    if (-not (Test-Path -LiteralPath AGENTS.md -PathType Leaf)) { return 'tracked' }
+    $value = 'tracked'
     $inLanding = $false
-    foreach ($line in Get-Content -LiteralPath $agents) {
+    foreach ($line in Get-Content -LiteralPath AGENTS.md) {
         if ($line -match '^## Landing\s*$') { $inLanding = $true; continue }
         if ($inLanding -and $line -match '^## ') { break }
-        if ($inLanding -and $line -match '^- pre-release:\s*(\S+)') { return $(if ($Matches[1] -eq 'untracked') { 'untracked' } else { 'tracked' }) }
+        if ($inLanding -and $line -match '^- pre-release:\s*(\S.*)$') {
+            $value = $Matches[1].Trim()
+            if ($value -match '^`(.+)`$' -or $value -match '^"(.+)"$') { $value = $Matches[1].Trim() }
+            $value = ($value -split '\s+')[0]
+        }
     }
-    'tracked'
+    if ($value -eq 'untracked') { 'untracked' } else { 'tracked' }
 }
 
 # The release_policy answer, which Copier never records (copier.yml says when: false): the value of the "- release:"
@@ -1029,13 +1038,12 @@ function Get-AttributionCheckNote([object[]]$Changes) {
 function Get-CodeQLWorkflowNote([object[]]$Changes, [string]$Repository) {
     if (-not ($Changes | Where-Object { $_.Kind -eq 'added' -and $_.File -eq '.github/workflows/codeql.yml' })) { return }
     $slug = if ($Repository) { $Repository } else { '<owner>/<name>' }
-    $owner, $name = $slug -split '/', 2
     ''
     'This adds .github/workflows/codeql.yml, which runs CodeQL on every pull request, a fork''s too, so a fork''s pull request can meet the code-scanning rule (the template''s ADR-0044). GitHub refuses its results while CodeQL''s default setup is on, so the pull request that brings it in fails its Analyze jobs until the default setup is off. Before you merge that pull request:'
     "  1. List the languages the default setup analyzes, gh api repos/$slug/code-scanning/default-setup --jq .languages: add any the workflow's detect step doesn't pick to it, and give a language that needs a build (Go, Swift, Kotlin) an Analyze job of its own."
     "  2. Turn the default setup off: gh api -X PATCH repos/$slug/code-scanning/default-setup -f state=not-configured. Where the organization's security configuration sets code scanning, an owner first sets it to 'Enabled with advanced setup allowed'."
     '  3. Re-run the pull request''s failed Analyze jobs.'
-    "Once it merges, run tools/Set-RepositoryBaseline.ps1 -Repo $name -Owner $owner from the template's clone, which adds the code-scanning rule."
+    "Once it merges, run tools/Set-RepositoryBaseline.ps1 -Repo $slug from the template's clone, which adds the code-scanning rule."
 }
 
 # After every update of a project with a GitHub origin, the command that brings the repository's GitHub settings up to
@@ -1090,21 +1098,20 @@ function Get-CSharpFileWithoutHeader {
 # The changelog AGENTS.md's Landing section names (CHANGELOG.md by default) as File, and as Range the version tags
 # merged into HEAD that have no release heading in it: <oldest>..<newest>, the tag alone, or -.
 # .template/Get-PlanState.ps1 prints Range as changelog-backfill.
-# With pre-release: untracked in the Landing section, a tag below 1.0.0 needs no section.
+# When Get-PreReleaseAnswer says untracked, a tag below 1.0.0 needs no section.
 # This is a deliberate copy of that logic, not shared code: Update-Project.ps1 runs on its own, from an older template's
 # copy, before any workflow script exists to dot-source.
 # Change the release-heading pattern and the merged-tag filter in both places, or the request printed here can disagree
 # with changelog-backfill.
 function Get-ChangelogBackfill {
     $file = 'CHANGELOG.md'
-    $untracked = $false
+    $untracked = (Get-PreReleaseAnswer) -eq 'untracked'
     if (Test-Path -LiteralPath AGENTS.md) {
         $inLanding = $false
         foreach ($line in Get-Content -LiteralPath AGENTS.md) {
             if ($line -match '^## Landing\s*$') { $inLanding = $true; continue }
             if ($inLanding -and $line -match '^## ') { break }
             if ($inLanding -and $line -match '^- changelog:\s*`?([^`\s]+)') { $file = $Matches[1] }
-            if ($inLanding -and $line -match '^- pre-release:\s*`?untracked`?\s*$') { $untracked = $true }
         }
     }
     $listed = @(if (Test-Path -LiteralPath $file -PathType Leaf) { foreach ($line in Get-Content -LiteralPath $file) { if ($line -match '^## \[?v?([0-9]+\.[0-9]+\.[0-9]+)\]?(?: - [0-9]{4}-[0-9]{2}-[0-9]{2})?(?: \[YANKED\])?\s*\z') { [version]$Matches[1] } } })
@@ -1356,27 +1363,14 @@ function Test-PackageValidationBaseline {
     @(Get-ChildItem -LiteralPath . -Filter *.csproj -File -Recurse -ErrorAction SilentlyContinue | Where-Object { [IO.Path]::GetRelativePath($root, $_.FullName) -notmatch '(^|[\\/])(bin|obj|node_modules|artifacts|\.git|\.claude)[\\/]' -and (Get-Content -LiteralPath $_.FullName -Raw) -match 'PackageValidationBaselineVersion' }).Count -gt 0
 }
 
-# Whether the project is pre-release (ADR-0015), as .template/Get-PlanState.ps1 reads it: the last "- pre-release:" line
-# of AGENTS.md's Landing section says untracked, in backticks or double quotes and by its first word, and no tag merged
-# into HEAD is a stable version, v1.2.3 or 1.2.3 with a major version of 1 or more. A pre-release project sets no
-# package validation baseline before its first stable release (ADR-0157).
+# Whether the project is pre-release (ADR-0015): Get-PreReleaseAnswer says untracked, and no tag merged into HEAD is a
+# stable version, v1.2.3 or 1.2.3 with a major version of 1 or more. A pre-release project sets no package validation
+# baseline before its first stable release (ADR-0157).
 # When git can't list the tags, it returns $false, so the baseline is still named.
 # tools/adopt/Adoption.psm1 in the template has a deliberate copy of this function, not shared code: this script runs on
 # its own, from an older template's copy. Change both together; tests/Test-LibraryRelease.ps1 keeps the two equal.
 function Test-PreReleaseProject {
-    if (-not (Test-Path -LiteralPath AGENTS.md -PathType Leaf)) { return $false }
-    $value = 'tracked'
-    $inLanding = $false
-    foreach ($line in Get-Content -LiteralPath AGENTS.md) {
-        if ($line -match '^## Landing\s*$') { $inLanding = $true; continue }
-        if ($inLanding -and $line -match '^## ') { break }
-        if ($inLanding -and $line -match '^- pre-release:\s*(\S.*)$') {
-            $value = $Matches[1].Trim()
-            if ($value -match '^`(.+)`$' -or $value -match '^"(.+)"$') { $value = $Matches[1].Trim() }
-            $value = ($value -split '\s+')[0]
-        }
-    }
-    if ($value -ne 'untracked') { return $false }
+    if ((Get-PreReleaseAnswer) -ne 'untracked') { return $false }
     $tags = @(git tag --list --merged HEAD 2>$null)
     if ($LASTEXITCODE) { return $false }
     -not @($tags | Where-Object { $_ -match '^v?([0-9]+)\.[0-9]+\.[0-9]+\z' -and $Matches[1] -notmatch '^0+$' }).Count
@@ -1453,10 +1447,16 @@ function Get-CSharpierWrapper([string[]]$TemplateFiles) {
 $project = (Resolve-Path -LiteralPath $Path).Path
 $ownClone = -not $TemplateClone
 $scratch = Join-Path ([IO.Path]::GetTempPath()) "project-template-update-$([guid]::NewGuid().ToString('N').Substring(0, 8))"
+# Copier keeps a template it reads over a URL as a mirror in the user's cache and adds a worktree of it for each
+# render, so updates running at once on one PC race on the mirror's worktree entries (#687). This run's mirror lives
+# in $scratch, which the finally deletes after it puts COPIER_CACHE_DIR back. It is set before the hand-over, so the
+# version handed over to, an older one too, keeps its mirror apart as well.
+$copierCacheBefore = $env:COPIER_CACHE_DIR
 $outputEncoding = [Console]::OutputEncoding
 $restoreExclude = $false
 Push-Location -LiteralPath $project
 try {
+    $env:COPIER_CACHE_DIR = Join-Path $scratch 'copier-cache'
     # Read Git's output as UTF-8, so file contents and diffs keep their characters.
     try { [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false) } catch { Write-Verbose "Couldn't set the console's output encoding: $_" }
     if (-not (Test-Path -LiteralPath .copier-answers.yml)) { throw "$project has no .copier-answers.yml, so it wasn't created from the template." }
@@ -2043,5 +2043,7 @@ finally {
     Pop-Location
     try { [Console]::OutputEncoding = $outputEncoding } catch { Write-Verbose "Couldn't restore the console's output encoding: $_" }
     if ($ownClone -and $TemplateClone -and (Test-Path -LiteralPath $TemplateClone)) { Remove-Item -LiteralPath $TemplateClone -Recurse -Force -ErrorAction SilentlyContinue }
+    $env:COPIER_CACHE_DIR = $copierCacheBefore
     if (Test-Path -LiteralPath $scratch) { Remove-Item -LiteralPath $scratch -Recurse -Force -ErrorAction SilentlyContinue }
+    if (Test-Path -LiteralPath $scratch) { Write-Warning "Couldn't delete the update's temporary folder, which holds Copier's copy of the template; delete it by hand: $scratch" }
 }
