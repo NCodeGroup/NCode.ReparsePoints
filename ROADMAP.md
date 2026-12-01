@@ -25,9 +25,8 @@ maintainers say whether it fits.
 - **Repository names.** Rename the repository to `ReparsePoints`, keeping the package and the namespace
   `NCode.ReparsePoints` ([#17](https://github.com/NCodeGroup/NCode.ReparsePoints/issues/17)), and decide whether the
   default branch becomes `main` ([#20](https://github.com/NCodeGroup/NCode.ReparsePoints/issues/20)).
-- **Template upkeep.** Drop NCode Review v1.7.0's cooldown exception once it ages
-  ([#18](https://github.com/NCodeGroup/NCode.ReparsePoints/issues/18)), and settle what the template adoption left for a
-  maintainer: the auto-merge exception, the review of the structural changes and the narrow suppressions
+- **Template upkeep.** Settle what the template adoption left for a maintainer: the auto-merge exception, the review
+  of the structural changes and the narrow suppressions
   ([#9](https://github.com/NCodeGroup/NCode.ReparsePoints/issues/9)).
 
 ## Not Planned
