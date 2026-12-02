@@ -21,6 +21,12 @@
     for complete or not required, 1 for incomplete or unenforceable, and 2 for unreadable: nothing missing, but
     something not readable.
 
+    It warns (Write-Warning, the exit code unchanged) when AGENTS.md's Landing section says release: none and the
+    container_dockerfile answer names a Dockerfile: no release publishes the images then, and the template renders no
+    publish-image.yml (the template's ADR-0074). It warns the same way for a helm_chart answer that names charts, and
+    when .copier-answers.yml can't be read, since it can't say then whether a release would publish either (the
+    template's ADR-0076).
+
     It only reads. It reads every file from the default branch through gh's REST API, so GH_TOKEN or a gh login must
     reach the repository; the rulesets of the organization that apply to the default branch count too.
 
@@ -30,6 +36,11 @@
 .PARAMETER WithoutAutoMerge
     Leaves out the allow auto-merge part, for tools/Set-RepositoryBaseline.ps1, which turns it on once every other part
     is present.
+
+.PARAMETER Merge
+    Checks the gate as merge: auto, whatever AGENTS.md says, and reads no AGENTS.md: for
+    tools/Set-RepositoryBaseline.ps1, which sets up the gate before the pull request that says merge: auto lands.
+    Takes auto only, and not with -Landing or -KeepIssue, which follow AGENTS.md.
 
 .PARAMETER Landing
     For the landing stage, before it turns on auto-merge: exits 1 unless the gate is complete, whatever else it finds,
@@ -47,10 +58,14 @@
 #>
 
 [CmdletBinding()]
-param([string]$Repository = $env:GH_REPO, [switch]$WithoutAutoMerge, [switch]$Landing, [switch]$KeepIssue)
+param([string]$Repository = $env:GH_REPO, [switch]$WithoutAutoMerge, [switch]$Landing, [switch]$KeepIssue, [string]$Merge)
 
 $ErrorActionPreference = 'Stop'
 if ($Landing -and $KeepIssue) { throw 'Pass -Landing or -KeepIssue, not both.' }
+# No ValidateSet: the script assigns $merge below, and variable names ignore case, so an attribute on $Merge would stay
+# on that variable and refuse the later 'person'.
+if ($PSBoundParameters.ContainsKey('Merge') -and $Merge -cne 'auto') { throw '-Merge takes auto only.' }
+if ($Merge -and ($Landing -or $KeepIssue)) { throw 'Pass -Merge without -Landing and -KeepIssue: they follow what AGENTS.md says.' }
 
 # With -Landing or -KeepIssue, every exit that isn't 0 is 1.
 function Get-ExitCode([int]$Code) { if (($Landing -or $KeepIssue) -and $Code) { 1 } else { $Code } }
@@ -111,6 +126,17 @@ function Get-MergeValue([string]$Text) {
         }
     }
     $value
+}
+
+# The Landing section's release value, none without the line, as .template/Publish-Release.ps1 reads it.
+function Get-ReleaseValue([string]$Text) {
+    $inLanding = $false
+    foreach ($line in $Text -split '\r?\n') {
+        if ($line -match '^## Landing\s*$') { $inLanding = $true; continue }
+        if ($inLanding -and $line -match '^## ') { break }
+        if ($inLanding -and $line -match '^- release:\s*(.*?)\s*$') { return ($Matches[1] -replace '^"(.*)"$', '$1') }
+    }
+    'none'
 }
 
 # Whether an active branch ruleset applies to the default branch: it names ~DEFAULT_BRANCH, ~ALL or the branch, and its
@@ -212,9 +238,21 @@ if (-not $info -or -not $info.default_branch) {
 }
 $branch = "$($info.default_branch)"
 
-$agents = Get-RepositoryFile 'AGENTS.md'
-if ($agents.Why) { Write-Output "merge gate: unreadable ($($agents.Why))"; exit (Get-ExitCode 2) }
-$merge = if ($agents.Missing) { 'person' } else { Get-MergeValue $agents.Text }
+if (-not $Merge) {
+    $agents = Get-RepositoryFile 'AGENTS.md'
+    if ($agents.Why) { Write-Output "merge gate: unreadable ($($agents.Why))"; exit (Get-ExitCode 2) }
+    $merge = if ($agents.Missing) { 'person' } else { Get-MergeValue $agents.Text }
+    if (-not $agents.Missing -and (Get-ReleaseValue $agents.Text) -ceq 'none') {
+        $answers = Get-RepositoryFile '.copier-answers.yml'
+        if ($answers.Why) { Write-Warning "AGENTS.md's Landing section says release: none, but .copier-answers.yml couldn't be read ($($answers.Why)), so this check can't say whether a release would publish the project's container images or Helm charts (the template's ADR-0074 and ADR-0076)." }
+        if ($answers.Text -match '(?m)^container_dockerfile:[ \t]*[''"]?[^\s''"#]') {
+            Write-Warning "AGENTS.md's Landing section says release: none, so no release publishes the container images the container_dockerfile answer names: the template renders no .github/workflows/publish-image.yml under it, and the Container image check runs alone. To publish them from each release, change the line to - release: tag+release and run ./.template/Update-Project.ps1 (the template's ADR-0074)."
+        }
+        if ($answers.Text -match '(?m)^helm_chart:[ \t]*[''"]?[^\s''"#]') {
+            Write-Warning "AGENTS.md's Landing section says release: none, so no release publishes the Helm charts the helm_chart answer names: the template renders no .github/workflows/publish-chart.yml under it, and the Helm chart check runs alone. To publish them from each release, change the line to - release: tag+release and run ./.template/Update-Project.ps1 (the template's ADR-0076)."
+        }
+    }
+}
 if ($merge -cne 'auto') {
     $says = if ($merge -ceq 'person') { 'merge: person' } else { "merge: $merge, which is neither person nor auto, so the repository lands as under merge: person" }
     $outside = if ($Landing) { '; nothing lands through auto-merge outside merge: auto' } else { '' }

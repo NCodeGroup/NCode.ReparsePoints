@@ -79,6 +79,8 @@
     the newest version tag on origin (the clone's tags when origin's can't be read) or newest release heading of the
     changelog, ## [<version>] - <date> or ## <version>, on origin's default branch, raised as the plan's version was
     raised (patch, else minor, else major). It is - when that version is older, release is none, or the plan has landed.
+    It is invalid when the plan's Release: line names no version shaped like v1.2.3 or 1.2.3, such as v0.3.0-alpha,
+    since a release's version carries no prerelease label (the template's ADR-0075).
     next is ship-plan rather than wait while a pull request is open and renumber isn't -, so /ship-plan renumbers the
     plan.
     tag is present when origin has the plan's Release: version tag, local when only this clone has it, such as one a
@@ -314,6 +316,7 @@ function Test-RequestLanded([string]$Merge, [string]$Head, [string]$Default) {
 # Calls the host's API and returns the HTTP status and the body. The status comes from the response's own status line
 # (--include), never from the CLI's wording, and stderr stays out of the body, so a warning can't spoil the JSON. A call
 # that got no response at all (no network, no login) has no status.
+# Copies: Update-Project.ps1 and the template's tools/Set-RepositoryBaseline.ps1. Change all three together.
 function Invoke-HostApi([string]$Cli, [string]$Path) {
     $lines = @(& $Cli api --include $Path 2>$null)
     $status = $null
@@ -667,6 +670,7 @@ try {
     # Version still free for the plan
     $renumber = '-'
     $planVersion = ConvertTo-PlanVersion $release
+    if ($releasePolicy -ne 'none' -and $default -ne '-' -and $landed -ne 'yes' -and $release -ne '-' -and $null -eq $planVersion) { $renumber = 'invalid' }
     if ($releasePolicy -ne 'none' -and $default -ne '-' -and $landed -ne 'yes' -and $null -ne $planVersion) {
         $found = @()
         $tagNames = if ($null -ne $originTags) { $originTags } else { @(& git tag --list 2>$null) }

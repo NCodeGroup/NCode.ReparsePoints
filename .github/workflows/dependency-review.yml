@@ -37,8 +37,8 @@ jobs:
     permissions:
       contents: read
     steps:
-      # The same step is in codeql.yml's languages job and scorecard.yml's visibility job; keep the three the same
-      # (the template's tests/Test-Template.ps1 checks it).
+      # The same step is in codeql.yml's languages job, scorecard.yml's visibility job and tag-release.yml's policy
+      # job; keep the four the same (the template's tests/Test-Template.ps1 checks it).
       - name: Read whether the repository is public
         id: visibility
         shell: pwsh

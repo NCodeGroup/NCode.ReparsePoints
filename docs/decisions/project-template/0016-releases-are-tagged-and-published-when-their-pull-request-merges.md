@@ -14,10 +14,12 @@ API. The version lives in `PLAN.md`, which is gitignored and never reaches the d
 
 ## Decision
 
-On GitHub, `.github/workflows/tag-release.yml`, named Tag and publish release, runs on each push to `main` and by hand.
-Its first job, with only `contents: read` and a checkout that keeps no token, reads `release` from `AGENTS.md`'s Landing
-section with `.template/Publish-Release.ps1 -Policy`. Only for `tag` or `tag+release` does its second job run
-`.template/Publish-Release.ps1` with `contents: write`, `actions: write` and `pull-requests: read`.
+On GitHub, `.github/workflows/tag-release.yml`, named Tag and publish release, runs on each push to `main`, by
+hand and, where `release` isn't `none`, every hour (item 6). Its first job, with only `contents: read` and
+`pull-requests: read` and a checkout that keeps no token, reads `release` from `AGENTS.md`'s Landing section with
+`.template/Publish-Release.ps1 -Policy`, the repository's visibility and the commit to tag. Only for `tag` or
+`tag+release` does its last job run `.template/Publish-Release.ps1` with `contents: write`, `actions: write` and
+`pull-requests: read`.
 
 1. The version is the newest release heading `## [x.y.z]` of the changelog, whatever `pre-release` says. In a project
    with `pre-release: untracked` and no such heading, it is the `Release:` line in the description of the pull request
@@ -28,12 +30,35 @@ section with `.template/Publish-Release.ps1 -Policy`. Only for `tag` or `tag+rel
    release heading and the line names another version, the run fails and names both.
 3. With `release: tag` or `tag+release`, the script creates an annotated tag on the merged commit, only when the version
    is higher than every version tag, with the prefix origin's tags use. With `tag+release`, it publishes the GitHub
-   release through the REST API with the section as its notes. It never moves a tag or changes a release, so a run
-   repeated on the same commit does nothing.
+   release through the REST API with the section as its notes. A section longer than the 125,000 characters GitHub
+   allows in a release's description becomes a description that links the section at the tag,
+   `<web>/blob/<tag>/<changelog>#<anchor>`, and says why, and the release carries the section as the file
+   `release-notes-<tag>.md`, attached while the release is a draft, since an immutable release refuses a file attached
+   after it is published (ADR-0028). The script reads the repository's address for that link before it tags, so a
+   release it can't publish leaves no tag, and `/ship-plan` publishes such a section the same way. It never moves a tag
+   or changes a release, so a run repeated on the same commit does nothing.
 4. The workflow has no `paths` filter, because a pre-release plan can land a release without touching the changelog.
 5. `/ship-plan` writes the `Release:` line into the pull request description. Run after the merge, it tags and publishes
    only what the workflow did not. On GitLab, which has no such workflow, `/ship-plan` tags and publishes after the
    merge.
+6. GitHub can delay or drop the push event that starts a run, as it did for a merge on 2026-12-02
+   ([project-template#731](https://github.com/NCodeGroup/project-template/issues/731)), and then no run starts. So the
+   workflow also runs every hour where `release` isn't `none`. A run that no push started, hourly or by Run workflow,
+   asks `.template/Publish-Release.ps1 -Find` for the commit that landed the changelog's newest release: the first on
+   the default branch's first-parent history whose newest section is that version, or the commit its pull request
+   merged as when the pull request was rebased onto the branch; with `pre-release: untracked` and no release section,
+   the newest of the last 100 first-parent commits, back to the newest version tag, whose pull request has a `Release:`
+   line. It names none, and the test and release jobs are skipped, once that version is tagged, and with `tag+release`
+   published, or a newer version is tagged. The workflow tags only the commit its test job tested, the run's own: when
+   the commit `-Find` names is the run's, as after a dropped push with nothing merged since, the run tests, tags and
+   publishes it as a push run does; when the default branch has moved on, `-RequireCommit` fails the run naming the
+   version, the commit and how a person tags it, with `/ship-plan` or `git tag -a`, and every hourly run fails the same
+   way until the release is done. So nothing merged after a release is released under its version, and `ci.yml` is
+   called as before, with no input. The first job reads the repository's visibility through the REST API, since a
+   scheduled run's payload may carry no `repository`
+   ([ADR-0056](0056-ncodegroup-is-on-github-free-and-a-private-repository-is-protected-by-the-hook.md)), and the
+   release job signs a tag only where it is public (ADR-0028). The template repository's own Release workflow, which
+   has no test job, tags and publishes the commit `-Find` names even when its default branch has moved on.
 
 ## Options considered
 
@@ -51,6 +76,14 @@ section with `.template/Publish-Release.ps1 -Policy`. Only for `tag` or `tag+rel
   tab then lists two workflows of one name that both offer Run workflow.
 - One job that reads the policy and holds the write permissions. Rejected: with `release: none` it would hold
   `contents: write` and `actions: write`, and keep checkout's token in the clone, on every push for nothing.
+- Tagging, in a scheduled run, the commit the default branch points to. Rejected: whatever merged after the release
+  would be released under its version.
+- Testing the release's commit by passing it to `ci.yml` as an input. Rejected: a project's own `ci.yml` without that
+  input would fail every run of this workflow as it starts.
+- Relying on `/ship-plan` or a person's Run workflow after a missed push. Rejected: nothing notices the missed push, and
+  v0.161.1 waited for `/ship-plan`.
+- An hourly run where `release` is `none`. Rejected: it could only read the policy, and a private repository pays for
+  each run in Actions minutes.
 - A workflow that reads the version from the changelog or the pull request and tags and publishes with the workflow's
   token (chosen). No credential is stored, and nobody runs anything after the merge.
 
@@ -61,8 +94,12 @@ section with `.template/Publish-Release.ps1 -Policy`. Only for `tag` or `tag+rel
 - "Protect release tags" refuses only updating and deleting a `v*` tag, so the token creates one and cannot move it.
 - A release made with the workflow's token starts no other workflow, so after it publishes a release, the script starts
   the project's `.github/workflows/publish.yml`, when it has one, through `workflow_dispatch`, as ADR-0137 records.
-- A failed run is retried with Re-run failed jobs on that run in the Actions tab, which keeps its commit; Run workflow
-  uses the commit `main` points to at that time.
+- A failed run is retried with Re-run failed jobs on that run in the Actions tab, which keeps its commit;
+  Run workflow does what the hourly run does.
+- Where `release` isn't `none`, a run starts every hour, about 720 runs a month (one an hour); with the release done it
+  ends after its first job, and each run is billed in Actions minutes to a private repository on GitHub Free.
+- A release whose push was dropped and that something merged after is not tagged by the workflow: the hourly run fails,
+  naming it, until a person runs `/ship-plan` or tags it.
 - GitHub refuses the workflow's token a new tag whose workflow files differ from those `main` holds when the tag is
   pushed, since no workflow's token can hold the `workflows` permission. When a pull request that changes a workflow
   file merges while the run tests the release commit, the tag push fails, and so does every re-run while `main` keeps
@@ -80,3 +117,5 @@ section with `.template/Publish-Release.ps1 -Policy`. Only for `tag` or `tag+rel
   as it is.
 - [ADR-0005](0005-the-default-branch-accepts-changes-only-through-pull-requests.md): the default branch accepts changes
   only through pull requests that pass CI.
+- [ADR-0056](0056-ncodegroup-is-on-github-free-and-a-private-repository-is-protected-by-the-hook.md): the repository's
+  visibility is read through the REST API.
