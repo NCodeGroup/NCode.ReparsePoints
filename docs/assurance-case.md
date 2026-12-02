@@ -33,11 +33,10 @@ the design and the way it is built meet them. [architecture.md](architecture.md)
   refuses a tag that isn't a version or names a commit `master` doesn't hold, and `master` takes changes only through a
   pull request approved after its last push, with every conversation resolved, CI's `build-and-test` check passing on
   a branch up to date with `master`, and no new CodeQL alert at warning level or above or security alert of any
-  severity. The `Protect release tags` ruleset refuses moving or deleting a `v*` tag. As of 2026-11-29, the `publish`
-  job runs in the `nuget` environment, which deploys only `v*` tags and waits for a maintainer to approve each
-  publication. The job exchanges its OIDC token for a short-lived nuget.org key through trusted publishing, so no API
-  key is stored, and once the packages are pushed, `release-provenance.yml` attaches signed build provenance and an
-  SBOM to the release
+  severity. The `Protect release tags` ruleset refuses moving or deleting a `v*` tag. The `publish` job runs in the
+  `nuget` environment, which takes release tags only and waits for no approval. The job exchanges its OIDC token for a
+  short-lived nuget.org key through trusted publishing, so no API key is stored, and once the packages are pushed,
+  `release-provenance.yml` attaches signed build provenance and an SBOM to the release
   ([ADR-0135](decisions/project-template/0135-packages-are-published-from-a-github-release-through-trusted-publishing.md),
   [ADR-0139](decisions/project-template/0139-releases-carry-build-provenance.md)).
 - **R8.** The jobs that build and test the code hold `contents: read` alone, and their checkouts keep no credentials
@@ -152,8 +151,7 @@ GitHub or nuget.org account, and a maintainer with write access acting against t
 - **Release integrity:** packages are deterministic and source-linked
   ([ADR-0130](decisions/project-template/0130-source-link-and-symbol-packages.md)).
   `publish.yml` builds them from a tagged commit the default branch holds and pushes them through
-  nuget.org trusted publishing with no stored key, from the `nuget` environment, which, as of 2026-11-29, deploys only
-  `v*` tags and where a maintainer approves each publication
+  nuget.org trusted publishing with no stored key, from the `nuget` environment, which takes release tags only
   ([ADR-0135](decisions/project-template/0135-packages-are-published-from-a-github-release-through-trusted-publishing.md),
   [ADR-0137](decisions/project-template/0137-the-release-workflow-starts-package-publishing.md)), and once they are
   pushed, the release gets signed provenance and an SBOM ([ADR-0139](decisions/project-template/0139-releases-carry-build-provenance.md),
