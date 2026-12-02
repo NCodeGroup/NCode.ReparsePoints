@@ -26,6 +26,12 @@ name: Code review auto-merge
 # read with this run's token: a repository that sets it there should turn merge commits off in its settings, or
 # require linear history in a ruleset instead.
 #
+# It turns on auto-merge only where the active rules of that branch require at least one status check. gh pr merge
+# --auto merges a pull request that can merge at once instead of turning auto-merge on, so where no check is required,
+# as where the repository's plan offers no rulesets (a private repository on GitHub Free), the bump would merge before
+# CI and NCode Review report. The run leaves it for you and says why in its log. Classic branch protection's required
+# checks can't be read with this run's token either, so require the checks in a ruleset.
+#
 # pull_request_target runs this file from the default branch, with a token that can turn on auto-merge, which a
 # pull_request run that Dependabot started doesn't get. Nothing from the pull request is checked out or run: its changed
 # lines are read through the API, as text, and gh pr merge turns on auto-merge only while the pull request's head is
@@ -104,7 +110,22 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $true
           $settings = gh repo view "$env:GH_REPO" --json 'mergeCommitAllowed,rebaseMergeAllowed,squashMergeAllowed' | ConvertFrom-Json
           $allowed = [ordered]@{ merge = $settings.mergeCommitAllowed; rebase = $settings.rebaseMergeAllowed; squash = $settings.squashMergeAllowed }
-          $rules = @(gh api --paginate --slurp "repos/$env:GH_REPO/rules/branches/$env:BASE_REF" | ConvertFrom-Json | ForEach-Object { $_ })
+          $PSNativeCommandUseErrorActionPreference = $false
+          $answer = @(gh api --paginate --slurp "repos/$env:GH_REPO/rules/branches/$env:BASE_REF" 2>&1)
+          $failed = $LASTEXITCODE
+          $global:LASTEXITCODE = 0
+          $PSNativeCommandUseErrorActionPreference = $true
+          if ($failed -and "$answer" -like '*Upgrade to GitHub*' -and "$answer" -like '*(HTTP 403)*') {
+              "Left for a person to merge: the repository's plan offers no rulesets, so its $env:BASE_REF branch can require no status check, and gh pr merge --auto would merge it at once."
+              return
+          }
+          if ($failed) { throw "Couldn't read the rules of the $env:BASE_REF branch: $answer" }
+          $rules = @($answer | Where-Object { $_ -isnot [Management.Automation.ErrorRecord] } | ConvertFrom-Json | ForEach-Object { $_ })
+          $checks = @($rules | Where-Object { $_.type -eq 'required_status_checks' } | ForEach-Object { @($_.parameters.required_status_checks) } | Where-Object { $_ })
+          if (-not $checks.Count) {
+              "Left for a person to merge: the rules of its $env:BASE_REF branch require no status check, so gh pr merge --auto would merge it at once, before CI and NCode Review report."
+              return
+          }
           foreach ($rule in $rules) {
               if ($rule.type -eq 'required_linear_history') { $allowed.merge = $false }
               if ($rule.type -eq 'pull_request' -and $null -ne $rule.parameters.allowed_merge_methods) {

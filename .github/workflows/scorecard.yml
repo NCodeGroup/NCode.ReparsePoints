@@ -30,8 +30,8 @@ jobs:
     outputs:
       public: ${{ steps.visibility.outputs.public }}
     steps:
-      # The same step is in codeql.yml's languages job and dependency-review.yml; keep the three the same
-      # (the template's tests/Test-Template.ps1 checks it).
+      # The same step is in codeql.yml's languages job, dependency-review.yml and tag-release.yml's policy job;
+      # keep the four the same (the template's tests/Test-Template.ps1 checks it).
       - name: Read whether the repository is public
         id: visibility
         shell: pwsh

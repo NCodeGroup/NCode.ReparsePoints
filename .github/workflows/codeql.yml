@@ -44,8 +44,8 @@ jobs:
       # fails there. The visibility is read from the REST API because a scheduled run's event payload may carry no
       # repository; a failed read fails the job, so a public repository never loses CodeQL silently (the template's
       # ADR-0056).
-      # The same step is in scorecard.yml's visibility job and dependency-review.yml; keep the three the same
-      # (the template's tests/Test-Template.ps1 checks it).
+      # The same step is in scorecard.yml's visibility job, dependency-review.yml and tag-release.yml's policy job;
+      # keep the four the same (the template's tests/Test-Template.ps1 checks it).
       - name: Read whether the repository is public
         id: visibility
         shell: pwsh

@@ -4,8 +4,9 @@
 # docs/decisions/project-template/ says why.
 #
 # Four jobs, so the job that builds the code never holds a publishing credential:
-#   - pack checks the tag is a version (v1.2.3 or v1.2.3-rc.1) and names a commit the default branch holds, so a tag on
-#     an unreviewed commit publishes nothing; then it tests and packs in Release, and uploads the packages;
+#   - pack checks the tag is a version (v1.2.3 or v1.2.3-rc.1) and names a commit the default branch or a protected
+#     release line holds (the template's ADR-0074), so a tag on an unreviewed commit publishes nothing; then it tests
+#     and packs in Release, and uploads the packages;
 #   - publish runs in the `nuget` environment, which takes only release tags and has no required reviewers, exchanges
 #     the job's OIDC token for a short-lived nuget.org API key through nuget.org trusted publishing, and pushes them
 #     with no approval after the merge. A rerun skips the packages already pushed;
@@ -70,15 +71,33 @@ jobs:
           # Every branch's history, for the check below.
           fetch-depth: 0
           persist-credentials: false
-      # Only reviewed code publishes: the tag must name a commit the default branch already holds.
-      - name: Check the tagged commit is on the default branch
+      # Only reviewed code publishes: the default branch or a protected release line, a branch whose rulesets require a
+      # pull request and refuse force pushes and deletion, must already hold the tagged commit (the template's
+      # ADR-0074).
+      # The same lines check the commit in publish-image.yml and publish-chart.yml: change all three together.
+      # tests/Test-PublishChart.ps1 and tests/Test-Template.ps1 keep them equal, and
+      # tests/Test-PublishImage.ps1 runs them.
+      - name: Check the tagged commit is on the default branch or a protected release line
         shell: pwsh
         env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          WORKFLOW: ${{ github.workflow }}
         run: |
           git merge-base --is-ancestor HEAD "origin/$env:DEFAULT_BRANCH"
-          if ($LASTEXITCODE -eq 1) { throw "The release tag names a commit that isn't on ${env:DEFAULT_BRANCH}: tag a commit that is." }
-          if ($LASTEXITCODE) { throw "git merge-base failed with exit code $LASTEXITCODE." }
+          $onDefault = $LASTEXITCODE
+          if ($onDefault -gt 1) { throw "git merge-base failed with exit code $onDefault." }
+          $line = if ($onDefault -eq 0) { $env:DEFAULT_BRANCH } else { '' }
+          $branches = @(if (-not $line) { git for-each-ref --contains HEAD --format='%(refname:lstrip=3)' refs/remotes/origin })
+          if ($LASTEXITCODE) { throw "git for-each-ref failed with exit code $LASTEXITCODE." }
+          foreach ($branch in @($branches | Where-Object { $_ -and $_ -cne 'HEAD' -and $_ -cne $env:DEFAULT_BRANCH })) {
+            $types = @(gh api "repos/$env:GH_REPO/rules/branches/$([uri]::EscapeDataString($branch))" --jq '.[].type')
+            if ($LASTEXITCODE) { throw "gh api couldn't read the rules of the branch $branch (exit code $LASTEXITCODE), so nothing is pushed: start $env:WORKFLOW again from the tag (the template's ADR-0074)." }
+            if ($types -ccontains 'pull_request' -and $types -ccontains 'non_fast_forward' -and $types -ccontains 'deletion') { $line = $branch; break }
+          }
+          if (-not $line) { throw "The release tag names a commit that isn't on $env:DEFAULT_BRANCH or on a protected release line, a branch whose rulesets require a pull request and refuse force pushes and deletion: tag a commit that is (the template's ADR-0074)." }
+          "The tagged commit is on $line."
       # The SDK global.json selects and the runtime of each older .NET a test project targets.
       - uses: ./.github/actions/install-dotnet
       - name: Test

@@ -10,9 +10,10 @@
 # timeout, 600 seconds, covers them all); it prints the name of one that exits non-zero or times out. It does nothing
 # on a developer's own machine, and it always exits 0, so it never blocks a session.
 #
-# The template ships ensure-pwsh.sh, and ensure-nvs.sh for a project that uses Node.js. A project bootstraps a tool of
-# its own by adding .claude/hooks/ensure-<tool>.sh, which template updates leave alone. Such a script should do
-# nothing outside a cloud session and when its tool is already there, print at most a line or two, and exit 0.
+# The template ships ensure-githooks.sh and ensure-pwsh.sh, and ensure-nvs.sh for a project that uses Node.js. A
+# project bootstraps a tool of its own by adding .claude/hooks/ensure-<tool>.sh, which template updates leave alone.
+# Such a script should do nothing outside a cloud session and when its tool is already there, print at most a line or
+# two, and exit 0.
 #
 # This file comes from the project template, and template updates replace it.
 

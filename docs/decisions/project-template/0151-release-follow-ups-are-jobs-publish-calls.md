@@ -73,3 +73,6 @@ neither.
   package validation baseline after each release.
 - [ADR-0020](0020-github-projects-are-scored-by-openssf-scorecard.md): GitHub projects are scored by OpenSSF Scorecard.
 - [NCodeGroup/project-template#381](https://github.com/NCodeGroup/project-template/issues/381)
+- [ADR-0073](0073-each-image-is-built-for-every-platform-checked-signed-and-attested-before-release-workflows-start.md),
+  whose `publish-image.yml` starts the `container_release_workflows` answer's workflows from a last job for the same
+  reasons

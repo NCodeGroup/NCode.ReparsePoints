@@ -85,7 +85,9 @@
     .github/workflows/publish.yml out of a library whose own workflow already runs nuget push, and warns when both
     publish. When the project has .github/workflows/tag-release.yml and a publish.yml without a workflow_dispatch
     trigger, it says what to add. With release: tag+release, it also names each workflow the nuget_publisher answer
-    names that has no workflow_dispatch trigger or doesn't exist, which tag-release.yml starts the same way. When
+    names that has no workflow_dispatch trigger or doesn't exist, which tag-release.yml starts the same way. It also
+    names each workflow the container_release_workflows answer names that doesn't exist or has no workflow_dispatch
+    trigger with a tag input, which publish-image.yml refuses a release for (the template's ADR-0073). When
     tag-release.yml runs ci.yml and ci.yml has no workflow_call trigger, it says to add one. When a job of ci.yml, or
     its top-level permissions, asks for more than contents: read, which tag-release.yml grants it, it names each and
     says to move such a job into a workflow of its own (the template's ADR-0026). When it has release-provenance.yml or
@@ -107,7 +109,9 @@
     nothing while .github/workflows/tag-release.yml is missing or a workflow the nuget_publisher answer names has no
     workflow_dispatch trigger or doesn't exist, and never changes AGENTS.md (the template's ADR-0016 and ADR-0137). The
     note also names ./.template/Publish-Release.ps1 -Policy and the ## [Unreleased] Changed entry that records the
-    change (the template's ADR-0032 item 2).
+    change (the template's ADR-0032 item 2). A project that builds a container image gets the note under release: none
+    even without .github/workflows/publish-image.yml, which the template then doesn't render, and the note says the
+    update adds it once the line says tag+release (the template's ADR-0074).
     When -Data turns csharp_format on, it counts the C# files that don't start with the header .editorconfig sets and
     names the first five, because IDE0073 then fails the build for each (the template's ADR-0148); it rewrites none.
     An existing project keeps off the checks a new one starts with until -Data turns them on: csharp_format, node_lint,
@@ -151,7 +155,10 @@
     approve: true or passes approve: true without approver-private-key, or AGENTS.md's Landing section doesn't say
     draft: yes, it says what to change, to store the approver's key with tools/Enable-CodeReview.ps1
     -ApproverPrivateKeyPath from NCodeGroup/code-review and to run the template's tools/Set-RepositoryBaseline.ps1
-    again, also when the project is already up to date (the template's ADR-0022 and ADR-0036).
+    again, also when the project is already up to date (the template's ADR-0022 and ADR-0036). It says nothing where
+    GitHub refuses the repository's rulesets with HTTP 403 and asks for an upgrade, as for a private repository on
+    GitHub Free, where no ruleset can require the approval and a person merges every pull request (the template's
+    ADR-0056 and ADR-0064).
     When the update adds .github/workflows/codeql.yml, it says to run tools/Set-RepositoryBaseline.ps1 once the update
     merges, which turns CodeQL's default setup off, since GitHub refuses the workflow's results until then (the
     template's ADR-0044). It leaves .github/workflows/codeql.yml out of a project whose own workflow already runs CodeQL
@@ -427,39 +434,71 @@ function Get-PublisherDispatchNote {
     }
 }
 
+# A project whose container_release_workflows answer names release workflows that .github/workflows/publish-image.yml
+# starts once every image is recorded: publish-image.yml refuses each release, before it pushes any image, while one is
+# missing or has no workflow_dispatch trigger with a tag input (the template's ADR-0073).
+function Get-ReleaseWorkflowNote {
+    foreach ($workflow in @("$(Get-Answer 'container_release_workflows')" -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })) {
+        if (-not (Test-Path -LiteralPath $workflow -PathType Leaf)) {
+            ''
+            "$workflow, which the container_release_workflows answer names, doesn't exist. .github/workflows/publish-image.yml refuses each release while it is missing, before it pushes any image (the template's ADR-0073, in docs/decisions/project-template/). Restore $workflow, or take it out of the answer with ./.template/Update-Project.ps1 -Data @{ container_release_workflows = '<the workflows to keep>' }."
+            continue
+        }
+        $text = Get-Content -LiteralPath $workflow -Raw
+        if (@(Get-WorkflowEvents $text) -contains 'workflow_dispatch' -and (Test-DispatchTagInput $text)) { continue }
+        ''
+        "$workflow, which the container_release_workflows answer names, has no workflow_dispatch trigger with a tag input. .github/workflows/publish-image.yml starts it on the release's tag with the tag as its tag input once every image is recorded, and refuses each release while the trigger or the input is missing, before it pushes any image (the template's ADR-0073, in docs/decisions/project-template/). Add to its on: section:"
+        '  workflow_dispatch:'
+        '    inputs:'
+        '      tag:'
+        '        required: true'
+        '        type: string'
+    }
+}
+
 # A .NET library on GitHub, or a project whose container_dockerfile answer gave it .github/workflows/publish-image.yml,
 # whose AGENTS.md says release: none or tag, or has no release line, publishes nothing as a release's pull request
 # merges, though the template gives it tag+release and the workflows that publish on merge (the template's ADR-0016,
 # ADR-0071 and ADR-0137). One note covers a library that also builds an image. AGENTS.md is the project's, so the note
 # names the line to change and the update never changes it. Nothing without .github/workflows/tag-release.yml, or
 # while a workflow tag-release.yml would start through workflow_dispatch, one the nuget_publisher answer names or
-# publish-image.yml, doesn't exist or has no workflow_dispatch trigger.
+# publish-image.yml, doesn't exist or has no workflow_dispatch trigger. Under release: none an image project gets the
+# note without publish-image.yml, which the template renders only where the line isn't none (the template's ADR-0074).
+# A project whose helm_chart answer names charts gets the note too, and under release: none without publish-chart.yml
+# (the template's ADR-0076).
 # The template's Adopt-Project.ps1 has a copy; tests/Test-UpdateNotes.ps1 keeps the copies equal.
 function Get-ReleasePolicyNote {
     if (-not (Test-Path -LiteralPath .github/workflows/tag-release.yml)) { return }
-    $library = (Get-Answer 'nuget_package') -eq 'true'
-    $image = "$(Get-Answer 'container_dockerfile')".Trim() -and (Test-Path -LiteralPath .github/workflows/publish-image.yml -PathType Leaf)
-    if (-not ($library -or $image)) { return }
     $policy = Get-ReleasePolicyAnswer
     if ($policy -notin 'none', 'tag') { return }
+    $library = (Get-Answer 'nuget_package') -eq 'true'
+    $image = "$(Get-Answer 'container_dockerfile')".Trim() -and ($policy -eq 'none' -or (Test-Path -LiteralPath .github/workflows/publish-image.yml -PathType Leaf))
+    $chart = "$(Get-Answer 'helm_chart')".Trim() -and ($policy -eq 'none' -or (Test-Path -LiteralPath .github/workflows/publish-chart.yml -PathType Leaf))
+    if (-not ($library -or $image -or $chart)) { return }
     $publishers = @(if ($library) { "$(Get-Answer 'nuget_publisher')" -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ } })
-    foreach ($workflow in $publishers + @(if ($image) { '.github/workflows/publish-image.yml' })) {
+    foreach ($workflow in $publishers + @(if ($image -and (Test-Path -LiteralPath .github/workflows/publish-image.yml -PathType Leaf)) { '.github/workflows/publish-image.yml' }) + @(if ($chart -and (Test-Path -LiteralPath .github/workflows/publish-chart.yml -PathType Leaf)) { '.github/workflows/publish-chart.yml' })) {
         if (-not (Test-Path -LiteralPath $workflow -PathType Leaf) -or @(Get-WorkflowEvents (Get-Content -LiteralPath $workflow -Raw)) -notcontains 'workflow_dispatch') { return }
     }
     $merge = if ($policy -eq 'none') { 'tags nothing, publishes no GitHub release' } else { 'tags the release but publishes no GitHub release' }
-    $kind = if ($library -and $image) { 'a .NET library on GitHub, and a project that builds a container image,' } elseif ($library) { 'a .NET library on GitHub' } else { 'a project that builds a container image' }
+    $kinds = @(if ($library) { 'a .NET library on GitHub' }; if ($image) { 'a project that builds a container image' }; if ($chart) { 'a project that publishes Helm charts' })
+    $kind = ($kinds -join ', and ') + $(if ($kinds.Count -gt 1) { ',' })
     $starts = @(
         if ($library -and $publishers.Count) { "$($publishers -join ', '), this library's own publishing workflow$(if ($publishers.Count -gt 1) { 's' })" }
         elseif ($library) { '.github/workflows/publish.yml, which publishes the packages to nuget.org through trusted publishing' }
         if ($image) { '.github/workflows/publish-image.yml, which pushes the container image to the GitHub container registry and records it on the release' }
+        if ($chart -and $image) { 'once every image is recorded, .github/workflows/publish-chart.yml, which pushes the Helm charts to the GitHub container registry and records them on the release' } elseif ($chart) { '.github/workflows/publish-chart.yml, which pushes the Helm charts to the GitHub container registry and records them on the release' }
     ) -join ', and '
-    $records = if ($library -and $image) { 'ADR-0016, ADR-0071 and ADR-0137' } elseif ($library) { 'ADR-0016 and ADR-0137' } else { 'ADR-0016 and ADR-0071' }
-    $publishing = if ($library -and $image) { 'package and image' } elseif ($library) { 'package' } else { 'image' }
+    $adrs = @('ADR-0016'; if ($image) { 'ADR-0071' }; if ($chart) { 'ADR-0076' }; if ($library) { 'ADR-0137' })
+    $records = if ($adrs.Count -gt 1) { ($adrs[0..($adrs.Count - 2)] -join ', ') + ' and ' + $adrs[-1] } else { $adrs[0] }
+    $nouns = @(if ($library) { 'package' }; if ($image) { 'image' }; if ($chart) { 'chart' })
+    $publishing = if ($nouns.Count -gt 1) { ($nouns[0..($nouns.Count - 2)] -join ', ') + ' and ' + $nouns[-1] } else { $nouns[0] }
     ''
     "AGENTS.md's Landing section says release: $policy, so merging a release's pull request $merge and starts no publishing workflow. The template gives $kind release: tag+release, under which .github/workflows/tag-release.yml tags each release and publishes its GitHub release from the changelog as its pull request merges, then starts $starts (the template's $records, in docs/decisions/project-template/). To publish on merge, change the release line of AGENTS.md's Landing section to:"
     '  - release: tag+release'
-    "The first run after that change publishes nothing while the changelog's newest release section is already tagged and has its GitHub release; when that tag has no GitHub release yet, the run publishes it and starts the publishing workflow$(if ($library -and $image) { 's' }) for it. SECURITY.md can then say how to verify a release tag's gitsign signature, as the SECURITY.md the template gives $(if ($library) { 'a library' } else { 'a project' }) with release: tag+release does (the template's ADR-0028)."
+    "The first run after that change publishes nothing while the changelog's newest release section is already tagged and has its GitHub release; when that tag has no GitHub release yet, the run publishes it and starts the publishing workflow$(if ($kinds.Count -gt 1) { 's' }) for it. SECURITY.md can then say how to verify a release tag's gitsign signature, as the SECURITY.md the template gives $(if ($library) { 'a library' } else { 'a project' }) with release: tag+release does (the template's ADR-0028)."
     "./.template/Publish-Release.ps1 -Policy then prints tag+release, the policy tag-release.yml reads. The change ships nothing, so it gets no Release: line: record it under the changelog's ## [Unreleased] heading as a ### Changed entry, as the template's ADR-0032 item 2 says, such as the one below. Work already under ## [Unreleased] waits until a plan with a Release: line gives it a version section."
+    if ($image -and $policy -eq 'none') { 'Until then the template renders no .github/workflows/publish-image.yml, so the Container image check runs and no image is published; once the line says tag+release, run ./.template/Update-Project.ps1, which adds it (the template''s ADR-0074).' }
+    if ($chart -and $policy -eq 'none') { 'Until then the template renders no .github/workflows/publish-chart.yml, so the Helm chart check runs and no chart is published; once the line says tag+release, run ./.template/Update-Project.ps1, which adds it (the template''s ADR-0076).' }
     "  - Merging a release's pull request now tags the release, publishes its GitHub release and starts the $publishing publishing (release: tag+release in AGENTS.md)."
 }
 
@@ -494,6 +533,27 @@ function Get-WorkflowEvents([string]$Text) {
         return @($names | ForEach-Object { $_.Trim().Trim('"', "'") } | Where-Object { $_ -match '^[A-Za-z_]+$' })
     }
     @()
+}
+
+# Whether a workflow's workflow_dispatch block declares a tag input, as the template's publish.yml does: only then does
+# the dispatch pass the tag as inputs[tag], since GitHub refuses an input the workflow doesn't declare.
+# A copy of Publish-Release.ps1's; tests/Test-UpdateNotes.ps1 checks they match, and publish-image.yml's check job
+# holds one, which tests/Test-PublishImage.ps1 checks.
+function Test-DispatchTagInput([string]$Text) {
+    $lines = @($Text -split '\r?\n')
+    for ($i = 0; $i -lt $lines.Count; $i++) {
+        if ($lines[$i] -notmatch '^(\s+)workflow_dispatch\s*:\s*(#.*)?$') { continue }
+        $indent = $Matches[1].Length
+        for ($j = $i + 1; $j -lt $lines.Count; $j++) {
+            $line = $lines[$j]
+            if ($line -match '^\s*(#.*)?$') { continue }
+            $null = $line -match '^(\s*)'
+            if ($Matches[1].Length -le $indent) { break }
+            if ($line -match '^\s+tag\s*:') { return $true }
+        }
+        return $false
+    }
+    $false
 }
 
 # Whether a workflow's text runs on a release event, or uploads release assets with gh, an upload action or the API
@@ -580,11 +640,41 @@ function Get-CiPermissionNote {
     ".github/workflows/ci.yml asks for more than contents: read: $($findings -join '; '). .github/workflows/tag-release.yml runs ci.yml as a reusable workflow before it tags a release and grants it only contents: read, and GitHub fails that run as it starts when a job of ci.yml asks for more, whatever the job's if: says, so no release is tagged or published. Move each such job into a workflow of its own, such as .github/workflows/coverage.yml, and keep ci.yml's top-level permissions at contents: read (the template's ADR-0026, in docs/decisions/project-template/)."
 }
 
+# Calls the host's API and returns the HTTP status and the body. The status comes from the response's own status line
+# (--include), never from the CLI's wording, and stderr stays out of the body, so a warning can't spoil the JSON. A call
+# that got no response at all (no network, no login) has no status.
+# A deliberate copy of the template's Get-PlanState.ps1 function, not shared code: this script runs on its own,
+# from an older template's copy. Change both together; tests/Test-UpdateNotes.ps1 keeps the two equal.
+function Invoke-HostApi([string]$Cli, [string]$Path) {
+    $lines = @(& $Cli api --include $Path 2>$null)
+    $status = $null
+    if ($lines.Count -and $lines[0] -cmatch '^HTTP/\S+\s+([0-9]{3})\b') { $status = [int]$Matches[1] }
+    $blank = -1
+    for ($i = 0; $i -lt $lines.Count; $i++) { if (-not $lines[$i].Trim()) { $blank = $i; break } }
+    $body = if ($blank -ge 0 -and $blank -lt $lines.Count - 1) { $lines[($blank + 1)..($lines.Count - 1)] -join "`n" } else { '' }
+    [pscustomobject]@{ Status = $status; Body = $body }
+}
+
+# Whether GitHub refuses the rulesets of the repository Owner/Name with HTTP 403 and a message that asks to upgrade, as
+# for a private repository on GitHub Free (the template's ADR-0056): the answer .template/Get-PlanState.ps1 reads as
+# merge=unenforceable, where no ruleset can require an approval (the template's ADR-0064). False for any other answer,
+# no answer, no repository or no gh.
+function Test-RulesetRefused([string]$Repository) {
+    if (-not $Repository -or -not (Get-Command gh -ErrorAction SilentlyContinue)) { return $false }
+    # A call that throws, or a body that isn't JSON, is no refusal: the note stays, as for any other answer.
+    try { $rulesets = Invoke-HostApi gh "repos/$Repository/rulesets" }
+    catch { return $false }
+    $message = try { "$(($rulesets.Body | ConvertFrom-Json -ErrorAction Stop).message)" } catch { '' }
+    $rulesets.Status -eq 403 -and $message -like '*Upgrade to GitHub*'
+}
+
 # NCode Review approves a clean pull request only with approve: true, and from NCodeGroup/code-review v1.5.0 on submits
 # the approval as the NCode Review Approver, which meets a required approval, when approver-private-key is passed;
 # code-review.yml and AGENTS.md are project-owned, so the update can only say what they still lack (the template's
-# ADR-0022 and ADR-0036).
-function Get-CodeReviewNote {
+# ADR-0022 and ADR-0036). It says nothing where GitHub refuses the repository's rulesets (Test-RulesetRefused): no
+# ruleset can require the approval there, and a person merges every pull request. It asks GitHub only when the setup
+# lacks something.
+function Get-CodeReviewNote([string]$Repository) {
     $workflow = '.github/workflows/code-review.yml'
     if (-not (Test-Path -LiteralPath $workflow -PathType Leaf)) { return }
     $text = Get-Content -LiteralPath $workflow -Raw
@@ -610,6 +700,7 @@ function Get-CodeReviewNote {
         if ($draft -ne 'yes') { $findings.Add($(if ($null -eq $draft) { 'AGENTS.md''s Landing section has no draft line' } else { "AGENTS.md's Landing section says draft: $draft" })) }
     }
     if (-not $findings.Count) { return }
+    if (Test-RulesetRefused $Repository) { return }
     ''
     "NCode Review approves a clean pull request only with approve: true, and from NCodeGroup/code-review v1.5.0 on, given approver-private-key, submits the approval as the NCode Review Approver, an app that can write, so the approval meets a required approval (the template's ADR-0022, ADR-0034 and ADR-0036, in docs/decisions/project-template/): $($findings -join '; '). Pin v1.5.0 or later and pass approve: true and approver-private-key: `${{ secrets.NCODE_REVIEW_APPROVER_PRIVATE_KEY }} in the review job of .github/workflows/code-review.yml, as the template's code-review.yml does, store the approver's key in the code-review environment with tools/Enable-CodeReview.ps1 -ApproverPrivateKeyPath from NCodeGroup/code-review, set - draft: yes in AGENTS.md's Landing section, so a pull request opens as a draft and marking it ready is the maintainer's review, then run the template's tools/Set-RepositoryBaseline.ps1 again, so the default branch dismisses stale approvals and requires one approval, of the last push, where the approver is set up or a second person has write access."
 }
@@ -1826,7 +1917,7 @@ try {
 
     # A success ends with exit 0, not return, which would hand a caller that runs this with & the exit code of the last
     # git command, such as git apply --check's 1 for a hunk the project lacks.
-    if (-not (git status --porcelain)) { "Already up to date: template $to."; Get-ReleasePolicyNote; Get-LicenseWarning; Get-BadgeReminder; Get-ReadmeNote; Get-ImmutableReleaseNote $false; Get-CodeReviewNote; Get-CodeQLVisibilityNote; exit 0 }
+    if (-not (git status --porcelain)) { "Already up to date: template $to."; Get-ReleasePolicyNote; Get-LicenseWarning; Get-BadgeReminder; Get-ReadmeNote; Get-ImmutableReleaseNote $false; Get-CodeReviewNote $originRepository; Get-CodeQLVisibilityNote; exit 0 }
     "Template $from -> ${to}:"
     $changes | Sort-Object Kind, File | ForEach-Object { '  {0,-9} {1}' -f $_.Kind, $_.File }
     # A file the update leaves as the project had it lost nothing, such as a local edit the new version also makes or a
@@ -1949,12 +2040,13 @@ try {
     }
     Get-ReleasePolicyNote
     Get-PublisherDispatchNote
+    Get-ReleaseWorkflowNote
     Get-CiCallNote
     Get-CiPermissionNote
     Get-CodeQLVisibilityNote
     $offered = [bool]@($shown | Where-Object { $_.File -eq 'SECURITY.md' } | ForEach-Object Lines | Where-Object { $_ -match '^\s*\+Releases are immutable' }).Count
     Get-ImmutableReleaseNote $offered
-    Get-CodeReviewNote
+    Get-CodeReviewNote $originRepository
     # A publish.yml that doesn't call one of the release follow-ups, or either (ADR-0151): they no longer start on
     # workflow_run, so a release misses what each one it doesn't call makes.
     $publishText = if (Test-Path -LiteralPath .github/workflows/publish.yml) { Get-Content -LiteralPath .github/workflows/publish.yml -Raw } else { '' }
