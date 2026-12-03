@@ -2,17 +2,26 @@ name: Tag and publish release
 
 # Tags and publishes each release as its pull request merges. .template/Publish-Release.ps1 takes the version from the
 # newest section of CHANGELOG.md or, in a pre-release project, from the `Release:` line /ship-plan writes in the pull
-# request's description. A push run tags the commit the push made the default branch point to, and
-# a run that no push started the commit Publish-Release.ps1 -Find names, signed with gitsign in a public repository,
-# and publishes the GitHub release with that section as its notes.
+# request's description. A push run tags the commit the push made the default branch point to, and a run that no push
+# started tags the commit Publish-Release.ps1 -Find names, signed with gitsign in a public repository, and publishes the
+# GitHub release with that section as its notes. Where the project has changelog.d/README.md, the version can also
+# come from the `Release:` line, raised past a taken version, with the notes from the entry files in changelog.d/
+# (ADR-0081).
 #
-# GitHub can delay or drop the push event that starts a run, and then no run starts. Where AGENTS.md's Landing section
-# tags releases, this workflow also runs every hour. A run that no push started, hourly or by Run workflow, finds with
-# Publish-Release.ps1 -Find the commit that landed the newest release when its tag or GitHub release is missing. When
-# that is the commit the run is on, as after a dropped push with nothing merged since, the run tests, tags and
-# publishes it as a push run would, within the hour. When the default branch has moved on, the run fails naming the
-# version, the commit and how to tag it, since it tags only the commit its test job tested. Once the release is done,
-# the run finds nothing.
+# GitHub can delay or drop the push event that starts a run, and then no run starts, so this workflow also runs every
+# hour: the template renders that schedule only where AGENTS.md's Landing section tags releases (the template's
+# ADR-0016). A run that no push started, hourly or by Run workflow, finds with Publish-Release.ps1 -Find the commit
+# that landed the newest release when its tag or GitHub release is missing. When that is the commit the run is on, as
+# after a dropped push with nothing merged since, the run tests, tags and publishes it as a push run would, within the
+# hour. When the default branch has moved on, the run fails naming the version, the commit and how to tag it, since it
+# tags only the commit its test job tested. Once the release is done, the run finds nothing.
+# That run succeeds too, with its Tag and publish job skipped, so a workflow that follows this one through workflow_run
+# reads that job, not the run's conclusion.
+#
+# A workflow of the project's own that follows this one through workflow_run follows its runs, and acts on a run that no
+# push started only when that run's Tag and publish job concluded success, as gh api
+# repos/<owner>/<repo>/actions/runs/<run id>/jobs lists it: such a run tagged the commit it ran on, its head_sha. The
+# update names each workflow that follows this one and never reads that job.
 #
 # Named for what it does, so it never shares its name with a release workflow of the project's own. The policy job, with
 # only read permissions and a checkout that keeps no token, reads release: from AGENTS.md's Landing section, whether
@@ -34,6 +43,7 @@ on:
     branches: [master]
   workflow_dispatch:
   # GitHub can delay or drop the push event that starts this workflow: the hourly run finds that release and tags it.
+  # The template renders this trigger only where AGENTS.md's Landing section tags releases (the template's ADR-0016).
   schedule:
     - cron: '17 * * * *'
 
@@ -77,7 +87,8 @@ jobs:
       # A public repository's tag is signed, so the release job needs the visibility. It is read from the REST API
       # because a scheduled run's event payload may carry no repository (the template's ADR-0056).
       # The same step is in codeql.yml's languages job, scorecard.yml's visibility job and dependency-review.yml; keep
-      # the four the same (the template's tests/Test-Template.ps1 checks it).
+      # the four the same (the template's tests/Test-Template.ps1 checks it). The template owns this file, so the
+      # copies a project adds in workflows of its own are listed in codeql.yml's comment, which the project owns.
       - name: Read whether the repository is public
         id: visibility
         if: steps.policy.outputs.release == 'tag' || steps.policy.outputs.release == 'tag+release'
@@ -90,10 +101,10 @@ jobs:
           "public=$($private -eq 'false')".ToLowerInvariant() | Add-Content -LiteralPath $env:GITHUB_OUTPUT
           "Public: $($private -eq 'false')"
 
-      # A push names its own commit. A run that no push started, the hourly run or Run workflow, names the commit that
-      # landed the newest release when its tag or GitHub release is missing, and none once both exist, so the test
-      # and release jobs are skipped. It fails when that commit isn't this run's own: the test job tests only this
-      # run's commit, and nothing untested is tagged (the template's ADR-0016).
+      # A push names its own commit. A run that no push started names the commit that landed the newest release when
+      # its tag or GitHub release is missing, and none once both exist, so the test and release jobs are skipped. It
+      # fails when that commit isn't this run's own: the test job tests only this run's commit, and nothing untested
+      # is tagged (the template's ADR-0016).
       - name: Find the commit to tag
         id: target
         if: steps.policy.outputs.release == 'tag' || steps.policy.outputs.release == 'tag+release'
@@ -104,6 +115,7 @@ jobs:
           EVENT: ${{ github.event_name }}
         run: |
           $target = if ($env:EVENT -eq 'push') { $env:GITHUB_SHA } else { ./.template/Publish-Release.ps1 -Find -RequireCommit -Commit $env:GITHUB_SHA }
+          if ($LASTEXITCODE) { throw "Publish-Release.ps1 -Find failed with exit code $LASTEXITCODE." }
           "target=$target" >> $env:GITHUB_OUTPUT
           if ($target) { "The commit to test, tag and publish: $target." } else { 'Nothing to tag or publish.' }
 

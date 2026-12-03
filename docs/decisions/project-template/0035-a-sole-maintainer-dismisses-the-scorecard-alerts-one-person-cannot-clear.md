@@ -1,6 +1,6 @@
 # 0035. A sole maintainer dismisses the Scorecard alerts one person can't clear
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 0086)
 - **Date:** 2026-11-20
 - **Amends:** 0020, 0037
 

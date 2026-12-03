@@ -31,7 +31,8 @@ jobs:
       public: ${{ steps.visibility.outputs.public }}
     steps:
       # The same step is in codeql.yml's languages job, dependency-review.yml and tag-release.yml's policy job;
-      # keep the four the same (the template's tests/Test-Template.ps1 checks it).
+      # keep the four the same (the template's tests/Test-Template.ps1 checks it). The template owns this file, so the
+      # copies a project adds in workflows of its own are listed in codeql.yml's comment, which the project owns.
       - name: Read whether the repository is public
         id: visibility
         shell: pwsh

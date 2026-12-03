@@ -1,6 +1,6 @@
 # 0044. A fork's pull request merges without a bypass
 
-- **Status:** Accepted (amended by 0047 and 0056)
+- **Status:** Accepted (amended by 0047, 0056 and 0084)
 - **Date:** 2026-11-28
 - **Amends:** 0005, 0020, 0022 and 0030
 
@@ -79,7 +79,7 @@ baseline ruleset.
 
 ## Consequences
 
-- Each pull request costs Actions minutes for CodeQL.
+- Each pull request runs CodeQL's Analyze jobs.
 - A new project's baseline run turns default setup off and adds the rule right after the first push, so ADR-0030's
   no-language case doesn't arise with the workflow.
 - An existing project's update pull request fails its Analyze jobs while default setup is on, because GitHub refuses
