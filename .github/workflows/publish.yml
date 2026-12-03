@@ -74,9 +74,8 @@ jobs:
       # Only reviewed code publishes: the default branch or a protected release line, a branch whose rulesets require a
       # pull request and refuse force pushes and deletion, must already hold the tagged commit (the template's
       # ADR-0074).
-      # The same lines check the commit in publish-image.yml and publish-chart.yml: change all three together.
-      # tests/Test-PublishChart.ps1 and tests/Test-Template.ps1 keep them equal, and
-      # tests/Test-PublishImage.ps1 runs them.
+      # The template's publish-image.yml and publish-chart.yml check the commit with the same lines, and the template's
+      # own tests keep the three equal and run them, so a change here starts in the template.
       - name: Check the tagged commit is on the default branch or a protected release line
         shell: pwsh
         env:
