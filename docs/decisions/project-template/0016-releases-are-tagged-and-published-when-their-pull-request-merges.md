@@ -1,6 +1,6 @@
 # 0016. Releases are tagged and published when their pull request merges
 
-- **Status:** Accepted (amended by 0026, 0028, 0032, 0040 and 0071)
+- **Status:** Accepted (amended by 0026, 0028, 0032, 0040, 0071 and 0081)
 - **Date:** 2026-11-08
 
 ## Context
@@ -82,8 +82,9 @@ hand and, where `release` isn't `none`, every hour (item 6). Its first job, with
   input would fail every run of this workflow as it starts.
 - Relying on `/ship-plan` or a person's Run workflow after a missed push. Rejected: nothing notices the missed push, and
   v0.161.1 waited for `/ship-plan`.
-- An hourly run where `release` is `none`. Rejected: it could only read the policy, and a private repository pays for
-  each run in Actions minutes.
+- An hourly run where `release` is `none`. Rejected: it could only read the policy, and in a private repository each
+  run draws on the plan's included Actions usage, as GitHub's
+  [Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions) page said on 2026-12-02.
 - A workflow that reads the version from the changelog or the pull request and tags and publishes with the workflow's
   token (chosen). No credential is stored, and nobody runs anything after the merge.
 
@@ -94,10 +95,9 @@ hand and, where `release` isn't `none`, every hour (item 6). Its first job, with
 - "Protect release tags" refuses only updating and deleting a `v*` tag, so the token creates one and cannot move it.
 - A release made with the workflow's token starts no other workflow, so after it publishes a release, the script starts
   the project's `.github/workflows/publish.yml`, when it has one, through `workflow_dispatch`, as ADR-0137 records.
-- A failed run is retried with Re-run failed jobs on that run in the Actions tab, which keeps its commit;
-  Run workflow does what the hourly run does.
-- Where `release` isn't `none`, a run starts every hour, about 720 runs a month (one an hour); with the release done it
-  ends after its first job, and each run is billed in Actions minutes to a private repository on GitHub Free.
+- A failed run is retried with Re-run failed jobs on that run in the Actions tab, which keeps its commit; where
+  `release` isn't `none`, Run workflow does what the hourly run does.
+- Where `release` isn't `none`, a run starts every hour; once the release is done, it ends after its first job.
 - A release whose push was dropped and that something merged after is not tagged by the workflow: the hourly run fails,
   naming it, until a person runs `/ship-plan` or tags it.
 - GitHub refuses the workflow's token a new tag whose workflow files differ from those `main` holds when the tag is

@@ -7,6 +7,8 @@
 // With no file it checks every *.md file `git ls-files --cached --others --exclude-standard` lists outside a vendor/
 // folder, whose copies of other repositories' files keep their source's links, as .template/Test-FileHeaders.ps1
 // skips them. A file named on the command line is checked as given.
+// An entry file, changelog.d/<name>.md, has its links written for the changelog at the root, so a relative path in it
+// resolves against the repository root, not its own folder (the template's ADR-0081).
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
@@ -17,6 +19,7 @@ const HEADING = /^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$/;
 const FENCE = /^\s{0,3}(`{3,}|~{3,})(.*)$/;
 const INLINE_CODE = /`[^`]*`/g;
 const VENDORED = /(^|\/)vendor\//i;
+const ENTRY_FILE = /(^|\/)changelog\.d\/(?!README\.md$)[^/]+\.md$/i;
 
 // Returns a function that takes a text's lines in order and returns true for each line that opens, is inside or closes
 // a fenced code block. A block closes only on a bare run of its opening character at least as long, and an unclosed
@@ -84,6 +87,7 @@ export function checkLinks(files) {
   };
   for (const file of files) {
     const inFence = fenceTracker();
+    const folder = ENTRY_FILE.test(file.replace(/\\/g, '/')) ? process.cwd() : dirname(file);
     readFileSync(file, 'utf8').split(/\r?\n/).forEach((raw, index) => {
       if (inFence(raw)) return;
       const where = `${file}:${index + 1}`;
@@ -100,7 +104,7 @@ export function checkLinks(files) {
             ? resolve(file)
             : path.startsWith('/')
               ? resolve(process.cwd(), decodePath(path).slice(1))
-              : resolve(dirname(file), decodePath(path));
+              : resolve(folder, decodePath(path));
         if (!existsSync(resolved)) problems.push(`${where}: link to a missing file: ${target}`);
         // GitHub lowercases a link's fragment when it resolves it, so "#TOP" finds "## Top".
         else if (anchor !== '' && resolved.endsWith('.md') && !slugsOf(resolved).has(decodePath(anchor).toLowerCase())) {

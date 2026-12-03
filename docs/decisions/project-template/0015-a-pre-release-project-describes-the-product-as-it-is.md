@@ -1,6 +1,6 @@
 # 0015. A pre-release project describes the product as it is and keeps no compatibility
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 0081)
 - **Date:** 2026-11-07
 
 ## Context

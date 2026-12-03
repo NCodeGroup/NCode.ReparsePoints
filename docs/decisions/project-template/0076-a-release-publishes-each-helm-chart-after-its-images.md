@@ -1,8 +1,8 @@
 # 0076. A release publishes each Helm chart after its images
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 0082, 0083 and 0085)
 - **Date:** 2026-12-02
-- **Amends:** 0064, 0073
+- **Amends:** 0028, 0064, 0071, 0073
 
 ## Context
 
