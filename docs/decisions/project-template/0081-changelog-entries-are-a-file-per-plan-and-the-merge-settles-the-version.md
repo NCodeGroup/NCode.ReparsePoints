@@ -1,6 +1,6 @@
 # 0081. A plan's changelog entries are a file of its own, and its merge settles its version
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 0087)
 - **Date:** 2026-12-02
 - **Amends:** 0015, 0016, 0032
 

@@ -1221,22 +1221,56 @@ function Get-DevContainerNote([object[]]$Changes) {
     '  The quickest way to start is the dev container: open the repository in a GitHub Codespace, or in VS Code with the Dev Containers extension, and [.devcontainer/devcontainer.json](.devcontainer/devcontainer.json) installs PowerShell 7 and the project''s tools and packages, so the commands below run as they are.'
 }
 
+# The project's own scripts and workflows that read the changelog's [Unreleased] section, which misses the entries in
+# changelog.d/ once plans write entry files (the template's ADR-0087): the tracked files of the kinds that hold code
+# and have that text, leaving out .template/ and the template's files in $TemplateFiles. It runs in the project folder.
+# It returns Files, the sorted paths, and Failure, which is empty, or says git ls-files failed, so no file was listed.
+function Get-ChangelogNotesReader([string[]]$TemplateFiles) {
+    $tracked = @(& git -c core.quotePath=false ls-files -- '*.yml' '*.yaml' '*.ps1' '*.psm1' '*.sh' '*.js' '*.mjs' '*.cjs' '*.ts' '*.mts' '*.py' 2>$null)
+    $code = $LASTEXITCODE
+    if ($code) { $global:LASTEXITCODE = 0; return [pscustomobject]@{ Files = @(); Failure = "git ls-files exited $code" } }
+    [pscustomobject]@{
+        Files   = @($tracked | Where-Object { $_ -notlike '.template/*' -and $_ -notin $TemplateFiles -and (Test-Path -LiteralPath $_ -PathType Leaf) -and "$(Get-Content -LiteralPath $_ -Raw)" -cmatch '\[Unreleased\]' } | Sort-Object)
+        Failure = ''
+    }
+}
+
 # An update that adds changelog.d/README.md switches the project's plans to an entry file each (the template's
-# ADR-0081), so it prints what changes.
-function Get-ChangelogEntriesNote([object[]]$Changes) {
+# ADR-0081), so it prints what changes; the paragraph follows the release policy, as a release: none project has no
+# merge that releases.
+function Get-ChangelogEntriesNote([object[]]$Changes, [string[]]$TemplateFiles) {
     if (-not ($Changes | Where-Object { $_.Kind -eq 'added' -and $_.File -eq 'changelog.d/README.md' })) { return }
     ''
-    'This adds changelog.d/README.md: from now on each plan writes its changelog entries to a file of its own in changelog.d/ instead of editing the changelog, so plans that run at the same time don''t conflict on it, and the release a merge makes takes the version its pull request''s Release: line names, or the next free one, and its notes from those files (the template''s ADR-0081, in docs/decisions/project-template/). A plan written before this update still edits the changelog, and lands and releases as before. ./.template/Publish-Release.ps1 -Fold, run in a pull request of its own, writes each published release''s entries into the changelog as its section; a template update''s plan runs it.'
+    if ((Get-ReleasePolicyAnswer) -in 'tag', 'tag+release') {
+        'This adds changelog.d/README.md: from now on each plan writes its changelog entries to a file of its own in changelog.d/ instead of editing the changelog, so plans that run at the same time don''t conflict on it, and the release a merge makes takes the version its pull request''s Release: line names, or the next free one, and its notes from those files (the template''s ADR-0081, in docs/decisions/project-template/). A plan written before this update still edits the changelog, and lands and releases as before. ./.template/Publish-Release.ps1 -Fold, run in a pull request of its own, writes each published release''s entries into the changelog as its section; a template update''s plan runs it.'
+    }
+    else {
+        'This adds changelog.d/README.md: from now on each plan writes its changelog entries to a file of its own in changelog.d/ instead of editing the changelog, so plans that run at the same time don''t conflict on it (the template''s ADR-0081 and ADR-0087, in docs/decisions/project-template/). AGENTS.md''s Landing section says release: none, so no merge makes a release and no plan has a Release: line: ./.template/Publish-Release.ps1 -Fold, run in a pull request of its own, writes the entry files no release published into the changelog''s [Unreleased] section and deletes them; a template update''s plan runs it. To release by hand, tag the default branch''s commit first, write the release''s notes with ./.template/Publish-Release.ps1 -Notes <version> -OutFile <file> and publish them, such as with gh release create <version> --verify-tag --notes-file <file>, then run ./.template/Publish-Release.ps1 -Fold in a pull request of its own, which writes the release''s section into the changelog. A plan written before this update still edits the changelog.'
+    }
+    $readers = Get-ChangelogNotesReader $TemplateFiles
+    if ($readers.Failure) {
+        ''
+        "The project's own files couldn't be listed ($($readers.Failure)), so the update didn't look for scripts or workflows of its own that read the changelog's [Unreleased] section. Where one writes a release's notes, have it read them with ./.template/Publish-Release.ps1 -Notes <version> -OutFile <file> (the template's ADR-0087)."
+    }
+    elseif ($readers.Files.Count) {
+        ''
+        "These files of the project's own read the changelog's [Unreleased] section, which from now on lacks the entries in changelog.d/: $($readers.Files -join ', '). Where one writes a release's notes, have it read them with ./.template/Publish-Release.ps1 -Notes <version> -OutFile <file>, which takes the entry files and the changelog by the template's rule (ADR-0087), instead of reading the changelog itself."
+    }
 }
 
 # codeql.yml is project-owned, so an update can only name the change that keeps CodeQL out of a private repository (the
 # template's ADR-0056). It looks for the condition that skips the Analyze jobs, an if: line that names
 # needs.languages.outputs.public, so a visibility read that appears only in a comment doesn't count.
-function Get-CodeQLVisibilityNote {
+# A public repository, as Get-RepositoryVisibility reads it, gets no note: CodeQL runs there, so a workflow without the
+# condition, such as a CodeQL workflow of the project's own (ADR-0047), needs nothing.
+function Get-CodeQLVisibilityNote([string]$Repository) {
     if (-not (Test-Path -LiteralPath .github/workflows/codeql.yml -PathType Leaf)) { return }
     if ((Get-Content -LiteralPath .github/workflows/codeql.yml -Raw) -match '(?m)^\s+if:.*\bneeds\.languages\.outputs\.public\b') { return }
+    $visibility = Get-RepositoryVisibility $Repository
+    if ($visibility.Private -eq $false) { return }
+    $where = if ($visibility.Private) { 'this repository is private' } else { "GitHub couldn't say whether this repository is private ($($visibility.Reason))" }
     ''
-    '.github/workflows/codeql.yml runs in a private repository too, where GitHub Free offers no code scanning, so its Analyze jobs fail on every push (the template''s ADR-0056, in docs/decisions/project-template/). The file is the project''s, so the update leaves it as it is: copy the template''s change to it, the languages job''s step "Read whether the repository is public" and its public output, and if: needs.languages.outputs.public == ''true'' on each Analyze job. A skipped job passes, so the check stays green in a private repository, and CodeQL runs as before in a public one.'
+    ".github/workflows/codeql.yml has no condition that skips its Analyze jobs in a private repository, and ${where}: in a private repository GitHub Free offers no code scanning, so those jobs fail on every push (the template's ADR-0056, in docs/decisions/project-template/). The file is the project's, so the update leaves it as it is: copy the template's change to it, the languages job's step `"Read whether the repository is public`" and its public output, and if: needs.languages.outputs.public == 'true' on each Analyze job. A CodeQL workflow of the project's own without a languages job (the template's ADR-0047) takes the same step into a job its analysis jobs need, and the same condition on each of them. A skipped job passes, so the check stays green in a private repository, and CodeQL runs as before in a public one."
 }
 
 # The *.cs files under the current folder that don't start with the header .editorconfig's file_header_template sets,
@@ -1985,7 +2019,7 @@ try {
 
     # A success ends with exit 0, not return, which would hand a caller that runs this with & the exit code of the last
     # git command, such as git apply --check's 1 for a hunk the project lacks.
-    if (-not (git status --porcelain)) { "Already up to date: template $to."; Get-ReleasePolicyNote; Get-LicenseWarning; Get-BadgeReminder; Get-ReadmeNote; Get-ImmutableReleaseNote $false; Get-CodeReviewNote $originRepository; Get-CodeQLVisibilityNote; exit 0 }
+    if (-not (git status --porcelain)) { "Already up to date: template $to."; Get-ReleasePolicyNote; Get-LicenseWarning; Get-BadgeReminder; Get-ReadmeNote; Get-ImmutableReleaseNote $false; Get-CodeReviewNote $originRepository; Get-CodeQLVisibilityNote $originRepository; exit 0 }
     "Template $from -> ${to}:"
     $changes | Sort-Object Kind, File | ForEach-Object { '  {0,-9} {1}' -f $_.Kind, $_.File }
     # A file the update leaves as the project had it lost nothing, such as a local edit the new version also makes or a
@@ -2113,7 +2147,7 @@ try {
     Get-CiCallNote
     Get-CiPermissionNote
     Get-ReleaseLineDocNote
-    Get-CodeQLVisibilityNote
+    Get-CodeQLVisibilityNote $originRepository
     $offered = [bool]@($shown | Where-Object { $_.File -eq 'SECURITY.md' } | ForEach-Object Lines | Where-Object { $_ -match '^\s*\+Releases are immutable' }).Count
     Get-ImmutableReleaseNote $offered
     Get-CodeReviewNote $originRepository
@@ -2179,7 +2213,7 @@ try {
     Get-CodeQLWorkflowNote $changes $originRepository
     Get-BaselineNote $originRepository
     Get-DevContainerNote $changes
-    Get-ChangelogEntriesNote $changes
+    Get-ChangelogEntriesNote $changes $ownable
     Get-ContributionsNote $contributionsBefore
     if ($visibility -and $null -eq $visibility.Private) { $written = @($visibilityFiles | Where-Object { Test-Path -LiteralPath $_ }); if ($written) { Get-VisibilityNote $visibility.Reason $written } }
     Get-LicenseWarning
