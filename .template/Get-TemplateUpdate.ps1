@@ -20,6 +20,10 @@
     has no CHANGELOG.md, the issue links to that release instead of listing its changes; a failure to read the template
     fails the run with Git's message.
 
+    A template that keeps changelog entries in files (its ADR-0081) holds the changes of versions that no changelog
+    section covers yet in changelog.d/. The issue then adds "Changes the changelog has no section for yet:" with the
+    entry files at the newest tag that the project's version's tag lacks; when that tag can't be fetched, it lists none.
+
     When the project is on the newest version, it closes the open template-update issue with a comment, and does
     nothing when there is none.
 
@@ -157,6 +161,52 @@ try {
     }
     else { Write-Warning "The project template has no CHANGELOG.md at $($newest.Tag), so the issue links to the release instead of listing its changes." }
 
+    # A template that keeps changelog entries in files (its ADR-0081) holds a release's changes in changelog.d/ until a
+    # fold moves them into the changelog. The entry files the project's version lacks are the changes the changelog
+    # has no section for yet. A project version whose tag can't be fetched lists none, with a warning unless the tag is
+    # absent. The notice lists them under the version that released them, newest first, read from each version's tree.
+    $entryPattern = '^changelog\.d/[^/]+\.md\z'
+    $entryFiles = @(Invoke-Git ('-C', $scratch, 'ls-tree', '--name-only', 'FETCH_HEAD', '--', 'changelog.d/') "Can't list changelog.d/ of $($newest.Tag) from the project template at $src." |
+            Where-Object { $_ -match $entryPattern -and $_ -ne 'changelog.d/README.md' } | Sort-Object)
+    $entryTexts = @()
+    if ($entryFiles) {
+        $entryContents = @(foreach ($file in $entryFiles) {
+                [pscustomobject]@{ File = $file; Text = ((Invoke-Git ('-C', $scratch, 'show', "FETCH_HEAD:$file") "Can't read $file at $($newest.Tag) from the project template at $src.") -join "`n").Trim() }
+            })
+        $fetchOutput = @(& git -C $scratch fetch --quiet --depth 1 -- $src "refs/tags/$currentTag" 2>&1)
+        if ($LASTEXITCODE -eq 0) {
+            $oldFiles = @(Invoke-Git ('-C', $scratch, 'ls-tree', '--name-only', 'FETCH_HEAD', '--', 'changelog.d/') "Can't list changelog.d/ of $currentTag from the project template at $src.")
+            $newEntries = @($entryContents | Where-Object { $_.File -notin $oldFiles -and $_.Text })
+            $between = @($tags | Where-Object { $_.Version -gt $current -and $_.Version -lt $newest.Version } | Sort-Object Version)
+            $released = @{}
+            $grouped = $true
+            if ($between -and $newEntries) {
+                $fetchOutput = @(& git -C $scratch fetch --quiet --depth 1 -- $src @(foreach ($b in $between) { "refs/tags/$($b.Tag):refs/tags/$($b.Tag)" }) 2>&1)
+                if ($LASTEXITCODE -ne 0) {
+                    Write-Warning "Can't fetch the project template's versions between $currentTag and $($newest.Tag) from $src, so the issue lists their entry files without their versions: $(($fetchOutput | Out-String).Trim())"
+                    $grouped = $false
+                    $global:LASTEXITCODE = 0
+                }
+                else {
+                    foreach ($b in $between) {
+                        $listed = @(Invoke-Git ('-C', $scratch, 'ls-tree', '--name-only', "refs/tags/$($b.Tag)", '--', 'changelog.d/') "Can't list changelog.d/ of $($b.Tag) from the project template at $src.")
+                        foreach ($entry in $newEntries) { if ($entry.File -in $listed -and -not $released.ContainsKey($entry.File)) { $released[$entry.File] = $b.Tag } }
+                    }
+                }
+            }
+            foreach ($entry in $newEntries) { if (-not $released.ContainsKey($entry.File)) { $released[$entry.File] = $newest.Tag } }
+            $entryTexts = if ($grouped) {
+                @(foreach ($t in @(@($between) + @($newest) | Sort-Object Version -Descending)) {
+                        $files = @($newEntries | Where-Object { $released[$_.File] -eq $t.Tag })
+                        if ($files) { "## $($t.Tag)`n`n" + (($files | ForEach-Object Text) -join "`n`n") }
+                    })
+            }
+            else { @($newEntries | ForEach-Object Text) }
+        }
+        else { & git -C $scratch ls-remote --exit-code --tags -- $src "refs/tags/$currentTag" *> $null; if ($LASTEXITCODE -ne 2) { Write-Warning "Can't fetch $currentTag from the project template at $src, so the issue lists no entry files: $(($fetchOutput | Out-String).Trim())" } }
+        $global:LASTEXITCODE = 0
+    }
+
     $behind = @($tags | Where-Object { $_.Version -gt $current -and $_.Version -le $newest.Version }).Count
     $sections = @(Get-ChangelogSection $changelog | Where-Object { $_.Version -gt $current -and $_.Version -le $newest.Version })
     $notes = if ($web) { "[CHANGELOG.md]($web/blob/$($newest.Tag)/CHANGELOG.md)" } else { "CHANGELOG.md at $($newest.Tag) in $src" }
@@ -178,15 +228,21 @@ try {
         $release = if ($web) { "[the $($newest.Tag) release]($web/releases/tag/$($newest.Tag))" } else { "the $($newest.Tag) release of $src" }
         $body += "The project template has no CHANGELOG.md at $($newest.Tag); read $release."
     }
-    elseif (-not $sections) { $body += "The release notes have no section for these versions; read $notes." }
+    elseif (-not $sections -and -not $entryTexts) { $body += "The release notes have no section for these versions; read $notes." }
+    $overflow = $false
     for ($i = 0; $i -lt $sections.Count; $i++) {
         $text = "$($sections[$i].Text)`n`n"
         if ($body.Length + $text.Length -gt $bodyLimit) {
             $body += if ($i -eq 0) { "The release notes for these versions don't fit in an issue; read them in $notes." }
             else { "The $($sections.Count - $i) older section(s) don't fit in an issue; read them in $notes." }
+            $overflow = $true
             break
         }
         $body += $text
+    }
+    if ($entryTexts -and -not $overflow) {
+        $text = "Changes the changelog has no section for yet:`n`n" + ($entryTexts -join "`n`n") + "`n`n"
+        $body += if ($body.Length + $text.Length -gt $bodyLimit) { "The changes the changelog has no section for yet don't fit in an issue; read them in the template's releases." } else { $text }
     }
     $body = $body.TrimEnd() + "`n"
 

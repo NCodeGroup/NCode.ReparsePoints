@@ -38,7 +38,8 @@ jobs:
       contents: read
     steps:
       # The same step is in codeql.yml's languages job, scorecard.yml's visibility job and tag-release.yml's policy
-      # job; keep the four the same (the template's tests/Test-Template.ps1 checks it).
+      # job; keep the four the same (the template's tests/Test-Template.ps1 checks it). The template owns this file, so
+      # the copies a project adds in workflows of its own are listed in codeql.yml's comment, which the project owns.
       - name: Read whether the repository is public
         id: visibility
         shell: pwsh

@@ -1,6 +1,6 @@
 # 0032. A plan is released only when it changes what a release ships
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 0081)
 - **Date:** 2026-11-19
 - **Amends:** 0016
 

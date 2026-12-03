@@ -62,8 +62,8 @@ param([string]$Repository = $env:GH_REPO, [switch]$WithoutAutoMerge, [switch]$La
 
 $ErrorActionPreference = 'Stop'
 if ($Landing -and $KeepIssue) { throw 'Pass -Landing or -KeepIssue, not both.' }
-# No ValidateSet: the script assigns $merge below, and variable names ignore case, so an attribute on $Merge would stay
-# on that variable and refuse the later 'person'.
+# -Merge takes auto only, compared case-sensitively below, which a ValidateSet, ignoring case, wouldn't do. The script
+# reads it into $mergeValue and never assigns it: variable names ignore case, so a local named merge would be -Merge.
 if ($PSBoundParameters.ContainsKey('Merge') -and $Merge -cne 'auto') { throw '-Merge takes auto only.' }
 if ($Merge -and ($Landing -or $KeepIssue)) { throw 'Pass -Merge without -Landing and -KeepIssue: they follow what AGENTS.md says.' }
 
@@ -238,10 +238,11 @@ if (-not $info -or -not $info.default_branch) {
 }
 $branch = "$($info.default_branch)"
 
+$mergeValue = $Merge
 if (-not $Merge) {
     $agents = Get-RepositoryFile 'AGENTS.md'
     if ($agents.Why) { Write-Output "merge gate: unreadable ($($agents.Why))"; exit (Get-ExitCode 2) }
-    $merge = if ($agents.Missing) { 'person' } else { Get-MergeValue $agents.Text }
+    $mergeValue = if ($agents.Missing) { 'person' } else { Get-MergeValue $agents.Text }
     if (-not $agents.Missing -and (Get-ReleaseValue $agents.Text) -ceq 'none') {
         $answers = Get-RepositoryFile '.copier-answers.yml'
         if ($answers.Why) { Write-Warning "AGENTS.md's Landing section says release: none, but .copier-answers.yml couldn't be read ($($answers.Why)), so this check can't say whether a release would publish the project's container images or Helm charts (the template's ADR-0074 and ADR-0076)." }
@@ -253,8 +254,8 @@ if (-not $Merge) {
         }
     }
 }
-if ($merge -cne 'auto') {
-    $says = if ($merge -ceq 'person') { 'merge: person' } else { "merge: $merge, which is neither person nor auto, so the repository lands as under merge: person" }
+if ($mergeValue -cne 'auto') {
+    $says = if ($mergeValue -ceq 'person') { 'merge: person' } else { "merge: $mergeValue, which is neither person nor auto, so the repository lands as under merge: person" }
     $outside = if ($Landing) { '; nothing lands through auto-merge outside merge: auto' } else { '' }
     Write-Output "merge gate: not required (AGENTS.md's Landing section says $says$outside)"
     if ($KeepIssue) { Close-GateIssues "AGENTS.md's Landing section doesn't say merge: auto, so the merge gate isn't required and this issue is done."; exit 0 }

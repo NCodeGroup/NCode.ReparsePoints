@@ -1,6 +1,6 @@
 # 0135. Packages are published from a GitHub release through trusted publishing
 
-- **Status:** Accepted (amended by 0040, 0137, 0138 and 0139)
+- **Status:** Accepted (amended by 0040, 0074, 0137, 0138 and 0139)
 - **Date:** 2026-10-31
 
 ## Context
@@ -46,8 +46,10 @@ publishing, with no long-lived API key.
 4. One publication at a time. A second run waits for the first instead of racing it to nuget.org.
 5. No approval after the merge. The `nuget` environment's deployment rule takes the tag pattern `v*` alone, so a run
    from a branch can't publish, and it has no required reviewers. The `pack` job's check that the tag names a commit
-   the default branch holds, and the "Protect release tags" ruleset, which refuses moving or deleting a `v*` tag, keep
-   unreviewed code from publishing.
+   the default branch or a protected release line holds
+   ([ADR-0074](0074-images-publish-from-protected-release-lines-and-only-where-releases-publish-and-their-check-caches-layers.md)),
+   and the "Protect release tags" ruleset, which refuses moving or deleting a `v*` tag, keep unreviewed code from
+   publishing.
 
 The maintainer sets up once:
 

@@ -1,6 +1,6 @@
 # 0071. A release publishes its container image to the GitHub container registry
 
-- **Status:** Accepted (amended by 0073 and 0074)
+- **Status:** Accepted (amended by 0073, 0074, 0076 and 0083)
 - **Date:** 2026-12-01
 - **Amends:** 0016, 0028
 
