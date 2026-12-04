@@ -1,0 +1,3 @@
+### Changed
+
+- The repository follows project-template v0.167.1: `/run-epic` asks once whether to run one pass or run on autopilot, and its unattended turns run one pass with `mode:pass`; a pull request that a renumber or merge step merged the default branch into lands with a merge commit, else a squash, never by rebasing. ([project-template ADR-0088](docs/decisions/project-template/0088-the-epic-runner-asks-once-whether-to-run-one-pass-or-run-on-autopilot.md), [project-template ADR-0089](docs/decisions/project-template/0089-a-pull-request-holding-a-merge-of-the-default-branch-never-lands-by-rebasing.md))
