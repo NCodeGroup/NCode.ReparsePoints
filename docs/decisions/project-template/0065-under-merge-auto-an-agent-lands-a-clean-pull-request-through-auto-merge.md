@@ -1,6 +1,6 @@
 # 0065. Under `merge: auto`, an agent lands a clean pull request through auto-merge
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 0089)
 - **Date:** 2026-11-29
 - **Amends:** 0006, 0022 and 0033
 

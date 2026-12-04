@@ -1,6 +1,6 @@
 # 0078. The epic runner is a bounded reconcile pass over state on GitHub
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 0088)
 - **Date:** 2026-12-02
 
 ## Context
