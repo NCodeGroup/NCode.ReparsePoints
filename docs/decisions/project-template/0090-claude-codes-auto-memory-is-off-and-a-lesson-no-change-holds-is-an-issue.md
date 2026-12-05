@@ -1,6 +1,6 @@
 # 0090. Claude Code's auto memory is off, and a lesson no change holds is an issue
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 0092)
 - **Date:** 2026-12-04
 - **Amends:** 0001
 

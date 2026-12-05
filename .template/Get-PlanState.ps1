@@ -73,6 +73,9 @@
     epics /decompose-issue splits into stories filed here, or none, the default; a value that isn't an owner/repo, an
     owner of ASCII letters, digits and - that doesn't start with -, of at most 39 characters, a /, and a repository of
     ASCII letters, digits, ., _ and - that doesn't start with - and is neither . nor .., prints as invalid.
+    template-feedback is the repository where every command files the problems its run met with a command, script or
+    file the template ships, written <owner/repo>, NCodeGroup/project-template by default, or none; a value that isn't
+    a plain owner/repo, as planning reads one, prints as invalid (the template's ADR-0092).
     merge is person, the default, or auto, as the Landing section says; any other value prints as invalid. Under auto on
     GitHub, it reads the repository's rulesets, and is unenforceable when GitHub refuses them with HTTP 403 and a
     message that asks to upgrade, as for a private repository on GitHub Free, whose gate can't be enforced (the
@@ -551,7 +554,7 @@ try {
 
     # Landing policy from AGENTS.md
     # Each key the workflow reads, with its default, in the order the landing line prints them.
-    $policy = [ordered]@{ integrate = 'pull-request'; release = 'none'; changelog = 'CHANGELOG.md'; 'pre-release' = 'tracked'; draft = 'no'; 'follow-ups' = 'issues'; 'follow-up-label' = 'follow-up'; gate = 'none'; protect = 'none'; 'pr-format' = 'none'; 'review-bots' = 'ncode-review'; 'max-review-rounds' = '3'; board = 'none'; planning = 'none'; prelude = 'none'; merge = 'person' }
+    $policy = [ordered]@{ integrate = 'pull-request'; release = 'none'; changelog = 'CHANGELOG.md'; 'pre-release' = 'tracked'; draft = 'no'; 'follow-ups' = 'issues'; 'follow-up-label' = 'follow-up'; gate = 'none'; protect = 'none'; 'pr-format' = 'none'; 'review-bots' = 'ncode-review'; 'max-review-rounds' = '3'; board = 'none'; planning = 'none'; prelude = 'none'; 'template-feedback' = 'NCodeGroup/project-template'; merge = 'person' }
     $spacedKeys = @('follow-up-label', 'gate', 'pr-format', 'review-bots', 'prelude')   # keys whose value keeps its spaces
     $agents = Join-Path $folder 'AGENTS.md'
     if (Test-Path -LiteralPath $agents) {
@@ -571,7 +574,10 @@ try {
     $policy['review-bots'] = if ($bots.Count) { $bots -join ',' } else { 'none' }
     if ($policy['max-review-rounds'] -notmatch '^[1-9]\d{0,2}\z') { $policy['max-review-rounds'] = '3' }
     if ($policy['board'] -ne 'none' -and $policy['board'] -cnotmatch '^[A-Za-z0-9][A-Za-z0-9-]{0,38}/[1-9][0-9]{0,9}\z') { $policy['board'] = 'invalid' }
-    if ($policy['planning'] -ne 'none' -and $policy['planning'] -cnotmatch '^[A-Za-z0-9][A-Za-z0-9-]{0,38}/(?!\.\.?\z)[A-Za-z0-9._][A-Za-z0-9._-]{0,99}\z') { $policy['planning'] = 'invalid' }
+    # A plain owner/repo, as GitHub allows its names; planning and template-feedback each take one.
+    $ownerRepoPattern = '^[A-Za-z0-9][A-Za-z0-9-]{0,38}/(?!\.\.?\z)[A-Za-z0-9._][A-Za-z0-9._-]{0,99}\z'
+    if ($policy['planning'] -ne 'none' -and $policy['planning'] -cnotmatch $ownerRepoPattern) { $policy['planning'] = 'invalid' }
+    if ($policy['template-feedback'] -ne 'none' -and $policy['template-feedback'] -cnotmatch $ownerRepoPattern) { $policy['template-feedback'] = 'invalid' }
     if ($policy['merge'] -cnotin 'person', 'auto') { $policy['merge'] = 'invalid' }
     if ($policy['merge'] -eq 'auto' -and $hostName -eq 'github' -and [bool](Get-Command gh -ErrorAction SilentlyContinue)) {
         # A private repository on GitHub Free can't have the ruleset the merge gate needs (ADR-0064, ADR-0056): GitHub
