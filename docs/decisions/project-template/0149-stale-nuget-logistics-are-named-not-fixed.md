@@ -1,6 +1,6 @@
 # 0149. Stale NuGet logistics are named, not fixed
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 0158)
 - **Date:** 2026-11-14
 
 ## Context
