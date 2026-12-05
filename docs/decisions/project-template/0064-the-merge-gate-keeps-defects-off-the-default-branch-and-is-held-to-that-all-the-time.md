@@ -1,6 +1,6 @@
 # 0064. The merge gate keeps defects off the default branch, and is held to that all the time
 
-- **Status:** Accepted (amended by 0073 and 0076)
+- **Status:** Accepted (amended by 0073, 0076 and 0091)
 - **Date:** 2026-11-29
 - **Amends:** 0005
 

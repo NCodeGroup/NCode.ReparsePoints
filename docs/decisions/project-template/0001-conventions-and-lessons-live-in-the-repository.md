@@ -1,6 +1,6 @@
 # 0001. Conventions and lessons live in the repository, not in volatile memory
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 0090)
 - **Date:** 2026-10-31
 
 ## Context
