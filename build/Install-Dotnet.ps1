@@ -11,7 +11,7 @@
     equals the one the metadata gives. A request gives up after 30 seconds without an answer, or 60 seconds without
     more of a download. A failed one is tried twice more, after 5 and then 10 seconds, or after the Retry-After a 429
     or 503 gives, up to 60 seconds, each plus up to a second at random so that clients don't retry in step; a client
-    error (4xx) other than 408 or 429 fails at once. Needs PowerShell 7.4 or later.
+    error (4xx) other than 408 or 429 fails at once. Needs PowerShell 7.6 or later.
 
     The SDK is the one global.json selects, as actions/setup-dotnet reads it on GitHub: the version it names, or, under
     the rollForward policy latestPatch, latestFeature, latestMinor or latestMajor, the newest release that policy
@@ -48,7 +48,7 @@
 .EXAMPLE
     ./build/Install-Dotnet.ps1 -SkipSdk
 #>
-#Requires -Version 7.4
+#Requires -Version 7.6
 [CmdletBinding()]
 param(
     [ValidatePattern('^\d+\.\d+(\.x)?$')]

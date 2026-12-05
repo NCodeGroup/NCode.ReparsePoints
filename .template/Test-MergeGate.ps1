@@ -46,6 +46,13 @@
     For the landing stage, before it turns on auto-merge: exits 1 unless the gate is complete, whatever else it finds,
     and adds the part no open merge-gate issue.
 
+.PARAMETER PullRequest
+    With -Landing only: the number of the pull request the landing stage is about to land. Where the approver's secret
+    can't be read, as from a Claude Code cloud session whose proxy refuses GitHub's environment secrets, the review
+    bot's approver is present when the newest review by ncode-review-approver[bot] on that pull request approves its
+    head commit, which only a set-up approver can give; the part's detail names that evidence and why the secret
+    couldn't be read (the template's ADR-0091). A secret GitHub answers 404 for stays missing.
+
 .PARAMETER KeepIssue
     For the merge-gate workflow: keeps one open merge-gate issue while a part is missing or the gate is unenforceable,
     and closes every open one when the gate is complete or not required, or when the only parts it can't read are ones
@@ -58,7 +65,7 @@
 #>
 
 [CmdletBinding()]
-param([string]$Repository = $env:GH_REPO, [switch]$WithoutAutoMerge, [switch]$Landing, [switch]$KeepIssue, [string]$Merge)
+param([string]$Repository = $env:GH_REPO, [switch]$WithoutAutoMerge, [switch]$Landing, [switch]$KeepIssue, [string]$Merge, [int]$PullRequest)
 
 $ErrorActionPreference = 'Stop'
 if ($Landing -and $KeepIssue) { throw 'Pass -Landing or -KeepIssue, not both.' }
@@ -66,6 +73,8 @@ if ($Landing -and $KeepIssue) { throw 'Pass -Landing or -KeepIssue, not both.' }
 # reads it into $mergeValue and never assigns it: variable names ignore case, so a local named merge would be -Merge.
 if ($PSBoundParameters.ContainsKey('Merge') -and $Merge -cne 'auto') { throw '-Merge takes auto only.' }
 if ($Merge -and ($Landing -or $KeepIssue)) { throw 'Pass -Merge without -Landing and -KeepIssue: they follow what AGENTS.md says.' }
+if ($PSBoundParameters.ContainsKey('PullRequest') -and -not $Landing) { throw 'Pass -PullRequest with -Landing only: it names the pull request the landing stage lands.' }
+if ($PSBoundParameters.ContainsKey('PullRequest') -and $PullRequest -lt 1) { throw '-PullRequest takes a pull request number, 1 or more.' }
 
 # With -Landing or -KeepIssue, every exit that isn't 0 is 1.
 function Get-ExitCode([int]$Code) { if (($Landing -or $KeepIssue) -and $Code) { 1 } else { $Code } }
@@ -108,6 +117,33 @@ function Get-RepositoryFile([string]$File) {
     $text = Get-ContentText $read.Body
     if ($null -eq $text) { return @{ Missing = $false; Text = $null; Why = "couldn't read ${File}: the contents API sent no base64 UTF-8 text" } }
     @{ Missing = $false; Text = $text; Why = $null }
+}
+
+# Whether the newest review by NCode Review's approver app on a pull request approves its head commit: Approved and
+# Head (the head's short SHA), or Why it doesn't count. The login ends in [bot], which only the GitHub App of that name
+# holds, and the review must be a Bot's. A read that fails counts as no approval.
+function Get-ApproverApproval([int]$Number) {
+    $pull = Invoke-HostApi "repos/$Repository/pulls/$Number"
+    if ($pull.Status -ne 200) { return @{ Approved = $false; Why = "couldn't read #${Number}: $(Get-FailureReason $pull)" } }
+    $head = try { "$(($pull.Body | ConvertFrom-Json -ErrorAction Stop).head.sha)" } catch { '' }
+    if ($head -cnotmatch '^[0-9a-f]{40}\z') { return @{ Approved = $false; Why = "#${Number}'s answer names no head commit" } }
+    $reviews = [Collections.Generic.List[object]]::new()
+    for ($page = 1; ; $page++) {
+        $read = Invoke-HostApi "repos/$Repository/pulls/$Number/reviews?per_page=100&page=$page"
+        if ($read.Status -ne 200) { return @{ Approved = $false; Why = "couldn't read #${Number}'s reviews: $(Get-FailureReason $read)" } }
+        # Assigned inside try, since a try's output unrolls an empty list to nothing.
+        try { $batch = @($read.Body | ConvertFrom-Json -ErrorAction Stop) }
+        catch { return @{ Approved = $false; Why = "#${Number}'s reviews aren't JSON" } }
+        foreach ($review in $batch) { $reviews.Add($review) }
+        if ($batch.Count -lt 100) { break }
+    }
+    $approver = @($reviews | Where-Object { $_.user -and "$($_.user.login)" -ceq 'ncode-review-approver[bot]' -and "$($_.user.type)" -ceq 'Bot' })
+    if (-not $approver.Count) { return @{ Approved = $false; Why = "ncode-review-approver[bot] hasn't reviewed #$Number" } }
+    $newest = $approver[-1]
+    if ("$($newest.state)" -cne 'APPROVED' -or "$($newest.commit_id)" -cne $head) {
+        return @{ Approved = $false; Why = "ncode-review-approver[bot]'s newest review of #$Number is $($newest.state) at $("$($newest.commit_id)".Substring(0, [Math]::Min(7, "$($newest.commit_id)".Length))), not an approval of its head $($head.Substring(0, 7))" }
+    }
+    @{ Approved = $true; Head = $head.Substring(0, 7) }
 }
 
 # The Landing section's merge value, by the rule workflow/Get-PlanState.ps1 reads every Landing key with (the last line
@@ -382,6 +418,13 @@ else {
         Add-Part "the review bot's approver" 'not readable' "the workflow's token can't tell a missing NCODE_REVIEW_APPROVER_PRIVATE_KEY from one it may not see; tools/Set-RepositoryBaseline.ps1 and the landing stage read it with a maintainer's token" $true
     }
     elseif ($secret.Status -eq 404) { Add-Part "the review bot's approver" 'missing' 'its code-review environment has no NCODE_REVIEW_APPROVER_PRIVATE_KEY: run tools/Enable-CodeReview.ps1 -ApproverPrivateKeyPath from NCodeGroup/code-review' }
+    elseif ($PullRequest) {
+        # The secret can't be read, as from a session whose proxy refuses environment secrets: the approver's approval
+        # of the head being landed shows it is set up (the template's ADR-0091).
+        $evidence = Get-ApproverApproval $PullRequest
+        if ($evidence.Approved) { Add-Part "the review bot's approver" 'present' "ncode-review-approver[bot] approved #$PullRequest's head $($evidence.Head); the secret couldn't be read: $(Get-FailureReason $secret)" }
+        else { Add-Part "the review bot's approver" 'not readable' "couldn't read the approver's secret: $(Get-FailureReason $secret); $($evidence.Why)" $true }
+    }
     else { Add-Part "the review bot's approver" 'not readable' "couldn't read the approver's secret: $(Get-FailureReason $secret)" $true }
 }
 

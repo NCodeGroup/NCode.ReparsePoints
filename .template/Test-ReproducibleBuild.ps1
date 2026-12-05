@@ -24,7 +24,7 @@
 .EXAMPLE
     ./.template/Test-ReproducibleBuild.ps1
 #>
-#Requires -Version 7.4
+#Requires -Version 7.6
 [CmdletBinding()]
 param(
     [string]$Root = (Split-Path -Parent $PSScriptRoot),

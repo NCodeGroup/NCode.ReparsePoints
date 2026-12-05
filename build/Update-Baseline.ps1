@@ -33,7 +33,7 @@
 .EXAMPLE
     ./build/Update-Baseline.ps1 -Version 1.4.0
 #>
-#Requires -Version 7.4
+#Requires -Version 7.6
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)]
