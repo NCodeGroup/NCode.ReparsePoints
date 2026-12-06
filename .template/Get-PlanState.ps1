@@ -32,7 +32,7 @@
     Refs: line, the issues it relates to without resolving them; the script reads no state for them. feedback is the
     number on the plan's Pull request: line above its first ## heading, written #<number>, in ASCII digits: the pull
     request whose feedback an /address-feedback run's plan answers, or -. For such a plan, pr names that pull request
-    and its state, read by its number (gh api repos/{owner}/{repo}/pulls/<number>) in place of the branch's own, and
+    and its state, read by its number (gh api "repos/{owner}/{repo}/pulls/<number>") in place of the branch's own, and
     conflicts is -. Its next names the stage to run, then address-feedback <number> once its steps are done and
     reviewed, which pushes the fixes to that pull request's branch and replies, never ship-plan, wait or finish-plan;
     once that pull request is merged or closed, next is none pull request #<number> is merged (or closed):
