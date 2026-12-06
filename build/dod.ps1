@@ -16,17 +16,20 @@
     2. Format: dotnet csharpier check ., when .config/dotnet-tools.json names CSharpier; fails with the command that
        fixes it.
     3. Decisions: .template/Test-AdrIndex.ps1 checks that docs/decisions/README.md indexes every decision record.
-    4. Build: restore and build the solution at the repository root, in Release, with warnings as errors, the analyzers
+    4. Markdown: node .template/check-markdown.mjs checks each relative link and heading anchor in the Markdown files
+       Git lists, as CI's Markdown checks job does. Node.js comes from PATH, or from .template/Use-Node.ps1 where the
+       project has it; without it, or outside a Git working tree, the stage is skipped, saying why.
+    5. Build: restore and build the solution at the repository root, in Release, with warnings as errors, the analyzers
        and the banned APIs that build/ProjectTemplate.props sets up, and for a library its public API checked. NuGet
        vulnerability advisories are errors here, as in CI.
-    5. Test: every test project, without building again, writing TRX results to artifacts/test-results; -Filter
+    6. Test: every test project, without building again, writing TRX results to artifacts/test-results; -Filter
        narrows the run, and a filter that matches no test fails it.
-    6. Coverage: with the coverage_gate answer, the Test stage collects coverage, and .template/Test-Coverage.ps1 fails
+    7. Coverage: with the coverage_gate answer, the Test stage collects coverage, and .template/Test-Coverage.ps1 fails
        below 90% of the statements or 80% of the branches; skipped with -Filter and while no *.Tests project exists.
-    7. Pack: for a library (the nuget_package answer), every packable project into artifacts/packages, with its symbols.
+    8. Pack: for a library (the nuget_package answer), every packable project into artifacts/packages, with its symbols.
 
-    -Fast is the local gate: Debug, no pack, no test results, and advisories as warnings; the Format stage runs there
-    too. CI runs the full gate.
+    -Fast is the local gate: Debug, no pack, no test results, and advisories as warnings; the Format and Markdown
+    stages run there too. CI runs the full gate.
 
 .PARAMETER Fast
     Build in Debug and skip the pack stage.
@@ -68,6 +71,16 @@ try {
     if (Test-Path -LiteralPath .config/dotnet-tools.json) { Invoke-Stage 'Tools' { dotnet tool restore } }
     if ((Test-Path -LiteralPath .config/dotnet-tools.json) -and (Get-Content -Raw -LiteralPath .config/dotnet-tools.json) -match '(?i)"csharpier"') { Invoke-Stage 'Format' { dotnet csharpier check . ; if ($LASTEXITCODE) { 'Run: dotnet csharpier format .' } } }
     Invoke-Stage 'Decisions' { pwsh -NoProfile -File .template/Test-AdrIndex.ps1 }
+    # CI's required Markdown checks job runs the same check (the template's ADR-0064), so a broken relative link or
+    # heading anchor fails here first.
+    Invoke-Stage 'Markdown' {
+        if (-not (Test-Path -LiteralPath .git)) { 'Skipped: this folder is not a Git working tree, so it has no Markdown files Git lists.'; return }
+        if (-not (Get-Command node -ErrorAction Ignore) -and (Test-Path -LiteralPath .template/Use-Node.ps1)) {
+            try { . ./.template/Use-Node.ps1 } catch { "$_"; $global:LASTEXITCODE = 1; return }
+        }
+        if (Get-Command node -ErrorAction Ignore) { node .template/check-markdown.mjs }
+        else { 'Skipped: Node.js is not on PATH. CI runs node .template/check-markdown.mjs in its Markdown checks job; install Node.js LTS to run it here too.' }
+    }
     if (-not (Get-ChildItem -LiteralPath $root -File | Where-Object Extension -In '.sln', '.slnx')) {
         "No solution at the repository root yet, so nothing to build: create it with dotnet new sln when adding the first project."
         ''

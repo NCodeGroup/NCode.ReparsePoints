@@ -116,6 +116,8 @@
     names the first five, because IDE0073 then fails the build for each (the template's ADR-0148); it rewrites none.
     An existing project keeps off the checks a new one starts with until -Data turns them on: csharp_format, node_lint,
     coverage_gate and file_headers are false when its answers lack them.
+    A Node.js project whose answers lack package_manager, from before template v0.5.0, keeps npm rather than the pnpm
+    default (the template's ADR-0202).
     A blank license answer beside a package_license answer, which template v0.63.0 replaced with license, takes that
     value, and the update says so. A NuGet package needs a license: when the answers and -Data give a library none, it
     stops before it changes anything and prints the -Data @{ license = '<SPDX expression, such as MIT or Apache-2.0>' }
@@ -170,8 +172,9 @@
     or .devcontainer/<folder>/devcontainer.json, and says so, naming it; either file the project deleted stays deleted,
     as every project-owned file does. When the update adds .devcontainer/devcontainer.json and README.md doesn't
     name .devcontainer, it prints the paragraph that points to the dev container (the template's ADR-0062).
-    When CONTRIBUTING.md, AGENTS.md or README.md still says PowerShell 7 alone, it names each, with the line that
-    names PowerShell 7.6 or later, the floor the template's scripts declare.
+    When CONTRIBUTING.md, AGENTS.md or README.md still says PowerShell 7 alone, in the template's words or the project's
+    own, it names each, with the line that names PowerShell 7.6 or later, the floor the template's scripts declare, and
+    each line that says it, leaving out the dev container sentences the template writes.
 
     On Windows it stops before it changes anything when the project's template version has a path Git for Windows
     refuses to check out, such as the uses_node file names of v0.69.0 to v0.75.0, because the update starts with
@@ -258,10 +261,12 @@ function Get-ReleasePolicyAnswer {
 
 # The checks a new project starts with and an existing one keeps off until it opts in (the template's ADR-0148,
 # ADR-0201, ADR-0026 and ADR-0027): --data <answer>=false for each the answers file lacks and -Data doesn't set.
+# A Node.js project from before the package_manager question keeps npm, the manager it had, not the default (ADR-0202).
 function Get-OptInData([hashtable]$Given = $Data) {
     foreach ($key in 'csharp_format', 'node_lint', 'coverage_gate', 'file_headers') {
         if (-not (Get-Answer $key) -and -not $Given.ContainsKey($key)) { '--data', "$key=false" }
     }
+    if ((Get-Answer 'stack') -eq 'node' -and -not (Get-Answer 'package_manager') -and -not $Given.ContainsKey('package_manager')) { '--data', 'package_manager=npm' }
 }
 
 # A project from before the license question has no license answer: an update keeps it without a license rather than
@@ -1232,22 +1237,32 @@ function Get-DevContainerNote([object[]]$Changes) {
     '  The quickest way to start is the dev container: open the repository in a GitHub Codespace, or in VS Code with the Dev Containers extension, and [.devcontainer/devcontainer.json](.devcontainer/devcontainer.json) installs PowerShell 7 and the project''s tools and packages, so the commands below run as they are.'
 }
 
-# CONTRIBUTING.md, AGENTS.md and README.md are the project's, so an update names each line that still says PowerShell 7
-# alone, with the line the template writes: the template's scripts declare #Requires -Version 7.6.
+# CONTRIBUTING.md, AGENTS.md and README.md are the project's, so an update names each of them that says PowerShell 7
+# alone, in the template's words or its own, with the line the template writes and each line that says it: the
+# template's scripts declare #Requires -Version 7.6. The template's dev container sentences ("installs PowerShell 7",
+# "has Git and PowerShell 7") say what the container installs, not the floor, so they don't count.
 function Get-PowerShellFloorNote {
+    $templateLines = [ordered]@{
+        'CONTRIBUTING.md' = '- Git, and PowerShell 7.6 or later (`pwsh`): every command here runs from the repository root in PowerShell 7.6 or later.'
+        'AGENTS.md'       = 'Run from the repository root in PowerShell 7.6 or later.'
+        'README.md'       = 'Run from the repository root in PowerShell 7.6 or later:'
+    }
     $lines = @(
-        if ((Test-Path -LiteralPath CONTRIBUTING.md -PathType Leaf) -and (Get-Content -LiteralPath CONTRIBUTING.md -Raw) -match '(?m)^- Git, and PowerShell 7 \(`pwsh`\)') {
-            '  - CONTRIBUTING.md: - Git, and PowerShell 7.6 or later (`pwsh`): every command here runs from the repository root in PowerShell 7.'
-        }
-        foreach ($file in 'AGENTS.md', 'README.md') {
-            if ((Test-Path -LiteralPath $file -PathType Leaf) -and (Get-Content -LiteralPath $file -Raw) -match '(?m)^Run from the repository root in PowerShell 7(?!\.\d)') {
-                "  - ${file}: Run from the repository root in PowerShell 7.6 or later$(if ($file -eq 'README.md') { ':' } else { '.' })"
+        foreach ($file in $templateLines.Keys) {
+            if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { continue }
+            $text = [string](Get-Content -LiteralPath $file -Raw)
+            $found = @([regex]::Matches($text, '(?<!\binstalls\s+)(?<!\bhas Git and\s+)\bPowerShell\s+7(?!\d|\.\d|\s*\(7\.\d)'))
+            if (-not $found.Count) { continue }
+            $all = $text -split '\r?\n'
+            "  - ${file}: $($templateLines[$file])"
+            foreach ($n in @($found | ForEach-Object { ($text.Substring(0, $_.Index) -split '\n').Count } | Sort-Object -Unique)) {
+                "    line ${n}: $($all[$n - 1].Trim())"
             }
         }
     )
     if (-not $lines) { return }
     ''
-    'The template''s scripts need PowerShell 7.6 or later, and CONTRIBUTING.md, AGENTS.md and README.md are the project''s, so the update leaves them as they are. Name the floor where they still say PowerShell 7 alone, as the template now writes it:'
+    'The template''s scripts need PowerShell 7.6 or later, and CONTRIBUTING.md, AGENTS.md and README.md are the project''s, so the update leaves them as they are. Each file below says PowerShell 7 alone, in the template''s words or its own, on the lines it lists: name the floor there, as the template''s line for that file does:'
     $lines
 }
 

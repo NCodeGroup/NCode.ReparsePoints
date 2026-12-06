@@ -1,6 +1,6 @@
 # 0033. An all-in run lifts the autopilot's limits on the maintainer's word
 
-- **Status:** Accepted (amended by 0065)
+- **Status:** Accepted (amended by 0065 and 0094)
 - **Date:** 2026-11-20
 - **Amends:** 0014
 

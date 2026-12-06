@@ -511,7 +511,10 @@ function Find-ReleaseCommit([switch]$RequireCommit) {
     $tip = (& git rev-parse --verify --quiet "$Commit^{commit}")
     if ($LASTEXITCODE -or -not $tip) { throw "$Commit isn't a commit in this clone." }
     $lines = Get-ChangelogAt $tip
-    if ($null -eq $lines) { Write-Host "$changelogName is missing: nothing to publish."; return }
+    if ($null -eq $lines) {
+        if (-not (Test-EntryLayout $tip)) { Write-Host "$changelogName is missing: nothing to publish."; return }
+        $lines = @()
+    }
     $tags = Get-RemoteTag '.'
     $versionTags = @($tags | Where-Object { $_ -cmatch $versionTagPattern })
     $prefix = if ($versionTags.Count -and -not @($versionTags | Where-Object { $_ -like 'v*' }).Count) { '' } else { 'v' }
@@ -846,10 +849,11 @@ if ($release -eq 'none') { Write-Note "AGENTS.md's Landing section says release:
 
 if ($Find) { $found = Find-ReleaseCommit -RequireCommit:$RequireCommit; if ($found) { $found }; exit 0 }
 $changelog = Join-Path $root $changelogName
-if (-not (Test-Path -LiteralPath $changelog)) { "$changelogName is missing: nothing to publish."; exit 0 }
-$lines = @(Get-Content -LiteralPath $changelog)
 $sha = (& git rev-parse --verify --quiet "$Commit^{commit}")
 if ($LASTEXITCODE -or -not $sha) { throw "$Commit isn't a commit in this clone." }
+# A project that writes entry files can have no changelog yet: its entry release reads a missing one as empty.
+if (-not (Test-Path -LiteralPath $changelog) -and -not (Test-EntryLayout $sha)) { "$changelogName is missing: nothing to publish."; exit 0 }
+$lines = @(if (Test-Path -LiteralPath $changelog) { Get-Content -LiteralPath $changelog })
 $planned = Get-PlannedRelease $sha
 $newest = Get-NewestRelease $lines
 # Exits that need no tags come first, so a run with nothing to publish never reads the remote.

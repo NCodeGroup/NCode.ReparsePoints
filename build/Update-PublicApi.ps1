@@ -14,8 +14,10 @@
       starting with "#nullable enable", so a new project starts tracking its API;
     - runs `dotnet format analyzers --diagnostics RS0016` to add the public symbols the files don't list yet to
       PublicAPI.Unshipped.txt;
-    - lists the symbols the build says no longer exist (RS0017), which dotnet format doesn't reliably remove: delete
-      an unshipped line, or mark a shipped symbol removed with a "*REMOVED*" line in PublicAPI.Unshipped.txt.
+    - lists the symbols the project's own build says no longer exist (RS0017), which dotnet format doesn't reliably
+      remove: delete an unshipped line, or mark a shipped symbol removed with a "*REMOVED*" line in
+      PublicAPI.Unshipped.txt. A referenced project's symbol is listed under that project, and when its errors stop
+      the build, the script says so: run it again once that project builds.
 
     With -Release, moves every PublicAPI.Unshipped.txt entry into PublicAPI.Shipped.txt instead, applying its
     "*REMOVED*" lines, so the next release's changes start from an empty PublicAPI.Unshipped.txt. Run it in the change
@@ -94,6 +96,13 @@ foreach ($p in $packable) {
     # dotnet format can rewrite the file with CRLF line endings; keep the repository's LF.
     Write-ApiFile $unshipped (Get-ApiLine $unshipped)
     "${name}: added $((Get-ApiLine $unshipped).Count - $before) entries to PublicAPI.Unshipped.txt."
-    $stale = @(dotnet build $p --nologo 2>&1 | Select-String -Pattern "error RS0017: Symbol '([^']+)'" | ForEach-Object { $_.Matches[0].Groups[1].Value } | Sort-Object -Unique)
+    # A build also builds the projects this one references; MSBuild ends each error line with the project that
+    # reported it, [<path>] or [<path>::TargetFramework=<tfm>], so only this project's own errors name its symbols.
+    $errors = @(dotnet build $p --nologo 2>&1 | ForEach-Object { "$_" } |
+            Select-String -Pattern '\berror (?<code>[A-Z]+\d+): (?<text>.*) \[(?<project>[^\]]+?)(?:::[^\]]*)?\]\s*$' |
+            ForEach-Object { $g = $_.Matches[0].Groups; [pscustomobject]@{ Code = $g['code'].Value; Text = $g['text'].Value; Project = $g['project'].Value } })
+    $stale = @(@(foreach ($e in $errors) { if ($e.Code -eq 'RS0017' -and $e.Project -eq $p -and $e.Text -match "^Symbol '([^']+)'") { $Matches[1] } }) | Sort-Object -Unique)
     foreach ($symbol in $stale) { "${name}: listed but no longer public, remove it or mark it *REMOVED*: $symbol" }
+    $others = @(@($errors | Where-Object { $_.Project -ne $p } | ForEach-Object { [IO.Path]::GetRelativePath($root, $_.Project).Replace('\', '/') }) | Sort-Object -Unique)
+    foreach ($other in $others) { "${name}: the build stopped on errors in $other, which can hide this project's own RS0017 symbols: run this script again once $other builds." }
 }
