@@ -55,6 +55,6 @@ Prefer the IDE's code fix. The cases that are not obvious:
 - A non-positional `record class` lists the type and each `.Prop.get` and `.Prop.init`, but no `Type.Type() -> void` constructor line (`RS0017` if present).
 - A non-positional `readonly record struct` does list `Type.Type() -> void` plus its properties.
 - Compiler-synthesized record members (`Equals`, `GetHashCode`, `ToString`, `Deconstruct`, `PrintMembers`, `with`, operators) are never listed.
-- An `extension(Receiver)` block needs three lines: the class, the block marker `Ns.Class.extension(Receiver!)`, then the member line.
+- An `extension(Receiver)` block needs the class and the block marker `Ns.Class.extension(Receiver!)`, then two lines for each member: the member line, such as `Ns.Class.extension(Receiver!).Member<T>() -> ReturnType!`, and its static form, such as `static Ns.Class.Member<T>(this Receiver! receiver) -> ReturnType!`. `./build/Update-PublicApi.ps1` writes both.
 
 The fastest path: write the best guess, build, and let `RS0016` and `RS0017` dictate the text.
