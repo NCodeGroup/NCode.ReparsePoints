@@ -201,6 +201,7 @@ jobs:
     permissions:
       contents: write
       issues: write
+      pull-requests: read
     uses: ./.github/workflows/raise-baseline.yml
     with:
       tag: v${{ needs.pack.outputs.version }}
