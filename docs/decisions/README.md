@@ -50,6 +50,8 @@ deviation.
   version"; the history belongs in the commit log and in the records a record supersedes.
 - Give a volatile fact (a price, a quota, a limit, a supported version) its source and the date it was read, and mark
   an estimate as an estimate.
+- Name a pinned tool, package, action or template version by the file that pins it, such as a workflow or
+  `.copier-answers.yml`, never by its version number, so a routine pin bump leaves the record true.
 - Keep a record short, and link to the code, issues and records it depends on rather than restating them.
 
 ## The Template's Decisions
