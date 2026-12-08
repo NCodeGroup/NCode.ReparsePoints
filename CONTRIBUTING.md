@@ -6,7 +6,7 @@ Issues and discussion are welcome, and code is by invitation while the design se
 
 A GitHub Codespace or a dev container has all of these: [.devcontainer/devcontainer.json](.devcontainer/devcontainer.json) installs them when it is created. It runs Linux, so build there, and run the tests on Windows: they create real links through Win32. Without one, install:
 
-- Git, and PowerShell 7.6 or later (`pwsh`): every command here runs from the repository root in PowerShell 7.6 or later.
+- Git, and PowerShell 7.6 or later (`pwsh`), in which every command here runs from the repository root.
 - The .NET SDK that [global.json](global.json) selects, and the runtime of each older .NET a test project targets, which `./build/Get-TestRuntimes.ps1` names. `./build/Install-Dotnet.ps1` installs both beside the .NET that runs `dotnet`, or into the folder `-InstallDir` names; run it as an administrator, or with `sudo`, when .NET is installed system-wide.
 - On Windows, `git config --global core.longpaths true`, once: a plan's worktree under `.claude/worktrees/` can pass Windows' 260-character path limit.
 
