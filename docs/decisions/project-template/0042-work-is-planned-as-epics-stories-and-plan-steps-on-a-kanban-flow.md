@@ -1,6 +1,6 @@
 # 0042. Work is planned as epics, stories and plan steps, on a Kanban flow
 
-- **Status:** Accepted (amended by 0049, 0051, 0057)
+- **Status:** Accepted (amended by 0049, 0051, 0057, 0098 and 0099)
 - **Date:** 2026-11-27
 - **Amends:** 0007
 

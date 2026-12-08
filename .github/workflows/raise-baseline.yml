@@ -15,6 +15,11 @@
 #
 # The checkout keeps no credential; the branch check, the fetch of the default branch and the push each get the token
 # for that one command. The template owns this file.
+# The step that raises the baseline again holds no token, since its pack runs the build's own code.
+#
+# Once it has written the issue's link, it retires each earlier raise, since the baseline only moves up: it closes the
+# open issue an earlier raise opened, naming the new one, and deletes the earlier baseline-<version> branch, unless a
+# pull request from that branch is open, which it reads with pull-requests: read.
 name: Raise the package validation baseline
 
 on:
@@ -47,6 +52,8 @@ jobs:
       contents: write
       # To open the issue.
       issues: write
+      # To find the open pull request from an earlier raise's branch.
+      pull-requests: read
     steps:
       # The tag reaches the script through env, and only after it is known to be a version, so it can't inject anything.
       - name: Read the tag
@@ -72,8 +79,42 @@ jobs:
         run: |
           $set = ./build/Update-Baseline.ps1 -Version $env:VERSION
           "set=$(([bool]$set).ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
-      - name: Open the issue with the pull request's link
+      # nuget.org lists the version now, but the default branch may have moved on while the raise step waited for
+      # it, and a branch made from the older commit would undo the newer commits' changes, which GitHub refuses for
+      # a workflow file. So the raise is made again on the default branch as it is now.
+      - name: Fetch the default branch as it is now
         if: steps.baseline.outputs.set == 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          $auth = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("x-access-token:$env:GH_TOKEN"))
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" fetch --quiet --depth=1 origin $env:DEFAULT_BRANCH
+          if ($LASTEXITCODE) { throw "git fetch failed with exit code $LASTEXITCODE." }
+          git reset --quiet --hard FETCH_HEAD
+          if ($LASTEXITCODE) { throw "git reset failed with exit code $LASTEXITCODE." }
+          # The reset keeps the untracked entry file the first raise wrote in changelog.d/; the raise again writes
+          # its own.
+          git clean --quiet --force -d -- changelog.d
+          if ($LASTEXITCODE) { throw "git clean failed with exit code $LASTEXITCODE." }
+      # The SDK global.json selects, for the pack that writes a new major version's suppressions again.
+      - uses: ./.github/actions/install-dotnet
+        if: steps.baseline.outputs.set == 'true'
+      # No token: a raise to a new major version packs each project it reaches once, which runs the build's own code,
+      # so the suppressions the default branch's changes since that release need are written again.
+      - name: Raise the baseline again on it
+        id: again
+        if: steps.baseline.outputs.set == 'true'
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          $set = ./build/Update-Baseline.ps1 -Version $env:VERSION -SkipNugetCheck -RegenerateSuppressions
+          if (-not $set) { "The default branch already has PackageValidationBaselineVersion $env:VERSION or later: nothing to push." >> $env:GITHUB_STEP_SUMMARY; exit 0 }
+          "set=true" >> $env:GITHUB_OUTPUT
+      - name: Open the issue with the pull request's link
+        if: steps.again.outputs.set == 'true'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -91,31 +132,28 @@ jobs:
           if ($LASTEXITCODE) { throw "git config user.name failed with exit code $LASTEXITCODE." }
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           if ($LASTEXITCODE) { throw "git config user.email failed with exit code $LASTEXITCODE." }
-          # nuget.org lists the version now, but the default branch may have moved on while the raise step waited for
-          # it, and a branch made from the older commit would undo the newer commits' changes, which GitHub refuses for
-          # a workflow file. So the raise is made again on the default branch as it is now.
-          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" fetch --quiet --depth=1 origin $env:DEFAULT_BRANCH
-          if ($LASTEXITCODE) { throw "git fetch failed with exit code $LASTEXITCODE." }
-          git reset --quiet --hard FETCH_HEAD
-          if ($LASTEXITCODE) { throw "git reset failed with exit code $LASTEXITCODE." }
-          $set = ./build/Update-Baseline.ps1 -Version $env:VERSION -SkipNugetCheck
-          if (-not $set) { "The default branch already has PackageValidationBaselineVersion $env:VERSION or later: nothing to push." >> $env:GITHUB_STEP_SUMMARY; exit 0 }
           git switch -c $branch
           if ($LASTEXITCODE) { throw "git switch failed with exit code $LASTEXITCODE." }
           $deleted = @(git ls-files --deleted -- '*CompatibilitySuppressions.xml')
           if ($LASTEXITCODE) { throw "git ls-files failed with exit code $LASTEXITCODE." }
           $edited = @(git ls-files --modified -- '*CompatibilitySuppressions.xml' | Where-Object { $_ -notin $deleted })
           if ($LASTEXITCODE) { throw "git ls-files failed with exit code $LASTEXITCODE." }
+          $added = @(git ls-files --others --exclude-standard -- '*CompatibilitySuppressions.xml')
+          if ($LASTEXITCODE) { throw "git ls-files failed with exit code $LASTEXITCODE." }
           # A rerun after the push, such as one that failed at the issue, pushes nothing and goes on to the issue.
           if (-not $exists) {
-              git commit -am "Raise the package validation baseline to $env:VERSION"
+              # The raise can add a file, such as its changelog entry in changelog.d/, which commit -a leaves out.
+              git add --all
+              if ($LASTEXITCODE) { throw "git add failed with exit code $LASTEXITCODE." }
+              git commit -m "Raise the package validation baseline to $env:VERSION"
               if ($LASTEXITCODE) { throw "git commit failed with exit code $LASTEXITCODE." }
               git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" push origin $branch
               if ($LASTEXITCODE) { throw "git push failed with exit code $LASTEXITCODE. When a workflow change merged into the default branch after this job fetched it, GitHub refuses the push: re-run the failed job, which makes the raise again on the newest default branch." }
           }
           $body = 'Raises `PackageValidationBaselineVersion` to {0}, which nuget.org now lists, so each pack is validated against the newest release (the template''s ADR-0150). Pushed by `.github/workflows/raise-baseline.yml`.' -f $env:VERSION
           if ($deleted.Count) { $body += "`n`n" + ('Deletes {0}: the baseline reached a new major version, and its suppressions all compared with the previous one, which package validation would now reject as unnecessary.' -f (($deleted | ForEach-Object { '`' + $_ + '`' }) -join ', ')) }
-          if ($edited.Count) { $body += "`n`n" + ('Removes the suppressions that compared with the previous major version from {0}, keeping the others.' -f (($edited | ForEach-Object { '`' + $_ + '`' }) -join ', ')) }
+          if ($edited.Count) { $body += "`n`n" + ('Rewrites {0}: removes the suppressions that compared with the previous major version, keeps the others and may add the suppressions the default branch''s changes since that release need, which `-RegenerateSuppressions` writes. Review them like the API diff.' -f (($edited | ForEach-Object { '`' + $_ + '`' }) -join ', ')) }
+          if ($added.Count) { $body += "`n`n" + ('Adds {0}: the suppressions the default branch''s changes since that release need, which `-RegenerateSuppressions` wrote. Review them like the API diff.' -f (($added | ForEach-Object { '`' + $_ + '`' }) -join ', ')) }
           $title = "Raise the package validation baseline to $env:VERSION"
           # The branch's open issue, from an earlier run that stopped before its link was written, or a new one. gh
           # prints the new issue's URL last.
@@ -133,6 +171,27 @@ jobs:
               if ($LASTEXITCODE) { "::warning::Couldn't give issue #$number the type Task (gh api exited with code ${LASTEXITCODE}: $typeOutput); it is filed without a type."; $global:LASTEXITCODE = 0 }
           }
           $link = "$env:GITHUB_SERVER_URL/$env:GH_REPO/compare/$env:DEFAULT_BRANCH...${branch}?quick_pull=1&title=$([uri]::EscapeDataString($title))&body=$([uri]::EscapeDataString("$body`n`nCloses #$number"))"
-          gh issue edit $number --body "``$branch`` raises ``PackageValidationBaselineVersion`` to $env:VERSION, which nuget.org now lists. [Open its pull request]($link): opening it starts CI and NCode Review's review, and merging it closes this issue (the template's ADR-0150 and ADR-0036)."
+          gh issue edit $number --body "``$branch`` raises ``PackageValidationBaselineVersion`` to $env:VERSION, which nuget.org now lists. [Open its pull request]($link): opening it starts CI and NCode Review's review, and merging it closes this issue (the template's ADR-0150 and ADR-0036). A later raise closes this issue and deletes ``$branch``, unless a pull request from it is open. When ``$branch`` no longer merges, delete it and run this workflow by hand with the tag ``v$($env:VERSION)``, which makes the raise again from the default branch as it is then."
           if ($LASTEXITCODE) { throw "gh issue edit failed with exit code $LASTEXITCODE." }
           "Issue #$number links the pull request from $branch." >> $env:GITHUB_STEP_SUMMARY
+          # Each raise supersedes every earlier one: retire each, unless a pull request from its branch is open.
+          $prefix = 'Open the pull request that raises the package validation baseline to '
+          $earlier = @(gh issue list --state open --author app/github-actions --search "in:title $prefix" --limit 100 --json 'number,title' | ConvertFrom-Json | Where-Object { $_.title.StartsWith($prefix, [StringComparison]::Ordinal) -and $_.title.Substring($prefix.Length) -cmatch '^[0-9]+\.[0-9]+\.[0-9]+\z' -and [version]($_.title.Substring($prefix.Length)) -lt [version]$env:VERSION })
+          if ($LASTEXITCODE) { throw "gh issue list failed with exit code $LASTEXITCODE." }
+          $heads = @(git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" ls-remote --heads origin 'baseline-*' | ForEach-Object { ("$_" -split "`t")[-1] -replace '^refs/heads/', '' } | Where-Object { $_ -cmatch '^baseline-([0-9]+\.[0-9]+\.[0-9]+)\z' -and [version]$Matches[1] -lt [version]$env:VERSION })
+          if ($LASTEXITCODE) { throw "git ls-remote failed with exit code $LASTEXITCODE." }
+          $versions = @(@($earlier | ForEach-Object { $_.title.Substring($prefix.Length) }) + @($heads | ForEach-Object { $_.Substring('baseline-'.Length) }) | Sort-Object -Unique)
+          foreach ($old in $versions) {
+              $requests = @(gh pr list --state open --head "baseline-$old" --json number | ConvertFrom-Json)
+              if ($LASTEXITCODE) { throw "gh pr list failed with exit code $LASTEXITCODE." }
+              if ($requests.Count) { "baseline-$old keeps its issue and branch: a pull request from it is open." >> $env:GITHUB_STEP_SUMMARY; continue }
+              foreach ($issue in @($earlier | Where-Object { $_.title -ceq "$prefix$old" })) {
+                  gh issue close $issue.number --comment "Replaced by #$number, which raises the baseline to $($env:VERSION): each raise replaces the earlier ones, since the baseline only moves up."
+                  if ($LASTEXITCODE) { throw "gh issue close failed with exit code $LASTEXITCODE." }
+              }
+              if ($heads -ccontains "baseline-$old") {
+                  git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" push origin --delete "baseline-$old"
+                  if ($LASTEXITCODE) { throw "git push --delete failed with exit code $LASTEXITCODE." }
+              }
+              "Retired the raise to ${old}: its open issue is closed and its branch is deleted." >> $env:GITHUB_STEP_SUMMARY
+          }

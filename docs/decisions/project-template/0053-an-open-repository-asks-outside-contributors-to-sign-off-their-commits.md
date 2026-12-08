@@ -37,22 +37,28 @@ Constraints found:
 ## Decision
 
 1. **An `open` repository asks outside contributors to sign off their commits.** An outside contributor is a pull
-   request's author whose association with the repository is not `OWNER`, `MEMBER` or `COLLABORATOR`, as GitHub
-   reports it. In a repository whose `contributions` answer is `open`, every commit in an outside contributor's pull
-   request carries a `Signed-off-by:` line that names the commit's author. A `curated` or `maintainers` repository
-   asks for none: it takes no pull request from anyone without write access, so ADR-0023's reasoning holds there
-   unchanged.
+   request's author without write access to the repository: their association with it, as the pull request reports
+   it, is not `OWNER`, `MEMBER` or `COLLABORATOR`, and a read of their permission on the repository, made when the
+   check runs, finds neither `write`, `maintain` nor `admin`. The association alone isn't enough: the pull request
+   reports an organization member whose membership is private, and who isn't a direct collaborator, as
+   `CONTRIBUTOR`. In a repository whose `contributions` answer is `open`, every commit in an outside contributor's
+   pull request, a merge commit included, carries a `Signed-off-by:` line that names the commit's author: the
+   contributor made the merge, and it can carry a change of their own, such as a conflict resolution. A `curated`
+   or `maintainers` repository asks for none: it takes no pull request from anyone without write access, so
+   ADR-0023's reasoning holds there unchanged.
 2. **Collaborators need no sign-off.** The commits of an owner, a member or a collaborator, and those an agent makes for
    one, need no line: the organization's owners give that association, and `GOVERNANCE.md` records that each
    collaborator submits only work they have the right to submit. No hook adds the line and no agent writes it for
    anyone, because a sign-off is a person's own statement, not attribution. A commit made in the web editor carries
    the line GitHub adds, whoever makes it; the check doesn't read a collaborator's commits, so the line changes nothing
    there.
-3. **A workflow checks it.** The template renders a `pull_request` workflow only where the answer is `open`. It reads
-   the pull request's commits with a read-only token, skips a pull request whose author isn't an outside contributor,
-   and fails naming each commit without a matching line and the command that adds one,
-   `git rebase --signoff <base>`. The repository baseline requires its check and turns on `web_commit_signoff_required`.
-   No third-party DCO app is installed.
+3. **A workflow checks it.** The template renders a `pull_request` workflow only where the answer is `open`. With a
+   read-only token, it reads the author's permission where the association doesn't make them a collaborator, then
+   the pull request's commits, skips a pull request whose author isn't an outside contributor, and fails naming each
+   commit without a matching line and the command that adds one, `git rebase --signoff <base>`. Each read gets a
+   timeout, and one that times out, fails to connect, is throttled or meets a server error is tried again a few
+   times, after growing delays, before it fails the check. The repository baseline requires its check and turns on
+   `web_commit_signoff_required`. No third-party DCO app is installed.
 4. **The documents say so.** Once the story that builds this lands, an `open` repository's `CONTRIBUTING.md` says:
    "Sign off each commit with `git commit -s`, which certifies the
    [Developer Certificate of Origin](https://developercertificate.org). A coding agent can help you write a change, but
@@ -71,12 +77,21 @@ Constraints found:
   grants the organization more rights than the project's license, which is the friction the projects above left.
 - **The DCO GitHub App** (rejected): a third-party app with access to the repository, where a workflow with a read-only
   token does the same check.
+- **Skip every merge commit** (rejected): in an outside contributor's pull request the contributor made the merge,
+  and it can carry a change of their own with no sign-off.
+- **Skip a merge commit that adds no change of its own** (rejected): telling a clean merge from one that changes
+  something needs the pull request's history and a merge of its parents in the job, where signing off the merge,
+  or a rebase that drops it, costs the contributor one command.
 - **A sign-off from outside contributors in `open` repositories, checked by a workflow** (chosen).
 
 ## Consequences
 
 - An outside contributor to an `open` repository adds `-s` to each commit, or rebases with `--signoff` when the check
   fails; a web edit gets the line from GitHub.
+- A merge into an outside contributor's branch needs a sign-off too: `git merge --signoff` adds one, and
+  `git rebase --signoff <base>` replaces the merge with the contributor's own commits, signed off.
+- A maintainer whose organization membership is private passes by their access, not by the association the pull
+  request reports.
 - No repository asks anything new until one answers `open`: a library starts `curated` (ADR-0052).
 - An `open` repository can claim `dco` toward the silver level; the others still can't.
 - The workflow, the baseline setting, the `CONTRIBUTING.md` and `GOVERNANCE.md` text and the criteria pages are built

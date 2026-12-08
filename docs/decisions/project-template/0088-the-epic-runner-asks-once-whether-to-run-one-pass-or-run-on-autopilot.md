@@ -1,6 +1,6 @@
 # 0088. The epic runner asks once whether to run one pass or run on autopilot
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 0098)
 - **Date:** 2026-12-03
 - **Amends:** 0078
 
