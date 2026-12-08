@@ -118,6 +118,9 @@
     coverage_gate and file_headers are false when its answers lack them.
     A Node.js project whose answers lack package_manager, from before template v0.5.0, keeps npm rather than the pnpm
     default (the template's ADR-0202).
+    When -Data moves a Node.js project to another package_manager, build_command and test_command that still hold the
+    old manager's defaults move with it, and the update names each that still runs the old manager and, for pnpm, the
+    pnpm-lock.yaml to commit (the template's ADR-0203).
     A blank license answer beside a package_license answer, which template v0.63.0 replaced with license, takes that
     value, and the update says so. A NuGet package needs a license: when the answers and -Data give a library none, it
     stops before it changes anything and prints the -Data @{ license = '<SPDX expression, such as MIT or Apache-2.0>' }
@@ -269,6 +272,29 @@ function Get-OptInData([hashtable]$Given = $Data) {
     if ((Get-Answer 'stack') -eq 'node' -and -not (Get-Answer 'package_manager') -and -not $Given.ContainsKey('package_manager')) { '--data', 'package_manager=npm' }
 }
 
+# The package managers a Node.js project moves from and to, when $New names one other than $Old: the two names, with
+# a blank $Old read as npm, which a project from before the package_manager question had (the template's ADR-0203).
+function Get-PackageManagerMove([string]$Old, [string]$New) {
+    $from = if ($Old.Trim()) { $Old.Trim() } else { 'npm' }
+    $to = $New.Trim()
+    if ($to -and $to -ne $from) { , @($from, $to) }
+}
+
+# When -Data moves a Node.js project to another package manager, build_command and test_command that still hold the
+# old manager's defaults, "<old> run build" and "<old> run test", move with it unless -Data sets them (the template's
+# ADR-0203): the answers to add to -Data, in that order. A project whose answers lack package_manager had npm.
+function Get-ManagerCommandAnswer([hashtable]$Given = $Data) {
+    $moved = [ordered]@{}
+    if ((Get-Answer 'stack') -ne 'node' -or -not $Given.ContainsKey('package_manager')) { return $moved }
+    $move = Get-PackageManagerMove "$(Get-Answer 'package_manager')" "$($Given['package_manager'])"
+    if (-not $move) { return $moved }
+    $old, $new = $move
+    foreach ($pair in @(@('build_command', 'build'), @('test_command', 'test'))) {
+        if (-not $Given.ContainsKey($pair[0]) -and "$(Get-Answer $pair[0])".Trim() -eq "$old run $($pair[1])") { $moved[$pair[0]] = "$new run $($pair[1])" }
+    }
+    $moved
+}
+
 # A project from before the license question has no license answer: an update keeps it without a license rather than
 # giving it copier.yml's Apache-2.0 default (ADR-0024); -Data sets one.
 function Get-LicenseData([hashtable]$Given = $Data) {
@@ -315,6 +341,28 @@ function Get-ContributionsNote([string]$Before) {
     "Contribution policy: the project had no contributions answer, so the update recorded the default, $recorded ($meaning). The default is never open: tools/Set-RepositoryBaseline.ps1 enforces it on the repository, and opens it only for an answer of open. To choose another policy, run the command below in the repository, then edit the policy's lines in CONTRIBUTING.md, README.md and AGENTS.md, which are the project's (the template's ADR-0052):"
     "  .\.template\Update-Project.ps1 -Data @{ contributions = '<open|curated|maintainers>' }"
     if ($recorded -ne 'open') { "Only an open project labels issues good first issue or help wanted, which offer them to anyone: remove those labels from the open issues, or choose open. A curated project invites a pull request in a comment on its issue (the template's ADR-0059)." }
+}
+
+# A Node.js project that -Data moved to another package manager: each of build_command and test_command that still
+# names the old manager after the update, and, for pnpm, the pnpm-lock.yaml to commit (the template's ADR-0203).
+# $Before is the package_manager answer before the update, blank for a project from before the question, which had npm.
+function Get-PackageManagerNote([string]$Before) {
+    if ((Get-Answer 'stack') -ne 'node' -or -not $Data.ContainsKey('package_manager')) { return }
+    $move = Get-PackageManagerMove $Before "$(Get-Answer 'package_manager')"
+    if (-not $move) { return }
+    $old, $new = $move
+    $stale = @(foreach ($key in 'build_command', 'test_command') {
+            $value = "$(Get-Answer $key)".Trim()
+            if ($value -match "(?<![\w-])$([regex]::Escape($old))(?![\w-])") { "  - ${key}: $value" }
+        })
+    $lock = $new -eq 'pnpm' -and -not (Test-Path -LiteralPath pnpm-lock.yaml -PathType Leaf)
+    if (-not $stale -and -not $lock) { return }
+    ''
+    if ($stale) {
+        "package_manager moved from $old to $new, and these answers still run ${old}: give each the $new command, such as -Data @{ build_command = '$new run build' } (the template's ADR-0203):"
+        $stale
+    }
+    if ($lock) { "Run pnpm install and commit pnpm-lock.yaml, also while package.json lists no dependency: pnpm writes it on its first install or run, to record pnpm itself, and CI's check that the build and the tests change no file fails on it untracked (the template's ADR-0203)." }
 }
 
 # documentation_achievements asks for the badge in README.md within 48 hours of earning a level, and README.md is
@@ -1239,11 +1287,12 @@ function Get-DevContainerNote([object[]]$Changes) {
 
 # CONTRIBUTING.md, AGENTS.md and README.md are the project's, so an update names each of them that says PowerShell 7
 # alone, in the template's words or its own, with the line the template writes and each line that says it: the
-# template's scripts declare #Requires -Version 7.6. The template's dev container sentences ("installs PowerShell 7",
-# "has Git and PowerShell 7") say what the container installs, not the floor, so they don't count.
+# template's scripts declare #Requires -Version 7.6. A line that names the dev container, "dev container" or
+# ".devcontainer", says what the container installs, not the floor, in the template's words or a project's own, and
+# so do "installs PowerShell 7" and "has Git and PowerShell 7": none of them counts.
 function Get-PowerShellFloorNote {
     $templateLines = [ordered]@{
-        'CONTRIBUTING.md' = '- Git, and PowerShell 7.6 or later (`pwsh`): every command here runs from the repository root in PowerShell 7.6 or later.'
+        'CONTRIBUTING.md' = '- Git, and PowerShell 7.6 or later (`pwsh`), in which every command here runs from the repository root.'
         'AGENTS.md'       = 'Run from the repository root in PowerShell 7.6 or later.'
         'README.md'       = 'Run from the repository root in PowerShell 7.6 or later:'
     }
@@ -1251,9 +1300,10 @@ function Get-PowerShellFloorNote {
         foreach ($file in $templateLines.Keys) {
             if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { continue }
             $text = [string](Get-Content -LiteralPath $file -Raw)
-            $found = @([regex]::Matches($text, '(?<!\binstalls\s+)(?<!\bhas Git and\s+)\bPowerShell\s+7(?!\d|\.\d|\s*\(7\.\d)'))
-            if (-not $found.Count) { continue }
             $all = $text -split '\r?\n'
+            $found = @([regex]::Matches($text, '(?<!\binstalls\s+)(?<!\bhas Git and\s+)\bPowerShell\s+7(?!\d|\.\d|\s*\(7\.\d)') |
+                    Where-Object { $all[($text.Substring(0, $_.Index) -split '\n').Count - 1] -notmatch '(?i)dev container|\.devcontainer' })
+            if (-not $found.Count) { continue }
             "  - ${file}: $($templateLines[$file])"
             foreach ($n in @($found | ForEach-Object { ($text.Substring(0, $_.Index) -split '\n').Count } | Sort-Object -Unique)) {
                 "    line ${n}: $($all[$n - 1].Trim())"
@@ -1502,6 +1552,14 @@ function Get-PackageMetadataDrift {
         foreach ($field in 'Description', 'PackageTags') {
             $publishedText = ($publishedValues[$field] -replace '\s+', ' ').Trim()
             $localText = ([string]$local[$field] -replace '\s+', ' ').Trim()
+            # A published Description that is the SDK's default is no description the project published, so none
+            # is lost, but nuget.org shows the placeholder while the project still sets none (ADR-0204).
+            if ($field -eq 'Description' -and $publishedText -eq 'Package Description') {
+                if (-not $localText -or $localText -eq 'Package Description') {
+                    [pscustomobject]@{ Id = $id; Version = $version; Field = $field; Kind = 'Default'; Message = "$relative sets no Description, so $id $version published the SDK's default 'Package Description', which nuget.org shows as its description: give the project a <Description> in the project or Directory.Build.props." }
+                }
+                continue
+            }
             if (-not $publishedText) { continue }
             # A PackageTags of separators alone publishes no tags.
             $localKey = if ($field -eq 'PackageTags') { (@($localText -split '[;,\s]+' | Where-Object { $_ }) -join ' ') } else { $localText }
@@ -1509,9 +1567,26 @@ function Get-PackageMetadataDrift {
             # deliberate.
             if (-not $localKey -or ($field -eq 'Description' -and $localText -eq 'Package Description' -and $publishedText -ne 'Package Description')) {
                 $would = if ($localText) { "$field '$localText'" } else { "no $field" }
-                [pscustomobject]@{ Id = $id; Version = $version; Field = $field; Message = "$relative would publish $would where $id $version published '$publishedText': restore it in the project or Directory.Build.props (NCodeGroup/Buffers#33 lost both when a .props file stopped being imported)." }
+                [pscustomobject]@{ Id = $id; Version = $version; Field = $field; Kind = 'Lost'; Message = "$relative would publish $would where $id $version published '$publishedText': restore it in the project or Directory.Build.props (NCodeGroup/Buffers#33 lost both when a .props file stopped being imported)." }
             }
         }
+    }
+}
+
+# The update's note on Get-PackageMetadataDrift's findings: the metadata the build lost, then the packages that
+# publish the SDK's default description, each under a heading of its own (the template's ADR-0158 and ADR-0204).
+function Get-PackageMetadataNote([object[]]$Drifts) {
+    $lost = @($Drifts | Where-Object Kind -NE 'Default')
+    if ($lost.Count) {
+        ''
+        'Package metadata lost since the published package:'
+        foreach ($drift in $lost) { "  - $($drift.Message)" }
+    }
+    $sdkDefaults = @($Drifts | Where-Object Kind -EQ 'Default')
+    if ($sdkDefaults.Count) {
+        ''
+        "Packages that publish the SDK's default description:"
+        foreach ($drift in $sdkDefaults) { "  - $($drift.Message)" }
     }
 }
 
@@ -1718,6 +1793,13 @@ try {
         $Data['license'] = $carriedLicense
         $licenseAnswer = $carriedLicense
         "The license answer is blank: the update takes $carriedLicense from package_license, which template v0.63.0 replaced with license, and records it as the license answer."
+    }
+    # A package manager -Data moves takes along the build and test commands that hold the old one's defaults.
+    $managerBefore = Get-Answer 'package_manager'
+    $movedCommands = Get-ManagerCommandAnswer
+    foreach ($key in $movedCommands.Keys) {
+        $Data[$key] = $movedCommands[$key]
+        "$key held the default of the package manager the project leaves, so the update moves it to '$($movedCommands[$key])' with package_manager (the template's ADR-0203)."
     }
     if ($nugetAnswer -eq 'true' -and -not "$licenseAnswer".Trim()) { throw "A NuGet package needs a license, and $project publishes NuGet packages without a license answer. Run the update with the SPDX license expression its packages carry: .\.template\Update-Project.ps1 -Data @{ license = '<SPDX expression, such as MIT or Apache-2.0>' }" }
     $head = git rev-parse HEAD
@@ -2064,7 +2146,7 @@ try {
 
     # A success ends with exit 0, not return, which would hand a caller that runs this with & the exit code of the last
     # git command, such as git apply --check's 1 for a hunk the project lacks.
-    if (-not (git status --porcelain)) { "Already up to date: template $to."; Get-ReleasePolicyNote; Get-LicenseWarning; Get-BadgeReminder; Get-ReadmeNote; Get-ImmutableReleaseNote $false; Get-CodeReviewNote $originRepository; Get-CodeQLVisibilityNote $originRepository; exit 0 }
+    if (-not (git status --porcelain)) { "Already up to date: template $to."; if ($requestedData.Count) { "-Data changed no answer: .copier-answers.yml already held each value it gives, so no file was rendered again. A file those answers gate keeps the version it was rendered from, which is older than template $to when a merge, not an update, moved the _commit in .copier-answers.yml." }; Get-ReleasePolicyNote; Get-LicenseWarning; Get-BadgeReminder; Get-ReadmeNote; Get-ImmutableReleaseNote $false; Get-CodeReviewNote $originRepository; Get-CodeQLVisibilityNote $originRepository; exit 0 }
     "Template $from -> ${to}:"
     $changes | Sort-Object Kind, File | ForEach-Object { '  {0,-9} {1}' -f $_.Kind, $_.File }
     # A file the update leaves as the project had it lost nothing, such as a local edit the new version also makes or a
@@ -2221,12 +2303,7 @@ try {
         'To fix them in the repository, run:'
         "  /plan-migration Bring the NuGet logistics up to the template: $(($logistics.Kind | Select-Object -Unique) -join ', ')"
     }
-    $drifts = @(if ((Get-Answer 'nuget_package') -eq 'true') { Get-PackageMetadataDrift })
-    if ($drifts.Count) {
-        ''
-        'Package metadata lost since the published package:'
-        foreach ($drift in $drifts) { "  - $($drift.Message)" }
-    }
+    Get-PackageMetadataNote @(if ((Get-Answer 'nuget_package') -eq 'true') { Get-PackageMetadataDrift })
     # A project that has just turned the C# formatter on: the files IDE0073 now fails (Get-CSharpFileWithoutHeader).
     if ($Data.ContainsKey('csharp_format') -and (Get-Answer 'csharp_format') -eq 'true') {
         $headerless = @(Get-CSharpFileWithoutHeader)
@@ -2261,6 +2338,7 @@ try {
     Get-PowerShellFloorNote
     Get-ChangelogEntriesNote $changes $ownable
     Get-ContributionsNote $contributionsBefore
+    Get-PackageManagerNote $managerBefore
     if ($visibility -and $null -eq $visibility.Private) { $written = @($visibilityFiles | Where-Object { Test-Path -LiteralPath $_ }); if ($written) { Get-VisibilityNote $visibility.Reason $written } }
     Get-LicenseWarning
     Get-BadgeReminder

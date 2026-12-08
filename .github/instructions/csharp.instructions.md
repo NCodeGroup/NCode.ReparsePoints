@@ -114,7 +114,7 @@ Use explicit byte arrays only for invalid UTF-8 or error-condition tests. A fixe
 ## Types and Collections
 
 - Data, options, context, event and result types are `sealed`, with get-only or `init` members and concrete collections. Interfaces exist for replaceable DI seams or read-only slices, not for data.
-- Seal by derivation intent, not visibility. A public leaf type is `sealed`; a public type designed for consumers to derive from is not. Never keep a public class unsealed or `public virtual` just so tests can mock it: mock its interface, or make it `internal`.
+- Seal public types by derivation intent, not by visibility: a public leaf type is `sealed`; a public type designed for consumers to derive from is not. This rule covers public types only: internal implementations stay unsealed so Moq can proxy them, as the testing rules below say, except an `internal sealed` forwarding implementation behind a thin seam interface. Never keep a public class unsealed or `public virtual` just so tests can mock it: mock its interface, or make it `internal`.
 - Prefer a `readonly record struct` for a small immutable value, such as an id, key, command or outcome. Use a class for reference identity or a large or mutable payload.
 - Buffer by default; stream deliberately. Return a lazy `IEnumerable<T>` or `IAsyncEnumerable<T>` only for a large, unbounded, I/O-backed or usually short-circuited sequence. Never return a lazy sequence that captures request state, or one the caller will enumerate twice or count.
 - Own every collection you store. A constructor or method that keeps a collection, an injected `IEnumerable<T>` included, copies it once into an immutable collection chosen by use:

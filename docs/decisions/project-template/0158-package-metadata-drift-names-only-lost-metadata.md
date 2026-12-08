@@ -1,6 +1,6 @@
 # 0158. Package metadata drift names only lost metadata
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 0204)
 - **Date:** 2026-12-05
 - **Amends:** 0149
 

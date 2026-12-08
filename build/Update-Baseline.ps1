@@ -14,7 +14,13 @@
     CompatibilitySuppressions.xml beside the project, which match nothing once the baseline is that major's first
     release, keeps the others, and deletes the file when none is left. It adds a ### Changed entry under
     ## [Unreleased] of a Keep a Changelog file with a release section, in place of any baseline entry an earlier run
-    left there, and never touches a release section. It prints the version it set, or nothing.
+    left there, and never touches a release section; in a project that keeps its entries in changelog.d/, as
+    changelog.d/README.md there says, it writes the entry to changelog.d/<date>-baseline-<version>.md instead and leaves
+    the changelog as it is. It prints the version it set, or nothing.
+
+    With -RegenerateSuppressions, after a raise to a new major version, it packs each packable project the raise
+    reached it for once with ApiCompatGenerateSuppressionFile=true, which needs the .NET SDK; raise-baseline.yml
+    passes it.
 
     A prerelease is never a baseline, so the version must be a stable one such as 1.4.0 or v1.4.0.
 
@@ -30,6 +36,12 @@
 .PARAMETER SkipNugetCheck
     Raises the baseline without waiting for nuget.org.
 
+.PARAMETER RegenerateSuppressions
+    After a raise to a new major version, packs each packable project the raise reached it for once with
+    ApiCompatGenerateSuppressionFile=true, so its CompatibilitySuppressions.xml also holds the suppressions the
+    changes since the new baseline need, and removes the byte order mark the SDK writes from a file that had none.
+    raise-baseline.yml passes it.
+
 .EXAMPLE
     ./build/Update-Baseline.ps1 -Version 1.4.0
 #>
@@ -43,7 +55,9 @@ param(
 
     [int]$TimeoutMinutes = 30,
 
-    [switch]$SkipNugetCheck
+    [switch]$SkipNugetCheck,
+
+    [switch]$RegenerateSuppressions
 )
 
 $ErrorActionPreference = 'Stop'
@@ -110,6 +124,7 @@ if ($changed.Count -eq 0) {
 $suppressionPattern = '(?s)[ \t]*<Suppression>.*?</Suppression>[ \t]*(\r?\n)?'
 $baselineEntry = '<IsBaselineSuppression>\s*true\s*</IsBaselineSuppression>|<DiagnosticId>\s*PKV00[67]\s*</DiagnosticId>'
 $suppressions = [ordered]@{}
+$newMajorProjects = [Collections.Generic.List[string]]::new()
 foreach ($candidate in $candidates) {
     $file = $candidate.File
     if ($file.Extension -ne '.csproj') { continue }
@@ -119,6 +134,7 @@ foreach ($candidate in $candidates) {
             Sort-Object { $_.DirectoryName.Length } -Descending | Select-Object -First 1
     }
     if (-not $setter -or -not $changed.Contains($setter.FullName) -or -not $changed[$setter.FullName].NewMajor) { continue }
+    $newMajorProjects.Add($file.FullName)
     $path = Join-Path $folder 'CompatibilitySuppressions.xml'
     if ($suppressions.Contains($path) -or -not (Test-Path -LiteralPath $path -PathType Leaf)) { continue }
     $text = [IO.File]::ReadAllText($path)
@@ -191,6 +207,50 @@ foreach ($path in $suppressions.Keys) {
     }
 }
 
+# A default branch that already holds a change since the new baseline needs suppressions for it, which the baseline
+# suppressions removed above never held: one pack with ApiCompatGenerateSuppressionFile writes them beside each
+# project the raise took to a new major version. The SDK writes the file with a byte order mark, which is removed
+# unless the file had one before.
+if ($RegenerateSuppressions) {
+    $packOutput = Join-Path ([IO.Path]::GetTempPath()) ('baseline-pack-' + [guid]::NewGuid())
+    try {
+        foreach ($project in $newMajorProjects) {
+            $relative = [IO.Path]::GetRelativePath($Root, $project)
+            # Packable as build/Update-PublicApi.ps1 reads it: no .Tests project, IsPackable as MSBuild reads it.
+            if ([IO.Path]::GetFileNameWithoutExtension($project).EndsWith('.Tests')) { continue }
+            $packableValue = (dotnet msbuild $project -getProperty:IsPackable -nologo 2>$null | Out-String).Trim()
+            if ($LASTEXITCODE) { throw "Couldn't read IsPackable from $relative." }
+            if ($packableValue -eq 'false') { continue }
+            $path = Join-Path (Split-Path -Parent $project) 'CompatibilitySuppressions.xml'
+            $hadBom = if ($suppressions.Contains($path)) { $suppressions[$path].HadBom }
+            elseif (Test-Path -LiteralPath $path -PathType Leaf) { Test-Bom $path }
+            else { $false }
+            $packArguments = @('pack', $project, '--configuration', 'Release', '--nologo', '--output', $packOutput)
+            dotnet @packArguments '-p:ApiCompatGenerateSuppressionFile=true' | Out-Host
+            if ($LASTEXITCODE) { throw "dotnet pack $relative failed with exit code $LASTEXITCODE." }
+            if (-not $hadBom -and (Test-Path -LiteralPath $path -PathType Leaf) -and (Test-Bom $path)) {
+                $bytes = [IO.File]::ReadAllBytes($path)
+                [IO.File]::WriteAllBytes($path, [byte[]]@($bytes | Select-Object -Skip 3))
+            }
+            Write-Host "Packed $relative with ApiCompatGenerateSuppressionFile=true for the changes since $target."
+        }
+    }
+    finally {
+        if (Test-Path -LiteralPath $packOutput) { Remove-Item -LiteralPath $packOutput -Recurse -Force }
+    }
+}
+
+# A project that keeps each change's entries in a file of its own, as changelog.d/README.md says (the template's
+# ADR-0081), gets the entry in changelog.d/<date>-baseline-<version>.md, named after the branch the raise pushes, and
+# its changelog is left as it is.
+$entryFolder = Join-Path $Root 'changelog.d'
+$entryWritten = $false
+if (Test-Path -LiteralPath (Join-Path $entryFolder 'README.md') -PathType Leaf) {
+    $entryName = "$(Get-Date -AsUTC -Format yyyyMMdd)-baseline-$target.md"
+    [IO.File]::WriteAllText((Join-Path $entryFolder $entryName), "### Changed`n`n- Package validation compares each package with the published $target package.`n", [Text.UTF8Encoding]::new($false))
+    Write-Host "Wrote the changelog entry to changelog.d/$entryName."
+    $entryWritten = $true
+}
 $changelog = 'CHANGELOG.md'
 $agentsPath = Join-Path $Root 'AGENTS.md'
 if (Test-Path -LiteralPath $agentsPath -PathType Leaf) {
@@ -202,7 +262,7 @@ if (Test-Path -LiteralPath $agentsPath -PathType Leaf) {
     }
 }
 $changelogPath = Join-Path $Root $changelog
-if (Test-Path -LiteralPath $changelogPath -PathType Leaf) {
+if (-not $entryWritten -and (Test-Path -LiteralPath $changelogPath -PathType Leaf)) {
     $original = [IO.File]::ReadAllText($changelogPath)
     $crlf = $original.Contains("`r`n")
     $text = $original.Replace("`r`n", "`n")

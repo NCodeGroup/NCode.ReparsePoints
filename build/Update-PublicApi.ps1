@@ -13,7 +13,8 @@
     - creates PublicAPI.Shipped.txt and PublicAPI.Unshipped.txt beside the project file when they are missing, each
       starting with "#nullable enable", so a new project starts tracking its API;
     - runs `dotnet format analyzers --diagnostics RS0016` to add the public symbols the files don't list yet to
-      PublicAPI.Unshipped.txt;
+      PublicAPI.Unshipped.txt, keeping every line the file already held, which dotnet format can drop, as it does for
+      the earlier members of a C# 14 extension block;
     - lists the symbols the project's own build says no longer exist (RS0017), which dotnet format doesn't reliably
       remove: delete an unshipped line, or mark a shipped symbol removed with a "*REMOVED*" line in
       PublicAPI.Unshipped.txt. A referenced project's symbol is listed under that project, and when its errors stop
@@ -90,11 +91,13 @@ foreach ($p in $packable) {
     foreach ($file in $shipped, $unshipped) {
         if (-not (Test-Path -LiteralPath $file)) { Write-ApiFile $file @(); "${name}: created $(Split-Path -Leaf $file)." }
     }
-    $before = (Get-ApiLine $unshipped).Count
+    $held = @(Get-ApiLine $unshipped)
+    $before = $held.Count
     dotnet format analyzers $p --diagnostics RS0016 2>&1 | Out-Null
     if ($LASTEXITCODE) { throw "dotnet format failed for $name." }
-    # dotnet format can rewrite the file with CRLF line endings; keep the repository's LF.
-    Write-ApiFile $unshipped (Get-ApiLine $unshipped)
+    # dotnet format can rewrite the file without lines it held, as it does for the earlier members of a C# 14
+    # extension block, and with CRLF line endings: it only adds entries, so keep every line the file held, with LF.
+    Write-ApiFile $unshipped ($held + (Get-ApiLine $unshipped))
     "${name}: added $((Get-ApiLine $unshipped).Count - $before) entries to PublicAPI.Unshipped.txt."
     # A build also builds the projects this one references; MSBuild ends each error line with the project that
     # reported it, [<path>] or [<path>::TargetFramework=<tfm>], so only this project's own errors name its symbols.

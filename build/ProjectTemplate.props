@@ -108,6 +108,13 @@
     </PropertyGroup>
   </Target>
 
+  <!-- Every package carries a description of its own: dotnet pack fails a packable project whose PackageDescription is
+       empty or the SDK's default, Package Description, which nuget.org would list as the package's description. The
+       check runs when the package is generated, so a build that doesn't pack still passes (ADR-0205). -->
+  <Target Name="ProjectTemplateRequireDescription" BeforeTargets="GenerateNuspec" Condition="'$(IsPackable)' != 'false'">
+    <Error Condition="'$(PackageDescription.Trim())' == '' or '$(PackageDescription.Trim())' == 'Package Description'" Code="PT0205" Text="$(MSBuildProjectName) has no description of its own, so its package would show the SDK's default, 'Package Description', on nuget.org: set Description in the project file, or IsPackable to false on a project that isn't published (docs/decisions/project-template/0205-a-package-without-a-description-of-its-own-fails-its-pack.md)." />
+  </Target>
+
   <!-- Semantic versioning for the assemblies: AssemblyVersion moves only with the major version, so a minor or patch
        upgrade is a drop-in replacement and two majors load side by side; FileVersion and InformationalVersion keep the
        exact version. A target, so it reads the final Version, from the project file or the command line. -->
