@@ -342,8 +342,9 @@ function Add-RulesetPart([string]$Name, [bool]$Present, [string]$Fix = 'tools/Se
 # checks its required_checks answer names, from its .copier-answers.yml (the template's ADR-0064 and ADR-0903).
 function Get-RequiredContexts([string]$AnswersText) {
     function Read-Answer([string]$Key) {
-        $line = [regex]::Match($AnswersText, "(?m)^${Key}:[ \t]*([^\r\n]*?)[ \t]*\r?$")
-        if ($line.Success) { ($line.Groups[1].Value -replace '\s+#.*$', '').Trim().Trim('"', "'") }
+        # Copier folds a long answer onto indented lines after its first, which YAML joins with a space.
+        $line = [regex]::Match($AnswersText, "(?m)^${Key}:[ \t]*([^\r\n]*(?:\r?\n[ \t]+[^\r\n]*)*)")
+        if ($line.Success) { (($line.Groups[1].Value -replace '[ \t]*\r?\n[ \t]+', ' ') -replace '\s+#.*$', '').Trim().Trim('"', "'") }
     }
     $contexts = @('build-and-test', 'Markdown checks', 'Dependency review')
     if ((Read-Answer 'stack') -ceq 'dotnet' -and (Read-Answer 'nuget_package') -ceq 'true') { $contexts += 'reproducible-build' }
@@ -352,7 +353,8 @@ function Get-RequiredContexts([string]$AnswersText) {
     if (Read-Answer 'helm_chart') { $contexts += 'Helm chart' }
     $e2e = Read-Answer 'e2e_check'
     if ($e2e) { $contexts += $e2e }
-    foreach ($check in @("$(Read-Answer 'required_checks')" -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })) {
+    # A comma written twice, ,, is a comma in a check's name; each other comma separates two names.
+    foreach ($check in @([regex]::Matches("$(Read-Answer 'required_checks')", '(?:[^,]|,,)+') | ForEach-Object { $_.Value.Replace(',,', ',').Trim() } | Where-Object { $_ })) {
         if ($contexts -cnotcontains $check) { $contexts += $check }
     }
     $contexts
