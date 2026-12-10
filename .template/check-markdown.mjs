@@ -16,7 +16,9 @@ import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const HEADING = /^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$/;
-const FENCE = /^\s{0,3}(`{3,}|~{3,})(.*)$/;
+// A fence opens and closes at any indentation, so a fenced block indented under a list item, as CommonMark reads one
+// there, is skipped too.
+const FENCE = /^\s*(`{3,}|~{3,})(.*)$/;
 const INLINE_CODE = /`[^`]*`/g;
 const VENDORED = /(^|\/)vendor\//i;
 const ENTRY_FILE = /(^|\/)changelog\.d\/(?!README\.md$)[^/]+\.md$/i;

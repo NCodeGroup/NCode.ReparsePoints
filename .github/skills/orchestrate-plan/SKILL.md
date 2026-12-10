@@ -24,13 +24,13 @@ Extra instructions (may be empty): the request given after the command name
 Delegate execution to:
 
 - Claude Code: the `plan-executor` subagent.
-- Copilot CLI: the `plan-executor` custom agent (or the general-purpose subagent, with its model set through `/subagents`).
+- Copilot CLI: the `plan-executor` custom agent (or the general-purpose subagent, with its model set through `/subagents`). A session whose subagent tool can't start custom agents but takes a model, such as one the Copilot SDK hosts in VS Code, starts a general-purpose subagent on the model `.github/agents/plan-executor.agent.md` names on its `model:` line, told to follow that file's body after its front matter.
 - VS Code: the Implementer agent for your setup.
 
 Hand each re-plan to a subagent on the planning model, Opus, as ADR-0097 in `docs/decisions/project-template/` says:
 
 - Claude Code: the Agent tool, `subagent_type: general-purpose` and `model: opus`, told to follow the body of the installed `replan-step` command after its front matter, and that its worktree section is done, because the plan's folder is the absolute path you give it, so it works only there.
-- Copilot CLI: the `planning-stage` custom agent, told to follow the installed `replan-step` command.
+- Copilot CLI: the `planning-stage` custom agent, told to follow the installed `replan-step` command, or, in a session whose subagent tool can't start custom agents but takes a model, a general-purpose subagent on the model `.github/agents/planning-stage.agent.md` names, told the same.
 - VS Code: the Planner agent for your setup, the Copilot Planner or the Hybrid Planner, through the `runSubagent` tool.
 
 When this session can't start that subagent, stop before the re-plan, say that it wants Opus, and ask me to select Opus and run `/replan-step <step number>` myself.
