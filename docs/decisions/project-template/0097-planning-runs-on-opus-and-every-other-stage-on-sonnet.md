@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-06
+- **Amends:** 0003
 
 ## Context
 

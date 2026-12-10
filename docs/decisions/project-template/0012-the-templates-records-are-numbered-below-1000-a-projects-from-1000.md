@@ -1,6 +1,6 @@
 # 0012. The template's decision records are numbered below 1000, a project's from 1000
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 0900)
 - **Date:** 2026-11-01
 
 ## Context

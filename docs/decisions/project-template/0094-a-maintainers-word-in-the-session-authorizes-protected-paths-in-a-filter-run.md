@@ -1,6 +1,6 @@
 # 0094. A maintainer's word in the session authorizes protected paths in a filter run
 
-- **Status:** Accepted (amended by 0096)
+- **Status:** Accepted (amended by 0096 and 0901)
 - **Date:** 2026-12-05
 - **Amends:** 0033
 

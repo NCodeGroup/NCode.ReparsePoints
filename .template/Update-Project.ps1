@@ -153,9 +153,10 @@
     A project without a default_branch answer gets the branch origin/HEAD names, recorded only when it isn't main, so
     the workflows run on it and a library's README badges read it (the template's ADR-0060).
     When SECURITY.md, or the template's change to it that the update shows, says releases are immutable and a workflow
-    in .github/workflows runs on a release event or uploads release assets, whose releases the template's
-    tools/Set-RepositoryBaseline.ps1 leaves mutable, it says to delete or leave out that paragraph, also when the
-    project is already up to date (the template's ADR-0028).
+    in .github/workflows runs on a release event or uploads release assets, or .copier-answers.yml answers
+    mutable_releases: true, whose releases the template's tools/Set-RepositoryBaseline.ps1 leaves mutable, it says to
+    delete or leave out that paragraph, also when the project is already up to date (the template's ADR-0028 and
+    ADR-0903).
     With NCode Review, when .github/workflows/code-review.yml pins NCodeGroup/code-review before v1.5.0, passes no
     approve: true or passes approve: true without approver-private-key, or AGENTS.md's Landing section doesn't say
     draft: yes, it says what to change, to store the approver's key with tools/Enable-CodeReview.ps1
@@ -671,15 +672,17 @@ function Test-ReleaseAssetWorkflow([string]$Text) {
 
 # SECURITY.md's Verify a Release section says releases are immutable, which the template's
 # tools/Set-RepositoryBaseline.ps1 leaves off where a workflow runs on a release event or uploads release assets
-# (ADR-0028).
+# (ADR-0028), or where the project's .copier-answers.yml answers mutable_releases: true (ADR-0903).
 # The template's Adopt-Project.ps1 has a copy of this function; tests/Test-UpdateNotes.ps1 keeps the copies equal.
 function Get-ImmutableReleaseNote([bool]$Offered) {
     $says = (Test-Path -LiteralPath SECURITY.md) -and (Get-Content -LiteralPath SECURITY.md -Raw) -match '(?m)^Releases are immutable'
-    if (-not ($says -or $Offered) -or -not (Test-Path -LiteralPath .github/workflows)) { return }
-    $files = @(Get-ChildItem -LiteralPath .github/workflows -File | Where-Object { $_.Name -match '\.ya?ml$' -and (Test-ReleaseAssetWorkflow (Get-Content -LiteralPath $_.FullName -Raw)) } | ForEach-Object { ".github/workflows/$($_.Name)" })
-    if (-not $files) { return }
+    if (-not ($says -or $Offered)) { return }
+    $files = @(if (Test-Path -LiteralPath .github/workflows) { Get-ChildItem -LiteralPath .github/workflows -File | Where-Object { $_.Name -match '\.ya?ml$' -and (Test-ReleaseAssetWorkflow (Get-Content -LiteralPath $_.FullName -Raw)) } | ForEach-Object { ".github/workflows/$($_.Name)" } })
+    $mutable = (Test-Path -LiteralPath .copier-answers.yml) -and (Get-Answer 'mutable_releases') -eq 'true'
+    if (-not ($files.Count -or $mutable)) { return }
+    $why = @(if ($files.Count) { "$($files -join ', ') run on a release event or upload release assets, which an immutable release refuses once it is published" }; if ($mutable) { 'the mutable_releases answer in .copier-answers.yml is true' }) -join ', and '
     ''
-    "$(if ($says) { 'SECURITY.md says' } else { 'The template''s change to SECURITY.md above says' }) releases are immutable, but $($files -join ', ') run on a release event or upload release assets, which an immutable release refuses once it is published, so the template's tools/Set-RepositoryBaseline.ps1 leaves this repository's releases mutable (the template's ADR-0028, in docs/decisions/project-template/). $(if ($says) { 'Delete' } else { 'Leave out' }) the paragraph of its Verify a Release section that starts `"Releases are immutable`"."
+    "$(if ($says) { 'SECURITY.md says' } else { 'The template''s change to SECURITY.md above says' }) releases are immutable, but $why, so the template's tools/Set-RepositoryBaseline.ps1 leaves this repository's releases mutable (the template's ADR-0028$(if ($mutable) { ' and ADR-0903' }), in docs/decisions/project-template/). $(if ($says) { 'Delete' } else { 'Leave out' }) the paragraph of its Verify a Release section that starts `"Releases are immutable`"."
 }
 
 # tag-release.yml grants ci.yml only contents: read (ADR-0026). GitHub checks every job of a called workflow against
@@ -725,6 +728,97 @@ function Get-CiPermissionNote {
     if (-not $findings) { return }
     ''
     ".github/workflows/ci.yml asks for more than contents: read: $($findings -join '; '). .github/workflows/tag-release.yml runs ci.yml as a reusable workflow before it tags a release and grants it only contents: read, and GitHub fails that run as it starts when a job of ci.yml asks for more, whatever the job's if: says, so no release is tagged or published. Move each such job into a workflow of its own, such as .github/workflows/coverage.yml, and keep ci.yml's top-level permissions at contents: read (the template's ADR-0026, in docs/decisions/project-template/)."
+}
+
+# A workflow file's permissions: blocks: the workflow's own (Permissions) and each job's, with the workflow the job
+# calls (Uses). A block is a hashtable of scope to level; read-all and write-all give every scope, as *. Permissions is
+# $null where the workflow or the job sets none.
+function Get-WorkflowPermission([string]$Path) {
+    $workflow = [pscustomobject]@{ Permissions = $null; Jobs = [ordered]@{} }
+    $inJobs = $false
+    $jobIndent = -1
+    $keyIndent = -1
+    $job = $null
+    $owner = $null
+    $blockIndent = -1
+    foreach ($line in Get-Content -LiteralPath $Path) {
+        if ($line -notmatch '^(\s*)([\w-]+):\s*(.*?)\s*(?:#.*)?$') { continue }
+        $indent, $key, $value = $Matches[1].Length, $Matches[2], $Matches[3].Trim('''', '"')
+        if ($owner -and $indent -gt $blockIndent) { $owner.Permissions[$key] = $value; continue }
+        $owner = $null
+        if ($indent -eq 0) {
+            $inJobs = $key -eq 'jobs'
+            $jobIndent = -1
+            if ($key -ne 'permissions') { continue }
+            $target = $workflow
+        }
+        elseif (-not $inJobs) { continue }
+        elseif ($jobIndent -lt 0 -or $indent -le $jobIndent) {
+            $jobIndent = $indent
+            $keyIndent = -1
+            $job = [pscustomobject]@{ Permissions = $null; Uses = $null }
+            $workflow.Jobs[$key] = $job
+            continue
+        }
+        else {
+            if ($keyIndent -lt 0) { $keyIndent = $indent }
+            if ($indent -ne $keyIndent) { continue }
+            if ($key -eq 'uses') { $job.Uses = $value; continue }
+            if ($key -ne 'permissions') { continue }
+            $target = $job
+        }
+        $target.Permissions = @{}
+        if ($value -in 'read-all', 'write-all') { $target.Permissions['*'] = $value.Split('-')[0] }
+        elseif ($value) {
+            foreach ($pair in $value.Trim('{', '}', ' ') -split ',') {
+                if ($pair -match '^\s*[''"]?([\w-]+)[''"]?\s*:\s*[''"]?(\w+)[''"]?\s*$') { $target.Permissions[$Matches[1]] = $Matches[2] }
+            }
+        }
+        else { $owner = $target; $blockIndent = $indent }
+    }
+    $workflow
+}
+
+# A job that calls a workflow of this repository (uses: ./.github/workflows/<file>) has to grant each permission a job
+# of that workflow asks for: GitHub checks every called job against its caller as the run starts, whatever the job's
+# if: says, and refuses the whole run when one asks for more. A project-owned caller, such as a library's publish.yml,
+# lacks a permission a template-owned workflow it calls starts asking for when the project skips the template's hunk
+# that grants it. Get-CiPermissionNote covers tag-release.yml's call of ci.yml. A caller that sets no permissions, in
+# the job or its workflow, gets the repository's default, which the update can't read, so it is left out.
+function Get-CalledWorkflowPermissionNote {
+    if (-not (Test-Path -LiteralPath .github/workflows -PathType Container)) { return }
+    $rank = @{ none = 0; read = 1; write = 2 }
+    $findings = foreach ($file in Get-ChildItem -LiteralPath .github/workflows -File | Where-Object { $_.Name -match '\.ya?ml$' } | Sort-Object Name) {
+        $caller = Get-WorkflowPermission $file.FullName
+        foreach ($jobName in $caller.Jobs.Keys) {
+            $job = $caller.Jobs[$jobName]
+            if ("$($job.Uses)" -cnotmatch '^\./\.github/workflows/([A-Za-z0-9_.-]+\.ya?ml)\z') { continue }
+            $calledName = $Matches[1]
+            if ($file.Name -eq 'tag-release.yml' -and $calledName -eq 'ci.yml') { continue }
+            $calledPath = Join-Path $file.DirectoryName $calledName
+            if (-not (Test-Path -LiteralPath $calledPath -PathType Leaf)) { continue }
+            $granted = if ($null -ne $job.Permissions) { $job.Permissions } else { $caller.Permissions }
+            if ($null -eq $granted) { continue }
+            $called = Get-WorkflowPermission $calledPath
+            $missing = [ordered]@{}
+            foreach ($calledJob in $called.Jobs.Values) {
+                $asked = if ($null -ne $calledJob.Permissions) { $calledJob.Permissions } else { $called.Permissions }
+                if ($null -eq $asked) { continue }
+                foreach ($scope in @($asked.Keys | Sort-Object)) {
+                    $want = [int]$rank["$($asked[$scope])"]
+                    $have = if ($scope -ne '*' -and $granted.ContainsKey($scope)) { [int]$rank["$($granted[$scope])"] } else { [int]$rank["$($granted['*'])"] }
+                    if ($want -gt $have -and $want -gt [int]$rank["$($missing[$scope])"]) { $missing[$scope] = $asked[$scope] }
+                }
+            }
+            if (-not $missing.Count) { continue }
+            $list = @(foreach ($scope in $missing.Keys) { if ($scope -eq '*') { "$($missing[$scope])-all" } else { "${scope}: $($missing[$scope])" } }) -join ', '
+            "  .github/workflows/$($file.Name), job ${jobName}: add $list for .github/workflows/$calledName"
+        }
+    }
+    if (-not $findings) { return }
+    ''
+    'These jobs call a workflow of this repository and grant it less than its jobs ask for. GitHub checks every job of a called workflow against its caller''s permissions as the run starts, whatever the job''s if: says, and refuses the whole run when one asks for more, so none of its jobs runs. Add each permission named to the calling job''s permissions: block, or to its workflow''s top-level permissions: when the job has none. Where the template''s change to the caller is shown above, the hunk that grants it is required, not optional:'
+    $findings
 }
 
 # Calls the host's API and returns the HTTP status and the body. The status comes from the response's own status line
@@ -2273,6 +2367,7 @@ try {
     Get-ReleaseFollowerNote
     Get-CiCallNote
     Get-CiPermissionNote
+    Get-CalledWorkflowPermissionNote
     Get-ReleaseLineDocNote
     Get-CodeQLVisibilityNote $originRepository
     $offered = [bool]@($shown | Where-Object { $_.File -eq 'SECURITY.md' } | ForEach-Object Lines | Where-Object { $_ -match '^\s*\+Releases are immutable' }).Count
