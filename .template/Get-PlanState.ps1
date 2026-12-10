@@ -147,11 +147,12 @@
     build/Update-PublicApi.ps1 -Release, which leaves each file holding only #nullable enable, so /ship-plan stops
     before it lands a plan whose count isn't 0. Before 1.0, a library's rules let the whole public API stay in
     PublicAPI.Unshipped.txt, and the plan that releases 1.0.0 moves it.
-    unfiled counts the lines of PLAN.md's ## Follow-ups section, up to the next ## heading, that start with "- " or "* "
-    and don't end with a mark /ship-plan appends: an em dash, then "filed as #<number>" or "already tracked as
-    #<number>", either with <owner/repo> before the #, or "dropped". A line that says only None or Nothing doesn't
-    count. It is 0 without the section and - without a plan. next is ship-plan rather than finish-plan for a landed plan
-    while unfiled is above 0 and the Landing section's follow-ups isn't none, so /ship-plan files them.
+    unfiled counts the follow-ups of PLAN.md's ## Follow-ups section, up to the next ## heading: each line that starts
+    with "- " or "* ", read with the indented lines that follow it, whose last line doesn't end with a mark /ship-plan
+    appends: an em dash, then "filed as #<number>" or "already tracked as #<number>", either with <owner/repo> before
+    the #, or "dropped". A line that says only None or Nothing doesn't count. It is 0 without the section and - without
+    a plan. next is ship-plan rather than finish-plan for a landed plan while unfiled is above 0 and the Landing
+    section's follow-ups isn't none, so /ship-plan files them.
     analyses names the other worktrees under .claude/worktrees/ that hold no PLAN.md but an ANALYSIS.md, or whose newest
     commit's subject starts with "Record decision: ", as <name>=<title> sorted by name and joined by "; ", or -. The
     title is ANALYSIS.md's first # heading without an "Analysis:" prefix, else the subject after "Record decision: ".
@@ -160,7 +161,8 @@
     isn't finished; otherwise next names the open plans and analyses.
     protected is hook when protect is hook and Git runs .githooks/pre-push, host when GitHub requires pull
     requests into the default branch, no when it does not, unknown when the host or its CLI cannot say, and - without
-    a default branch.
+    a default branch; when protect is hook and Git doesn't run .githooks/pre-push, it is host when GitHub requires
+    pull requests into the default branch and hook-off otherwise, a missing default branch included.
 
 .PARAMETER Path
     A folder inside the repository. Defaults to the current folder.
@@ -316,12 +318,17 @@ function Get-UnshippedApi([string]$Folder, [string]$Release) {
     "$count"
 }
 
-# The number of follow-ups in a plan's ## Follow-ups section that /ship-plan has not filed, tracked or dropped.
+# The number of follow-ups in a plan's ## Follow-ups section that /ship-plan has not filed, tracked or dropped. A
+# follow-up is a line that starts with "- " or "* " and the indented lines that follow it, so its mark is read at the
+# end of its last line, where /ship-plan appends it.
 function Get-UnfiledFollowUps([string[]]$Lines) {
-    $count = 0; $inSection = $false
-    foreach ($line in $Lines) {
+    $count = 0; $inSection = $false; $last = $null
+    foreach ($line in @($Lines) + '## ') {
+        if ($null -ne $last -and "$line" -match '^\s+\S') { $last = "$line"; continue }
+        if ($null -ne $last -and $last -notmatch '\s\u2014\s(?:(?:filed as|already tracked as)\s+\S*#\d+|dropped)\s*$') { $count++ }
+        $last = $null
         if ("$line" -match '^## ') { $inSection = ("$line" -match '^## Follow-ups\s*$'); continue }
-        if ($inSection -and "$line" -match '^[-*] \S' -and "$line" -notmatch '^[-*] (?:none|nothing)\.?\s*$' -and "$line" -notmatch '\s\u2014\s(?:(?:filed as|already tracked as)\s+\S*#\d+|dropped)\s*$') { $count++ }
+        if ($inSection -and "$line" -match '^[-*] \S' -and "$line" -notmatch '^[-*] (?:none|nothing)\.?\s*$') { $last = "$line" }
     }
     $count
 }
@@ -445,6 +452,10 @@ function Get-Protected([string]$HostName, [string]$Default, [string]$Protect) {
     if ($Protect -eq 'hook') {
         $h = (& git rev-parse --git-path hooks 2>$null | Out-String).Trim()
         if ($h -and ((((Split-Path -Leaf $h) -eq '.githooks') -and (Test-Path -LiteralPath "$h/pre-push")) -or [bool]('pre-push', 'pre-push.legacy' | Where-Object { Select-String -LiteralPath "$h/$_" -SimpleMatch '.githooks/pre-push' -Quiet -ErrorAction Ignore }))) { return 'hook' }
+        # Under protect: hook with Git not running the hook, the answer is host when the host requires pull requests
+        # and hook-off otherwise, never unknown or no, which would blame gh or the host.
+        if ((Get-Protected $HostName $Default 'none') -eq 'host') { return 'host' }
+        return 'hook-off'
     }
     if ($Default -eq '-') { return '-' }
     if ($HostName -ne 'github' -or -not (Get-Command gh -ErrorAction SilentlyContinue)) { return 'unknown' }

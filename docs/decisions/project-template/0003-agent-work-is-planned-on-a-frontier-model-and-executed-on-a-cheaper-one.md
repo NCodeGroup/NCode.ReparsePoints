@@ -1,6 +1,6 @@
 # 0003. Agent work is planned on a frontier model and executed step by step on a cheaper one
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 0097)
 - **Date:** 2026-10-31
 
 ## Context
