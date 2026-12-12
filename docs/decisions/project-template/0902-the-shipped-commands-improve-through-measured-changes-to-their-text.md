@@ -1,6 +1,6 @@
 # 0902. The shipped commands improve through measured changes to their text
 
-- **Status:** Accepted (amended by 0905)
+- **Status:** Accepted (amended by 0905 and 0907)
 - **Date:** 2026-12-09
 
 ## Context

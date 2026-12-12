@@ -8,31 +8,31 @@
 .DESCRIPTION
     Reads the Git repository that contains the folder and prints one "key: value" line per fact, in a fixed order:
     folder, worktree, branch, push-branch, pr-branch, default, host, plan, issue, refs, feedback, release, steps,
-    reviewed, landing, pre-release, protected, ahead, behind, landed, pr, pr-branch-state, merge, tag, renumber,
-    releasing, conflicts, decision-renumber, rerender, changelog-format, changelog-version, changelog-backfill,
-    changelog-duplicates, changelog-entries, version-file, unshipped-api, published, issue-state, issue-states, unfiled,
-    dirty, plans, analyses and next. A fact that does not apply prints "-". With an origin remote, the script fetches
-    it, ignoring a failure, unless -NoFetch is given. The calls that wait on the network start together, each in a
-    runspace of its own: the fetch, git ls-remote for origin's tags, and, through gh's REST API (gh api, which works
-    where GitHub's GraphQL API is refused, as in a Claude Code cloud session), the pull request list, the branch
-    protection, each issue's state, the pull requests merged into the default branch most recently and the release.
-    The release check starts with them only when the clone already has the Release: tag, and otherwise once the fetch
-    shows origin has it. The script waits for the fetch before it reads origin's refs, and for each other call where it
-    uses the answer. landed is yes when HEAD is on the default branch, or when any of the branch's merged pull requests
-    has its merge commit there and its head holds HEAD, or has HEAD's tree while HEAD changes a file since it left the
-    default branch, so a new plan's empty commits on top of an earlier request's merge don't count. Before that check, a
-    merged request's head that the clone lacks, such as the merge of the default branch that GitHub's Update branch
-    makes, is fetched from refs/pull/<number>/head, which GitHub keeps after it deletes the branch, in one git fetch for
-    every such head, or one fetch per head when that fails, unless -NoFetch is given; a head still missing doesn't hold
-    HEAD. pr names that request, or else the newest one. merge is the commit that request merged as, when it merged.
-    When origin has a version tag on that commit other than the plan's Release: version, as when the release raised the
-    version past one another plan took first (the template's ADR-0081), release is the highest such tag, and tag is
-    present. issue is the plan's Issue: line, which names one issue or up to three separated by spaces; issue-states
-    gives each one's state as <reference>=<state>, and issue-state is OPEN while any of them is open, CLOSED when all
-    are closed, and unknown otherwise. refs is the plan's Refs: line, the issues it relates to without resolving them;
-    the script reads no state for them. feedback is the number on the plan's Pull request: line above its first ##
-    heading, written #<number>, in ASCII digits: the pull request whose feedback an /address-feedback run's plan
-    answers, or -. For such a plan, pr names that pull request and its state, read by its number (gh api
+    reviewed, landing, pre-release, protected, protected-paths, ahead, behind, landed, pr, pr-branch-state, merge, tag,
+    renumber, releasing, conflicts, decision-renumber, rerender, changelog-format, changelog-version,
+    changelog-backfill, changelog-duplicates, changelog-entries, version-file, unshipped-api, published, issue-state,
+    issue-states, unfiled, dirty, plans, analyses and next. A fact that does not apply prints "-". With an origin
+    remote, the script fetches it, ignoring a failure, unless -NoFetch is given. The calls that wait on the network
+    start together, each in a runspace of its own: the fetch, git ls-remote for origin's tags, and, through gh's REST
+    API (gh api, which works where GitHub's GraphQL API is refused, as in a Claude Code cloud session), the pull request
+    list, the branch protection, each issue's state, the pull requests merged into the default branch most recently and
+    the release. The release check starts with them only when the clone already has the Release: tag, and otherwise once
+    the fetch shows origin has it. The script waits for the fetch before it reads origin's refs, and for each other call
+    where it uses the answer. landed is yes when HEAD is on the default branch, or when any of the branch's merged pull
+    requests has its merge commit there and its head holds HEAD, or has HEAD's tree while HEAD changes a file since it
+    left the default branch, so a new plan's empty commits on top of an earlier request's merge don't count. Before that
+    check, a merged request's head that the clone lacks, such as the merge of the default branch that GitHub's Update
+    branch makes, is fetched from refs/pull/<number>/head, which GitHub keeps after it deletes the branch, in one git
+    fetch for every such head, or one fetch per head when that fails, unless -NoFetch is given; a head still missing
+    doesn't hold HEAD. pr names that request, or else the newest one. merge is the commit that request merged as, when
+    it merged. When origin has a version tag on that commit other than the plan's Release: version, as when the release
+    raised the version past one another plan took first (the template's ADR-0081), release is the highest such tag, and
+    tag is present. issue is the plan's Issue: line, which names one issue or up to three separated by spaces;
+    issue-states gives each one's state as <reference>=<state>, and issue-state is OPEN while any of them is open,
+    CLOSED when all are closed, and unknown otherwise. refs is the plan's Refs: line, the issues it relates to without
+    resolving them; the script reads no state for them. feedback is the number on the plan's Pull request: line above
+    its first ## heading, written #<number>, in ASCII digits: the pull request whose feedback an /address-feedback run's
+    plan answers, or -. For such a plan, pr names that pull request and its state, read by its number (gh api
     "repos/{owner}/{repo}/pulls/<number>") in place of the branch's own, and conflicts is -. Its next names the stage to
     run, then address-feedback <number> once its steps are done and reviewed, which pushes the fixes to that pull
     request's branch and replies, never ship-plan, wait or finish-plan; once that pull request is merged or closed, next
@@ -125,6 +125,15 @@
     either didn't happen, unknown when Git can't say or the version isn't one a command can take, and - where
     conflicts is -. next is ship-plan rather than wait while a pull request is open and rerender names a version, so
     /ship-plan merges the default branch in and renders the plan's answers again at it.
+    protected-paths names the protected paths the branch changes since it left origin's default branch, as the
+    Protected paths changed: list /ship-plan writes names them: each path edited by hand first, then each copy the
+    repository's own generator writes, with " (regenerated)" after it, joined by ", "; none when it changes none,
+    unknown when Git can't say, and - where conflicts is -. A protected path is a file in a folder named .github,
+    .gitlab, .template, .claude, .githooks, .husky, .vscode or build, a file the workflow's protected-path rule names,
+    such as AGENTS.md or package.json, or a .props, .targets or .csproj file, matched ignoring case. A copy is a file
+    workflow/Install-HybridWorkflow.ps1 writes, under .claude/commands, .claude/agents, .github/agents, .github/prompts
+    or .github/skills, or as .template/Get-PlanState.ps1, at the root or under template/, in a repository that holds
+    that installer and workflow/templates, as the project template does (the template's ADR-0096).
     changelog-format is keep-a-changelog when the changelog has a ## [Unreleased] or ## [<version>] heading, other when
     it has neither, and missing without the file; changelog-version is its newest release, with a leading v when the
     plan's Release: version has one, or -. changelog-backfill names the version tags merged into HEAD, shaped like
@@ -556,6 +565,39 @@ function Get-AnswersVersion([string]$Rev) {
     ''
 }
 
+# The protected paths the branch changes since it left origin/<Default>: each path edited by hand, then each copy the
+# repository's own generator writes, with " (regenerated)" after it, each group in Git's order, joined by ', '; none
+# when there is none, or unknown when Git can't say. The folders and names are the ones the protected-path rule in
+# workflow/templates/_protected-paths.md lists, matched ignoring case: a change to that rule changes them too. A copy
+# is a file workflow/Install-HybridWorkflow.ps1 writes, in a repository that holds it and workflow/templates.
+function Get-ProtectedPaths([string]$Default) {
+    $base = (& git merge-base HEAD "origin/$Default" 2>$null | Out-String).Trim()
+    if ($LASTEXITCODE -or -not $base) { return 'unknown' }
+    $changed = @(& git -c core.quotePath=false diff --name-only --no-renames $base HEAD 2>$null)
+    if ($LASTEXITCODE) { return 'unknown' }
+    $generator = @(& git ls-tree --name-only HEAD -- workflow/Install-HybridWorkflow.ps1 workflow/templates 2>$null)
+    if ($LASTEXITCODE) { return 'unknown' }
+    $generates = $generator.Count -eq 2
+    $folders = '.github', '.gitlab', '.template', '.claude', '.githooks', '.husky', '.vscode', 'build'
+    $names = 'AGENTS.md', 'CLAUDE.md', '.mcp.json', '.copier-answers.yml', 'Makefile', 'Dockerfile', '.npmrc',
+        'nuget.config', '.gitlab-ci.yml', 'Jenkinsfile', 'azure-pipelines.yml', '.pre-commit-config.yaml', '.gitattributes',
+        '.gitmodules', 'global.json', 'package.json', 'package-lock.json', 'pnpm-lock.yaml', 'yarn.lock',
+        'packages.lock.json', 'requirements.txt', 'pyproject.toml', 'poetry.lock', 'go.mod', 'go.sum', 'Gemfile',
+        'Gemfile.lock', 'Cargo.toml', 'Cargo.lock'
+    $hand = [Collections.Generic.List[string]]::new()
+    $copies = [Collections.Generic.List[string]]::new()
+    foreach ($path in @($changed | ForEach-Object { "$_" } | Where-Object { $_ })) {
+        $parts = $path -split '/'
+        $leaf = $parts[-1]
+        $inFolder = @($parts | Select-Object -SkipLast 1 | Where-Object { $_ -in $folders }).Count -gt 0
+        if (-not ($inFolder -or $leaf -in $names -or $leaf -match '\.(props|targets|csproj)\z')) { continue }
+        if ($generates -and $path -cmatch '^(template/)?(\.claude/(commands|agents)/|\.github/(agents|prompts|skills)/|\.template/Get-PlanState\.ps1\z)') { $copies.Add("$path (regenerated)") }
+        else { $hand.Add($path) }
+    }
+    $all = @($hand) + @($copies)
+    if ($all.Count) { $all -join ', ' } else { 'none' }
+}
+
 # The calls Start-Concurrent started, so the script's finally can stop any that a step never received.
 $concurrentCalls = [Collections.Generic.List[object]]::new()
 
@@ -929,6 +971,8 @@ try {
     if ($default -ne '-' -and $branch -ne $default -and $landed -eq 'no' -and $feedback -eq '-') { $decisionRenumber = if ($behind -eq '0') { 'none' } else { Get-DecisionRenumber $default } }
     $rerender = '-'
     if ($default -ne '-' -and $branch -ne $default -and $landed -eq 'no' -and $feedback -eq '-') { $rerender = if ($behind -eq '0') { 'none' } else { Get-AnswersRerender $default } }
+    $protectedPaths = '-'
+    if ($default -ne '-' -and $branch -ne $default -and $landed -eq 'no' -and $feedback -eq '-') { $protectedPaths = Get-ProtectedPaths $default }
 
     # Release published on the host
     $published = '-'
@@ -1045,6 +1089,7 @@ try {
     Write-Output "landing: $landing"
     Write-Output "pre-release: $preRelease"
     Write-Output "protected: $protected"
+    Write-Output "protected-paths: $protectedPaths"
     Write-Output "ahead: $ahead"
     Write-Output "behind: $behind"
     Write-Output "landed: $landed"
