@@ -122,7 +122,7 @@ The [passing criteria](https://www.bestpractices.dev/en/criteria/0), 67 in all.
 | `static_analysis_fixed` | MUST | yes | no | **Check**: Met when no confirmed finding of medium or higher severity is open: Security > Code scanning with `tool:CodeQL` shows none, and Scorecard's alerts there are posture checks, not code findings. Name any finding dismissed as won't fix. List the closed alerts by reason (Security > Code scanning with `tool:CodeQL is:closed`) and name each one closed as won't fix with its rationale; write 'none dismissed' only when there is none. |
 | `static_analysis_often` | SUGGESTED | yes | no | **Check**: Met while CodeQL runs on every pull request; Scorecard also runs on every push to the default branch and weekly. |
 | `dynamic_analysis` | SUGGESTED | no | no | **Check**: Met when a fuzzer, property tests or a test suite with 80% branch coverage runs before each release: read the branch rate with the Coverage check; `.\.template\Update-Project.ps1 -Data @{ coverage_gate = $true }` makes CI enforce it and makes the tests `tag-release.yml` runs before each release one. |
-| `dynamic_analysis_unsafe` | SUGGESTED | yes | no | **N/A**: C# is memory-safe; it applies only to `unsafe` code. |
+| `dynamic_analysis_unsafe` | SUGGESTED | yes | no | **Check**: N/A while the Unsafe code check finds no `unsafe` code the project builds, since C# is otherwise memory-safe. With `unsafe` code, Unmet until a dynamic tool, such as a fuzzer, runs that code before each release with a check that detects memory errors, such as an out-of-bounds write; a Met names the tool and where it runs. |
 | `dynamic_analysis_enable_assertions` | SUGGESTED | no | no | **Check**: Met when the tests that run before a release run with assertions on: the test framework's own (xUnit `Assert`, pytest `assert`, Pester `Should`) always are, and the code's own (`Debug.Assert`, Python `assert`) are while the tests run in a build that keeps them (.NET `Debug`, not `Release`; Python without `-O`). Unmet is the honest answer when no tests run before a release, or they run only on an optimized build that strips the code's assertions. Never leave it `?`: the site counts an unanswered SUGGESTED criterion as incomplete, which holds passing below 100%. |
 | `dynamic_analysis_fixed` | MUST | yes | no | **N/A**: while no dynamic analysis runs; then Met when its confirmed findings are fixed. |
 
@@ -213,7 +213,7 @@ The [silver criteria](https://www.bestpractices.dev/en/criteria/1), 55 in all.
 | Criterion | Req | N/A | URL | Answer and evidence |
 | --- | --- | --- | --- | --- |
 | `static_analysis_common_vulnerabilities` | MUST | yes | no | **Check**: CodeQL's `security-extended` queries, while `.github/workflows/codeql.yml` runs them. |
-| `dynamic_analysis_unsafe` | MUST | yes | no | **N/A**: C# is memory-safe; it applies only to `unsafe` code. |
+| `dynamic_analysis_unsafe` | MUST | yes | no | **Check**: N/A while the Unsafe code check finds no `unsafe` code the project builds, since C# is otherwise memory-safe. With `unsafe` code, Unmet until a dynamic tool, such as a fuzzer, runs that code before each release with a check that detects memory errors, such as an out-of-bounds write; a Met names the tool and where it runs. |
 
 ## Gold
 
@@ -290,6 +290,7 @@ The Check rows depend on these. Run them at the commit you answer for, and cite 
 - **Leaked credentials** (`no_leaked_credentials`): `gitleaks git --log-opts="--all" .` scans every commit, and Security > Secret scanning shows GitHub's own findings.
 - **Cryptography** (the `crypto_*` criteria): `git grep -n -i -E "crypt|cipher|hmac|md5|sha1|random"` in the project's own code. Nothing but hashes used as identifiers, such as a SHA-256 fingerprint, makes the cryptography criteria N/A.
 - **Network and TLS** (`crypto_used_network`, `crypto_tls12`, `crypto_certificate_verification`, `crypto_verification_private`): `git grep -n "http://"` finds a plain HTTP address other than localhost, and `git grep -n -i -E "rejectUnauthorized|NODE_TLS_REJECT_UNAUTHORIZED|ServerCertificateCustomValidationCallback|SkipCertificateCheck|verify=False|SslProtocols"` finds verification turned off or an old protocol pinned.
+- **Unsafe code** (`dynamic_analysis_unsafe`): `git grep -n -w unsafe -- "*.cs"` and `git grep -n -i AllowUnsafeBlocks -- "*.csproj" "*.props" "*.targets"` in the project's own code; an `unsafe` block, method or type in code the project builds, or `AllowUnsafeBlocks` set to `true`, is `unsafe` code, while a comment or a string that only holds the word isn't.
 - **A build** (`build` and the silver `build_*` criteria): a build makes the files users run, such as a compile or a bundle; a typecheck or a lint isn't one.
 - **Regression tests** (`regression_tests_added50`, `tests_are_added`): read the changelog's `### Fixed` entries and the pull request titles of the last six months and name each fix with its test; N/A only when none fixed a bug.
 - **Responses** (`report_responses`, `enhancement_responses`, `maintained`): the bug reports and enhancement requests of the last 2 to 12 months were answered, and the latest release and merges are recent.
