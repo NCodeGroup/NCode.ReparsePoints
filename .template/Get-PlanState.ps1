@@ -45,7 +45,8 @@
     default branch or a detached HEAD. The pull request list is read for pr-branch. When pr-branch isn't the branch
     itself, a request counts for pr only when it holds this plan's commits: its head commit is in this clone, isn't on
     the default branch, and is in HEAD's history or holds HEAD; the requests other plans opened from the same branch are
-    left out.
+    left out. A request closed without merging counts only when it holds this plan's commits too, so one an earlier plan
+    left on a branch of the same name is left out.
     pr-branch-state says whether origin's copy of pr-branch can take this plan: new when origin has no such branch; ours
     when its tip holds this plan's commits, as above; landed when its tip is on the default branch; else unknown when
     GitHub's pull requests can't be read; else busy <number> when a request from it is open; else landed when its tip is
@@ -98,6 +99,7 @@
     releasing. A project that keeps its entries in changelog.d/ names that version only on the pull request. A
     planner raises a new plan's version from it, and renumber counts it with origin's tags, or, where it is unknown,
     the newest version the script could read.
+    next is none, saying to write that line, when PLAN.md is there but has no "# Plan: <title>" line; plan is then -.
     next is ship-plan rather than wait while a pull request is open and renumber isn't -, so /ship-plan renumbers the
     plan.
     next is review-plan-diff while reviewed isn't current, unless the plan has landed and isn't an /address-feedback
@@ -181,6 +183,11 @@
     from the remote refs and commits the last fetch left. Every worktree of a repository shares those refs, so a second
     call for another worktree needs no fetch of its own.
 
+.PARAMETER ProtectedPathsList
+    Print only the Markdown list /ship-plan writes under the Protected paths changed: line of a pull request's
+    description, from the protected-paths value: one "- " bullet per path, the path in backticks and " (regenerated)"
+    after each regenerated copy, or the one bullet "- none". Prints nothing and exits 1 when that value is unknown.
+
 .EXAMPLE
     .\Get-PlanState.ps1
 
@@ -188,7 +195,7 @@
     .\Get-PlanState.ps1 -Path .claude/worktrees/csv-export -NoFetch
 #>
 [CmdletBinding()]
-param([string]$Path = '.', [switch]$NoFetch)
+param([string]$Path = '.', [switch]$NoFetch, [switch]$ProtectedPathsList)
 $ErrorActionPreference = 'Stop'
 
 function Read-Lines([string]$File) {
@@ -682,7 +689,8 @@ try {
     $plan = '-'; $issue = '-'; $related = '-'; $feedback = '-'; $release = '-'; $steps = '-'; $reviewed = '-'; $unfiled = '-'
     $done = 0; $total = 0; $open = 0; $escalated = @(); $failed = @()
     $planFile = Join-Path $folder 'PLAN.md'
-    if (Test-Path -LiteralPath $planFile) {
+    $planFound = Test-Path -LiteralPath $planFile
+    if ($planFound) {
         $lines = Read-Lines $planFile
         foreach ($line in $lines) { if ($line -match '^# Plan:\s*(.+)$') { $plan = $Matches[1].Trim(); break } }
         foreach ($line in $lines) { if ($line -match '^Issue:\s*(\S.*)$') { $issue = $Matches[1].Trim(); break } }
@@ -847,7 +855,11 @@ try {
                     if (-not $chosen) {
                         # A push branch carries other plans' pull requests too: count only those that hold this plan's
                         # commits.
-                        $own = if ($feedback -eq '-' -and $prBranch -ne $branch) { @($requests | Where-Object { Test-PlanCommit $_.Head $default }) } else { $requests }
+                        # A request closed without merging counts only when it holds this plan's commits, so one an
+                        # earlier plan left on a branch of the same name names no pull request.
+                        $own = if ($feedback -eq '-' -and $prBranch -ne $branch) { @($requests | Where-Object { Test-PlanCommit $_.Head $default }) }
+                        elseif ($feedback -eq '-') { @($requests | Where-Object { $_.State -ne 'CLOSED' -or (Test-PlanCommit $_.Head $default) }) }
+                        else { $requests }
                         if ($own.Count) { $chosen = $own[0] }
                     }
                     if ($chosen) {
@@ -1058,6 +1070,7 @@ try {
         elseif (($releasePolicy -ne 'none' -and $release -ne '-' -and $tag -ne 'present') -or $published -eq 'no' -or $issueState -eq 'OPEN' -or ($policy['follow-ups'] -ne 'none' -and $unfiled -gt 0)) { $next = 'ship-plan' }
         else { $next = 'finish-plan' }
     }
+    elseif ($planFound) { $next = 'none PLAN.md has no "# Plan: <title>" line: make it the first line' }
     else {
         # A worktree made from the default branch has landed nothing before its plan is written: finish only a branch
         # that moved since it was created, or, where Git keeps no reflog for it, whose pull request merged.
@@ -1072,6 +1085,14 @@ try {
         else { $next = 'none no plan in this folder' }
     }
 
+    if ($ProtectedPathsList) {
+        if ($protectedPaths -eq 'unknown') { [Console]::Error.WriteLine("protected-paths is unknown: Git can't say which files the branch changes."); exit 1 }
+        if ($protectedPaths -in '-', 'none') { '- none'; return }
+        foreach ($entry in $protectedPaths -split ', ') {
+            if ($entry -cmatch '^(.+) \(regenerated\)\z') { "- ``$($Matches[1])`` (regenerated)" } else { "- ``$entry``" }
+        }
+        return
+    }
     Write-Output "folder: $folder"
     Write-Output "worktree: $worktree"
     Write-Output "branch: $branch"

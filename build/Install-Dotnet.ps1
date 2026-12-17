@@ -22,6 +22,10 @@
     latest release for this machine; it holds the .NET runtime too. Adds only its shared/<framework>/<version> folders,
     and skips a version that is already there.
 
+    Once the SDK is installed, and unless -Channel names the runtimes, it puts -InstallDir first on PATH for the rest
+    of the session it runs in, so build/Get-TestRuntimes.ps1 runs this installation's dotnet: a caller that runs it in
+    its own session and keeps PATH itself removes that entry afterwards, or runs it in a child pwsh instead.
+
     CI doesn't run it: the .github/actions/install-dotnet action installs the same SDK and runtimes with
     actions/setup-dotnet. Run it as an administrator or with sudo when .NET is installed system-wide.
 

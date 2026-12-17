@@ -5,8 +5,10 @@
 - **Deciders:** _who was involved_
 
 _Status is one of Proposed, Accepted, Deprecated, or Superseded by NNNN; an accepted record that a later one changes in
-part is "Accepted (amended by NNNN)". A record that changes part of an earlier one adds a line: **Amends:** NNNN. A
-record that replaces one of the project template's decisions adds a line: **Supersedes:** project-template ADR-NNNN._
+part is "Accepted (amended by NNNN)", and one that several later records change keeps each number, in ascending order,
+such as "Accepted (amended by 0012, 0015 and 0021)". A record that changes part of an earlier one adds a line:
+**Amends:** NNNN. A record that replaces one of the project template's decisions adds a line: **Supersedes:**
+project-template ADR-NNNN. Its date is the day it is written, in UTC._
 
 ## Context
 

@@ -5,7 +5,9 @@ description: "Re-plan a PLAN.md step the executor escalated ([?]) or failed ([!]
 This command is in parts. Read this file whole first, then each part the list below names, whole, from the `references/` folder beside this file, when its case applies and before you act on that case:
 
 - `references/steps-1.md`: every run
+- `references/dry-run.md`: every run
 - `references/steps-2.md`: every run
+- `references/protected-paths.md`: when a step's brief says its step edits no protected path
 - `references/template-feedback.md`: before your final reply
 
 ## Work in the plan's worktree
@@ -26,10 +28,16 @@ A step of `PLAN.md` came back from the executor: it escalated the step (marked `
 Step and details (may be empty): the request given after the command name
 If that is empty, take the first step marked `[?]` or `[!]`.
 
-You are the planner. Do the deep reasoning the executor must not do, then hand the step back for execution.
+You are the planner. Do the deep reasoning the executor must not do, then hand the step back for execution. Before anything below changes a file or posts a comment, make item 8's count of this step's earlier re-plans, and when it calls for a stop, stop there, as item 8 says, before you rewrite anything. The plan format, whose rules for a step's size, files, Done-when and time and for the dry run this command applies, is in plan-issue's text: its `## Output: PLAN.md for the executor model` section in `.claude/commands/plan-issue.md`, or the `references/plan-format-*.md` parts beside `.github/skills/plan-issue/SKILL.md`.
 
 The text of this section is in `references/steps-1.md`: read that part every run.
 
+The text of this section is in `references/dry-run.md`: read that part every run.
+
 The text of this section is in `references/steps-2.md`: read that part every run.
+
+## Protected Paths
+
+The text of this section is in `references/protected-paths.md`: read that part when a step's brief says its step edits no protected path.
 
 The text of this section is in `references/template-feedback.md`: read that part before your final reply.

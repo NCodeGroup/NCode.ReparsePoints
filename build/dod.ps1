@@ -16,6 +16,8 @@
     2. Format: dotnet csharpier check ., when .config/dotnet-tools.json names CSharpier; fails with the command that
        fixes it.
     3. Decisions: .template/Test-AdrIndex.ps1 checks that docs/decisions/README.md indexes every decision record.
+       README, for a library: .template/Test-Readme.ps1 then checks the README's layout, as CI's Check the README
+       layout step does.
     4. Markdown: node .template/check-markdown.mjs checks each relative link and heading anchor in the Markdown files
        Git lists, as CI's Markdown checks job does. Node.js comes from PATH, or from .template/Use-Node.ps1 where the
        project has it; without it, or outside a Git working tree, the stage is skipped, saying why.
@@ -25,11 +27,12 @@
     6. Test: every test project, without building again, writing TRX results to artifacts/test-results; -Filter
        narrows the run, and a filter that matches no test fails it.
     7. Coverage: with the coverage_gate answer, the Test stage collects coverage, and .template/Test-Coverage.ps1 fails
-       below 90% of the statements or 80% of the branches; skipped with -Filter and while no *.Tests project exists.
+       below 90% of the statements or 80% of the branches; skipped with -Filter or -SkipCoverage and while no *.Tests
+       project exists.
     8. Pack: for a library (the nuget_package answer), every packable project into artifacts/packages, with its symbols.
 
-    -Fast is the local gate: Debug, no pack, no test results, and advisories as warnings; the Format and Markdown
-    stages run there too. CI runs the full gate.
+    -Fast is the local gate: Debug, no pack, no test results, and advisories as warnings; the Format, README and
+    Markdown stages run there too. CI runs the full gate.
 
 .PARAMETER Fast
     Build in Debug and skip the pack stage.
@@ -37,6 +40,10 @@
 .PARAMETER Filter
     A dotnet test filter expression, such as FullyQualifiedName~OrderStore, to run only the tests it matches. A filter
     that matches no test fails the stage instead of passing with nothing run.
+
+.PARAMETER SkipCoverage
+    Leave out the Coverage stage and the coverage the Test stage collects for it, such as on a machine whose platform
+    lacks what some tests need, so they skip and the statement coverage falls below the minimum.
 
 .EXAMPLE
     ./build/dod.ps1
@@ -47,7 +54,8 @@
 [CmdletBinding()]
 param(
     [switch]$Fast,
-    [string]$Filter
+    [string]$Filter,
+    [switch]$SkipCoverage
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -56,7 +64,7 @@ try {
     $configuration = if ($Fast) { 'Debug' } else { 'Release' }
     $answers = if (Test-Path -LiteralPath .copier-answers.yml) { [IO.File]::ReadAllText((Join-Path $root '.copier-answers.yml')) } else { '' }
     $library = $answers -match '(?m)^nuget_package:\s*true\s*$'
-    $coverage = $answers -match '(?m)^coverage_gate:\s*true\s*$' -and -not $Filter
+    $coverage = $answers -match '(?m)^coverage_gate:\s*true\s*$' -and -not $Filter -and -not $SkipCoverage
 
     function Invoke-Stage([string]$Name, [scriptblock]$Command) {
         "== $Name"
@@ -71,6 +79,9 @@ try {
     if (Test-Path -LiteralPath .config/dotnet-tools.json) { Invoke-Stage 'Tools' { dotnet tool restore } }
     if ((Test-Path -LiteralPath .config/dotnet-tools.json) -and (Get-Content -Raw -LiteralPath .config/dotnet-tools.json) -match '(?i)"csharpier"') { Invoke-Stage 'Format' { dotnet csharpier check . ; if ($LASTEXITCODE) { 'Run: dotnet csharpier format .' } } }
     Invoke-Stage 'Decisions' { pwsh -NoProfile -File .template/Test-AdrIndex.ps1 }
+    # CI's Check the README layout step runs the same check for a library, so a README whose rendered blocks drifted
+    # fails here first.
+    if ($library) { Invoke-Stage 'README' { pwsh -NoProfile -File .template/Test-Readme.ps1 } }
     # CI's required Markdown checks job runs the same check (the template's ADR-0064), so a broken relative link or
     # heading anchor fails here first.
     Invoke-Stage 'Markdown' {

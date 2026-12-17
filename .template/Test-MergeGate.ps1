@@ -18,6 +18,10 @@
     an up-to-date branch, and also beside a merge queue that merges one pull request at a time, which tests each pull
     request on the default branch as it merges (the template's ADR-0904).
 
+    In the template's own repository, which holds copier.yml and no .copier-answers.yml, the required checks are the
+    checks its rulesets require: each is present when required from GitHub Actions and missing when required from
+    another app or from any app, and the required checks part is missing when the rulesets require none.
+
     The last line is the summary: "merge gate: complete", "merge gate: incomplete (<n> missing: <parts>[; <m> not
     readable: <parts>])", "merge gate: unreadable (<why>)", "merge gate: unenforceable (<why>)" for a repository whose
     plan gives it no ruleset, or "merge gate: not required (<why>)" under merge: person, the default. The exit code is 0
@@ -339,7 +343,9 @@ function Add-RulesetPart([string]$Name, [bool]$Present, [string]$Fix = 'tools/Se
     else { Add-Part $Name 'missing' "no active ruleset on $branch has it; $Fix" }
 }
 # The jobs the template renders for the repository, the end-to-end check its e2e_check answer names and, once each, the
-# checks its required_checks answer names, from its .copier-answers.yml (the template's ADR-0064 and ADR-0903).
+# checks its required_checks answer names, from its .copier-answers.yml (the template's ADR-0064 and ADR-0903). The
+# template's own repository, which holds copier.yml and no .copier-answers.yml, renders no project, so part 10 doesn't
+# call this there: it checks each check that repository's rulesets require against GitHub Actions instead.
 function Get-RequiredContexts([string]$AnswersText) {
     function Read-Answer([string]$Key) {
         # Copier folds a long answer onto indented lines after its first, which YAML joins with a space.
@@ -386,10 +392,28 @@ Add-RulesetPart 'merge queue' ([bool]@($rules | Where-Object type -eq 'merge_que
 $oneAtATime = [bool]@(Get-RuleParameters 'merge_queue' | Where-Object { [int]$_.max_entries_to_merge -eq 1 }).Count
 Add-RulesetPart 'required checks on an up-to-date branch' ($oneAtATime -or [bool]@(Get-RuleParameters 'required_status_checks' | Where-Object { $_.strict_required_status_checks_policy -eq $true }).Count) 'run tools/Set-RepositoryBaseline.ps1 with -RequireChecks'
 
+# GitHub Actions' app id: a required check counts only when the ruleset requires it from the app that reports it.
+$actionsAppId = 15368
 # Part 10: the jobs the template renders, each required from GitHub Actions (the template's ADR-0064).
 $answers = Get-RepositoryFile '.copier-answers.yml'
 if ($answers.Why) { Add-Part 'required checks' 'not readable' $answers.Why }
-elseif ($answers.Missing) { Add-Part 'required checks' 'not readable' "no .copier-answers.yml names the repository's stack, so the gate can't tell which checks it needs" }
+elseif ($answers.Missing) {
+    # The template's own repository renders no project, so it holds copier.yml and no .copier-answers.yml: each check
+    # its ruleset requires is the gate's, required from GitHub Actions.
+    $template = Get-RepositoryFile 'copier.yml'
+    if ($template.Why) { Add-Part 'required checks' 'not readable' $template.Why }
+    elseif ($template.Missing) { Add-Part 'required checks' 'not readable' "no .copier-answers.yml names the repository's stack, so the gate can't tell which checks it needs" }
+    elseif ($rulesetsWhy) { Add-Part 'required checks' 'not readable' $rulesetsWhy }
+    else {
+        $required = @(Get-RuleParameters 'required_status_checks' | ForEach-Object { @($_.required_status_checks) } | Where-Object { $_ })
+        if (-not $required.Count) { Add-Part 'required checks' 'missing' "no active ruleset on $branch requires a check" }
+        foreach ($check in $required) {
+            $id = $check.integration_id
+            if ($id -eq $actionsAppId) { Add-Part "required check $($check.context)" 'present' }
+            else { Add-Part "required check $($check.context)" 'missing' "required from $(if ($null -eq $id) { 'any app, not GitHub Actions' } else { "app $id" })" }
+        }
+    }
+}
 else {
     $contexts = @(Get-RequiredContexts $answers.Text)
     $checks = @(Get-RuleParameters 'required_status_checks' | ForEach-Object { @($_.required_status_checks) } | Where-Object { $_ })
@@ -400,7 +424,7 @@ else {
         if (-not $found.Count) {
             Add-Part $name 'missing' "not required; run tools/Set-RepositoryBaseline.ps1 -Repo $Repository from a project-template clone, which requires each check .copier-answers.yml implies once its job is on $branch"
         }
-        elseif (@($found | Where-Object { $_.integration_id -eq 15368 }).Count) { Add-Part $name 'present' }
+        elseif (@($found | Where-Object { $_.integration_id -eq $actionsAppId }).Count) { Add-Part $name 'present' }
         else {
             $id = $found[0].integration_id
             Add-Part $name 'missing' "required from $(if ($null -eq $id) { 'any app, not GitHub Actions' } else { "app $id" })"

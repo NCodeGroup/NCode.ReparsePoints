@@ -70,7 +70,7 @@ When a stage leaves `next` as it was, stop: the stage made no progress.
 
 Reply to each thread, whatever its verdict, and to each other item whose verdict isn't `none`, after the push, so a `fix` can name its commit: `git log --format=%h -1 --grep "Plan step <n>:" "<start>..HEAD"` finds the commit of a step in this run, never one of the same number from the branch's earlier plan. A `fix` whose `## Feedback` line names a commit before `<start>` instead of a step names the commit that line gives.
 
-- `fix`: `Autopilot: fixed in <commit>`, then what changed, in a sentence.
+- `fix`: `Autopilot: fixed in <commit>`, or `Autopilot: fixed in <commit>, <commit> and <commit>` in step order for an item several steps fix, each found by its own lookup, then what changed, in a sentence; for an item whose claims split, then `Not changed:` and the reason for the rest in two or three sentences, naming the file, test or convention that shows it.
 - `decline`: `Autopilot: not changed`, then the reason in two or three sentences, naming the file, test or convention that shows it. Say it plainly and never as a refusal to listen.
 - `answer`: `Autopilot:` and the answer, with the file and line it rests on. On a thread a review bot the `landing` line's `review-bots` names started, such as an NCode Review finding that only asks a question, the reply starts `Autopilot: not changed` and then gives the answer, so `run-feedback`'s Land the Pull Request can resolve the thread once the bot approves the head.
 - `ask`: `Autopilot: this needs a decision from the maintainer:` and the question, with the options.

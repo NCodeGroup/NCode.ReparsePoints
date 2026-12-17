@@ -1,6 +1,6 @@
 # 0020. A GitHub project is scored by OpenSSF Scorecard
 
-- **Status:** Accepted (amended by 0022, 0025, 0034, 0035, 0037, 0041, 0044, 0054, 0056 and 0086)
+- **Status:** Accepted (amended by 0022, 0025, 0034, 0035, 0037, 0041, 0044, 0054, 0056, 0086 and 0911)
 - **Date:** 2026-11-14
 
 ## Context

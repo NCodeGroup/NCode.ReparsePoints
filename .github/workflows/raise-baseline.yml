@@ -69,6 +69,7 @@ jobs:
         if: steps.tag.outputs.version
         with:
           ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
           persist-credentials: false
       - name: Raise the baseline
         id: baseline
@@ -81,7 +82,9 @@ jobs:
           "set=$(([bool]$set).ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
       # nuget.org lists the version now, but the default branch may have moved on while the raise step waited for
       # it, and a branch made from the older commit would undo the newer commits' changes, which GitHub refuses for
-      # a workflow file. So the raise is made again on the default branch as it is now.
+      # a workflow file. So the raise is made again on the default branch as it is now. The checkout and this fetch
+      # keep the whole history: the pack of a raise to a new major version computes a Nerdbank.GitVersioning
+      # version, which a shallow history lacks the commits for.
       - name: Fetch the default branch as it is now
         if: steps.baseline.outputs.set == 'true'
         shell: pwsh
@@ -90,7 +93,7 @@ jobs:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           $auth = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("x-access-token:$env:GH_TOKEN"))
-          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" fetch --quiet --depth=1 origin $env:DEFAULT_BRANCH
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" fetch --quiet origin $env:DEFAULT_BRANCH
           if ($LASTEXITCODE) { throw "git fetch failed with exit code $LASTEXITCODE." }
           git reset --quiet --hard FETCH_HEAD
           if ($LASTEXITCODE) { throw "git reset failed with exit code $LASTEXITCODE." }

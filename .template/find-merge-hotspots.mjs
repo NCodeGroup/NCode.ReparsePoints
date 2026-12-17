@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Marcin Polewski
+// SPDX-License-Identifier: MIT
+
 // Lists the files the merges into the default branch change most, and the files that merges of the default branch
 // into another branch conflicted in, so a high-churn file can take the paved path the template's ADR-0904 gives it.
 // Usage: node .template/find-merge-hotspots.mjs [--merges <n>] [--branch <ref>]
