@@ -1,4 +1,4 @@
-Fill in `<renumber>`, `<number>` (`<renumber>` without a leading `v`), `<major>` (`<renumber>`'s major version) and the step number `<N>`.
+Fill in `<renumber>`, `<number>` (`<renumber>` without a leading `v`), `<major>` (`<renumber>`'s major version) and the step number `<N>`. When `<major>` is the major version `version.json` holds, as in a pre-release project's move to another `0.y.z`, leave out the Change's sentence that starts `When <major> is higher`.
 
     ### [ ] <N>. Set version.json to <renumber>
     - Files: `version.json` (edit)

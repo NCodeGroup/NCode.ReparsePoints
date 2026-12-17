@@ -10,7 +10,7 @@
    - Nothing awaits an answer.
    - The head's checks pass, as `run-issues`' Checks on the Head says.
    - The approval the default branch's rules require is in for the head, as `run-issues`' The Required Approval says.
-   - The line runs, as `run-issues`' Stop the Line item 4 says, under every `merge` value: while it is stopped, the run holds the recommendation back and keeps checking as Watch the Pull Request says, without a time limit.
+   - The line runs, as `run-issues`' Stop the Line item 4 says, under every `merge` value: while it is stopped, the run holds the recommendation back, unless this pull request is one that fixes the line, as that item defines it, and keeps checking as Watch the Pull Request says, without a time limit.
 
    Post the recommendation as item 9 says. Its list of what was left also names each protected path the pull request changes. Then keep watching the pull request, as Watch the Pull Request says: each later check judges, fixes and answers what comes after the recommendation, as item 9 says, until the pull request merges or closes, or the wait limit passes with nothing to answer, 24 hours or the hours of the request's `wait:<hours>` word, counted from the recommendation or from the last check that found something awaiting an answer. When it merges, hand `ship-plan` and `finish-plan` to subagents as `run-issues`' Run Each Issue item 3 says, confirm the merge commit under `merge=auto` as the last paragraph of this change says, and end the run. When it closes, or the wait limit passes, end the run as the bullets below say. Under `run-epic`, whose later passes watch the pull request in their own actions, end the run at the recommendation instead:
    - Start no further check.

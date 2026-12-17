@@ -69,6 +69,8 @@ function ConvertTo-CoveragePath([string]$Name, [string]$Source) {
     if (-not [IO.Path]::IsPathRooted($path) -and $Source) { $path = Join-Path $Source $path }
     if ([IO.Path]::IsPathRooted($path)) { $path = [IO.Path]::GetRelativePath($Root, $path) }
     $path = $path.Replace('\', '/')
+    # A file outside the repository's root, such as the sources a package brings, isn't the project's code.
+    if ([IO.Path]::IsPathRooted($path) -or $path -eq '..' -or $path.StartsWith('../')) { return $null }
     $parts = $path -split '/'
     $folders = if ($parts.Count -gt 1) { $parts[0..($parts.Count - 2)] } else { @() }
     foreach ($folder in $folders) {

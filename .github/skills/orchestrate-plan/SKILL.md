@@ -26,6 +26,7 @@ This command coordinates: it hands the work to other commands and checks their r
 Execute `PLAN.md` as its coordinator. You verify every result; a subagent on the planning model re-plans each step that comes back, and a cheaper, faster subagent makes every edit.
 
 Extra instructions (may be empty): the request given after the command name
+When the first word of that text names a folder under `.claude/worktrees/`, it names the plan's worktree, as the worktree section reads it: leave that word out of the extra instructions.
 
 Delegate execution to:
 

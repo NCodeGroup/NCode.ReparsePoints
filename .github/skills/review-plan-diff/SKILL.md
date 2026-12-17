@@ -4,7 +4,8 @@ description: "Review the executor's work against PLAN.md and queue fix steps"
 ---
 This command is in parts. Read this file whole first, then each part the list below names, whole, from the `references/` folder beside this file, when its case applies and before you act on that case:
 
-- `references/steps.md`: every run
+- `references/steps-1.md`: every run
+- `references/steps-2.md`: every run
 - `references/template-feedback.md`: before your final reply
 
 ## Work in the plan's worktree
@@ -23,8 +24,9 @@ From here on, `<plan folder>` is the repository root: run every command there, D
 Review the changes made while executing `PLAN.md`.
 
 Compare against (may be empty): the request given after the command name
-If empty, use `git merge-base HEAD origin/<default>`, where `<default>` is the default branch: what follows `origin/` in the output of `git symbolic-ref --short refs/remotes/origin/HEAD`, or `main` when that fails. Without an `origin` remote, use the parent of the first commit whose message starts with "Plan step" or "Re-plan step". After a renumber step has merged the default branch in, the merge base is the merged commit, so the diff holds only this plan's work.
+When the first word of that text names a folder under `.claude/worktrees/`, it names the plan's worktree, as the worktree section reads it: leave that word out and compare against what remains. If nothing remains, use `git merge-base HEAD origin/<default>`, where `<default>` is the default branch: what follows `origin/` in the output of `git symbolic-ref --short refs/remotes/origin/HEAD`, or, when that fails, of the same command run again after `git remote set-head origin --auto`, or `main` when that fails too. Without an `origin` remote, use the parent of the first commit whose message starts with "Plan step" or "Re-plan step". After a renumber step has merged the default branch in, the merge base is the merged commit, so the diff holds only this plan's work.
 
-The text of this section is in `references/steps.md`: read that part every run.
+The text of this section is in `references/steps-1.md`: read that part every run.
+The text of this section is in `references/steps-2.md`: read that part every run.
 
 The text of this section is in `references/template-feedback.md`: read that part before your final reply.

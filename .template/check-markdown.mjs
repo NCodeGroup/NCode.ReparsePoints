@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Marcin Polewski
+// SPDX-License-Identifier: MIT
+
 // Checks the project's Markdown: every relative link in a Markdown file Git tracks or would add points to a file that
 // exists, and a link with a # anchor into a Markdown file to one of its headings, as GitHub makes the anchor. Fenced
 // code, inline code and links with a scheme, such as https: or mailto:, are skipped. The "Markdown checks" job of

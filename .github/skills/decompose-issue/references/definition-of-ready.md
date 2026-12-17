@@ -7,4 +7,4 @@ A story is ready to plan when it meets the Definition of Ready, as ADR-0042 in `
 5. Every decision it needs is recorded in `docs/decisions/`, or is a story of its own that blocks it.
 6. It fits one plan: one worktree, one pull request and at most one release.
 
-A bug's outcome is the behavior it should have, and its acceptance the reproduction that then passes. A fact is missing only when the issue's text leaves it unclear: a small, plain issue needs no section for each.
+A bug's outcome is the behavior it should have, and its acceptance the reproduction that then passes. A fact is missing only when the issue's text leaves it unclear: a small, plain issue needs no section for each. An issue that takes a dependency version younger than the cooldown the project's rules set for a new version is ready only when its plan can carry the exception those rules give; otherwise it waits until the date the version is old enough.

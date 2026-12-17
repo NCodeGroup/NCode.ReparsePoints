@@ -1,6 +1,6 @@
 # 0038. The template's scripts carry the template's copyright and license
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 0910)
 - **Date:** 2026-11-25
 - **Amends:** 0027, where a project has it
 

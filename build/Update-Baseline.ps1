@@ -12,11 +12,12 @@
     every file already holds the version or a later one. When it raises a project's baseline to a new major version, it
     removes the baseline suppressions (IsBaselineSuppression true, PKV006 and PKV007) from the
     CompatibilitySuppressions.xml beside the project, which match nothing once the baseline is that major's first
-    release, keeps the others, and deletes the file when none is left. It adds a ### Changed entry under
-    ## [Unreleased] of a Keep a Changelog file with a release section, in place of any baseline entry an earlier run
-    left there, and never touches a release section; in a project that keeps its entries in changelog.d/, as
-    changelog.d/README.md there says, it writes the entry to changelog.d/<date>-baseline-<version>.md instead and leaves
-    the changelog as it is. It prints the version it set, or nothing.
+    release, keeps the others, and deletes the file when none is left. It adds a ### Changed entry under ## [Unreleased]
+    of a Keep a Changelog file with a release section, in place of any baseline entry an earlier run left there, and
+    never touches a release section; in a project that keeps its entries in changelog.d/, as changelog.d/README.md there
+    says, it writes the entry to changelog.d/<date>-baseline-<version>.md instead, in place of each earlier baseline
+    entry file that the newest version tag's tree lacks, since no release published it, and leaves the changelog as it
+    is. It prints the version it set, or nothing.
 
     With -RegenerateSuppressions, after a raise to a new major version, it packs each packable project the raise
     reached it for once with ApiCompatGenerateSuppressionFile=true, which needs the .NET SDK; raise-baseline.yml
@@ -67,6 +68,19 @@ function Test-Bom([string]$Path) {
     $bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF
 }
 
+# Runs git in $Root and returns the command, its exit code, its output lines and what it printed to standard error,
+# so a caller tells a failed read, which it can name in a warning, from a read that found nothing.
+function Read-Git([string[]]$GitArguments) {
+    $output = @(& git -C $Root @GitArguments 2>&1)
+    $code = $LASTEXITCODE
+    [pscustomobject]@{
+        Command  = "git $($GitArguments -join ' ')"
+        ExitCode = $code
+        Lines    = [string[]]@($output | Where-Object { $_ -isnot [Management.Automation.ErrorRecord] } | ForEach-Object { "$_" })
+        Error    = (@($output | Where-Object { $_ -is [Management.Automation.ErrorRecord] } | ForEach-Object { "$_".Trim() }) -join ' ')
+    }
+}
+
 if ($Version -notmatch '^v?([0-9]+\.[0-9]+\.[0-9]+)\z') {
     throw "'$Version' isn't a stable version such as 1.4.0 or v1.4.0: a prerelease is never a baseline."
 }
@@ -100,7 +114,8 @@ foreach ($candidate in $candidates) {
             $value = $m.Groups[2].Value
             $parsed = $null
             if (-not [System.Management.Automation.SemanticVersion]::TryParse($value, [ref]$parsed)) {
-                Write-Warning "${relative}: PackageValidationBaselineVersion '$value' isn't a version; left as it is."
+                if (-not $value.Trim()) { Write-Warning "${relative}: PackageValidationBaselineVersion is empty, which keeps this package from the solution-wide baseline: remove that empty element once nuget.org lists the package; left as it is." }
+                else { Write-Warning "${relative}: PackageValidationBaselineVersion '$value' isn't a version; left as it is." }
                 return $m.Value
             }
             if ($parsed -ge $targetVersion) { return $m.Value }
@@ -246,6 +261,32 @@ if ($RegenerateSuppressions) {
 $entryFolder = Join-Path $Root 'changelog.d'
 $entryWritten = $false
 if (Test-Path -LiteralPath (Join-Path $entryFolder 'README.md') -PathType Leaf) {
+    # An earlier raise's entry file names another baseline: replace each one the newest version tag's tree lacks,
+    # since no release published it; a release published each one that tree holds, so it stays. With no version tag,
+    # or a newest one whose tree has no changelog.d folder, no release published any. Only a failed Git read leaves
+    # Git unable to say: then each earlier file stays, and the warning names the command and what Git printed.
+    $published = $null
+    $read = Read-Git @('tag', '--list', '--sort=-version:refname')
+    if (-not $read.ExitCode) {
+        $newestTag = @($read.Lines | Where-Object { $_ -cmatch '^v?[0-9]+\.[0-9]+\.[0-9]+\z' })[0]
+        if (-not $newestTag) { $published = [string[]]@() }
+        else {
+            $read = Read-Git @('ls-tree', '--name-only', $newestTag, '--', 'changelog.d/')
+            if (-not $read.ExitCode) { $published = $read.Lines }
+        }
+    }
+    if ($null -eq $published) {
+        $printed = if ($read.Error) { ": $($read.Error)" } else { '' }
+        Write-Warning "Couldn't read which changelog.d entry files a release published: $($read.Command) failed with exit code $($read.ExitCode)$printed; left each earlier baseline entry file as it is."
+    }
+    else {
+        foreach ($earlier in @(Get-ChildItem -LiteralPath $entryFolder -File -Filter '*-baseline-*.md')) {
+            if ("changelog.d/$($earlier.Name)" -cnotin $published) {
+                Remove-Item -LiteralPath $earlier.FullName
+                Write-Host "Removed changelog.d/$($earlier.Name), an earlier raise's entry that no release published."
+            }
+        }
+    }
     $entryName = "$(Get-Date -AsUTC -Format yyyyMMdd)-baseline-$target.md"
     [IO.File]::WriteAllText((Join-Path $entryFolder $entryName), "### Changed`n`n- Package validation compares each package with the published $target package.`n", [Text.UTF8Encoding]::new($false))
     Write-Host "Wrote the changelog entry to changelog.d/$entryName."

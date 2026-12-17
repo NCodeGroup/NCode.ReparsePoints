@@ -10,6 +10,8 @@ This command is in parts. Read this file whole first, then each part the list be
 - `references/task-4.md`: every run
 - `references/task-5.md`: every run
 - `references/task-6.md`: every run
+- `references/task-7.md`: every run
+- `references/task-8.md`: every run
 - `references/push-branch.md`: every run
 - `references/protected-paths.md`: when the extra instructions say `protected-paths`
 - `references/renumber-step.md`: when item 2 appends this section's step to the plan
@@ -48,6 +50,8 @@ The text of this section is in `references/task-3.md`: read that part every run.
 The text of this section is in `references/task-4.md`: read that part every run.
 The text of this section is in `references/task-5.md`: read that part every run.
 The text of this section is in `references/task-6.md`: read that part every run.
+The text of this section is in `references/task-7.md`: read that part every run.
+The text of this section is in `references/task-8.md`: read that part every run.
 
 ## The Push Branch
 

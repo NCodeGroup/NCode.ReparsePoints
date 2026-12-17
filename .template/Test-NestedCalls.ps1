@@ -1,0 +1,141 @@
+# Copyright (c) 2026 Marcin Polewski
+# SPDX-License-Identifier: MIT
+
+<#
+.SYNOPSIS
+    Name each call nested in another call's arguments in C# files, which the C# conventions forbid.
+
+.DESCRIPTION
+    From the project template; template updates replace this file. Parses each C# file with the Roslyn C# parser
+    PowerShell ships for Add-Type, so it needs no .NET SDK, no build and no package. In the arguments of each call,
+    new expression and base or this constructor call, it names each call and each new expression an argument holds,
+    also inside an operand, an interpolation hole, a collection or an assertion's argument, and looks no further into
+    what it named: a call nested there is named under the call that holds it. A lambda or anonymous method passed as
+    an argument is left alone, and so is nameof(...), which the compiler evaluates.
+    Each site prints as "<path>:<line>:<column>: <the nested expression> in an argument of <the outer call>", the path
+    relative to -Root.
+    Without -Base it reads each *.cs file under each -Path entry, a file or a folder, outside bin and obj folders.
+    With -Base it reads only the *.cs files that differ from that commit, as git diff <Base> shows them, uncommitted
+    changes and untracked files included, and names only the sites on lines that differ, so a review of a change sees
+    that change's sites alone.
+    Prints "Nested calls: none" and exits 0 when there is no site, also when there is no C# file to read,
+    "Nested calls: <n> found" and exits 1 when there is one, and exits 2 with the reason when it can't read what it
+    was given, such as a -Path or -Root that doesn't exist, a git command that fails or no C# parser in PowerShell.
+
+.PARAMETER Path
+    The files and folders to read. Defaults to -Root. Not used with -Base.
+
+.PARAMETER Base
+    The commit to compare with, such as origin/main or a merge base: only the changed lines' sites are named.
+
+.PARAMETER Root
+    The repository root. Defaults to the folder above this script's.
+
+.EXAMPLE
+    ./.template/Test-NestedCalls.ps1
+
+.EXAMPLE
+    ./.template/Test-NestedCalls.ps1 -Base origin/main
+#>
+[CmdletBinding()]
+param(
+    [string[]]$Path,
+    [string]$Base,
+    [string]$Root = (Split-Path -Parent $PSScriptRoot)
+)
+$ErrorActionPreference = 'Stop'
+
+if (-not (Test-Path -LiteralPath $Root -PathType Container)) { "No such folder: $Root"; exit 2 }
+$Root = (Resolve-Path -LiteralPath $Root).ProviderPath
+$parser = Join-Path $PSHOME 'Microsoft.CodeAnalysis.CSharp.dll'
+if (-not (Test-Path -LiteralPath $parser -PathType Leaf)) { "No C# parser: PowerShell has no $parser"; exit 2 }
+Add-Type -Path $parser
+$syntax = 'Microsoft.CodeAnalysis.CSharp.Syntax'
+$invocationType = "$syntax.InvocationExpressionSyntax" -as [type]
+$creationType = "$syntax.BaseObjectCreationExpressionSyntax" -as [type]
+$functionType = "$syntax.AnonymousFunctionExpressionSyntax" -as [type]
+$argumentListType = "$syntax.ArgumentListSyntax" -as [type]
+
+# Whether a node is nameof(...), which the parser reads as a call.
+function Test-NameOf($Node) {
+    $Node -is $invocationType -and $Node.Expression.ToString() -ceq 'nameof'
+}
+
+# The outermost calls and new expressions in an argument's expression, outside lambdas and nameof(...).
+function Find-NestedCall($Node) {
+    if ($Node -is $functionType -or (Test-NameOf $Node)) { return }
+    if ($Node -is $invocationType -or $Node -is $creationType) { $Node; return }
+    foreach ($child in $Node.ChildNodes()) { Find-NestedCall $child }
+}
+
+# The name a site gives the call whose argument list holds it.
+function Get-CallName($Call) {
+    if ($Call -is $invocationType) { return $Call.Expression.ToString() }
+    if ($Call -is $creationType) {
+        if ($Call.PSObject.Properties['Type']) { return "new $($Call.Type)" }
+        return 'new()'
+    }
+    if ($Call.PSObject.Properties['ThisOrBaseKeyword']) { return $Call.ThisOrBaseKeyword.ValueText }
+    $Call.Type.ToString()
+}
+
+# Each file to read, relative to -Root, with the numbers of its changed lines, or $null to name every site in it.
+$files = [ordered]@{}
+if ($Base) {
+    # Fixed prefixes keep the +++ b/<path> lines read below, whatever diff.noprefix or diff.mnemonicPrefix sets.
+    $diff = @(git -C $Root -c core.quotePath=false diff --relative --unified=0 --no-color --no-ext-diff --src-prefix=a/ --dst-prefix=b/ --diff-filter=d $Base -- '*.cs')
+    if ($LASTEXITCODE) { "git diff $Base failed with exit code $LASTEXITCODE."; exit 2 }
+    $current = $null
+    foreach ($line in $diff) {
+        if ($line -cmatch '^\+\+\+ b/(.+)$') {
+            $current = $Matches[1].TrimEnd("`t")
+            $files[$current] = [Collections.Generic.HashSet[int]]::new()
+        } elseif ($current -and $line -cmatch '^@@ -\S+ \+([0-9]+)(?:,([0-9]+))? @@') {
+            $start = [int]$Matches[1]
+            $count = if ($Matches[2]) { [int]$Matches[2] } else { 1 }
+            for ($n = $start; $n -lt $start + $count; $n++) { [void]$files[$current].Add($n) }
+        }
+    }
+    $untracked = @(git -C $Root -c core.quotePath=false ls-files --others --exclude-standard -- '*.cs')
+    if ($LASTEXITCODE) { "git ls-files failed with exit code $LASTEXITCODE."; exit 2 }
+    foreach ($file in $untracked) { $files[$file] = $null }
+} else {
+    if (-not $Path) { $Path = @($Root) }
+    foreach ($entry in $Path) {
+        if (-not (Test-Path -LiteralPath $entry)) { "No such file or folder: $entry"; exit 2 }
+        $found = if (Test-Path -LiteralPath $entry -PathType Leaf) { Get-Item -LiteralPath $entry }
+        else { Get-ChildItem -LiteralPath $entry -Recurse -File -Filter '*.cs' | Where-Object { $_.FullName -notmatch '[\\/](bin|obj)[\\/]' } }
+        foreach ($item in @($found | Where-Object { $_.Extension -eq '.cs' })) {
+            $files[[IO.Path]::GetRelativePath($Root, $item.FullName).Replace('\', '/')] = $null
+        }
+    }
+}
+
+$options = [Microsoft.CodeAnalysis.CSharp.CSharpParseOptions]::new([Microsoft.CodeAnalysis.CSharp.LanguageVersion]::Preview)
+$sites = [Collections.Generic.List[string]]::new()
+foreach ($file in @($files.Keys)) {
+    $text = Get-Content -Raw -LiteralPath (Join-Path $Root $file)
+    if ($null -eq $text) { $text = '' }
+    $changed = $files[$file]
+    $tree = [Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree]::ParseText($text, $options, $file)
+    foreach ($list in @($tree.GetRoot().DescendantNodes() | Where-Object { $_ -is $argumentListType })) {
+        if (Test-NameOf $list.Parent) { continue }
+        foreach ($argument in $list.Arguments) {
+            foreach ($nested in @(Find-NestedCall $argument.Expression)) {
+                $span = $nested.GetLocation().GetLineSpan()
+                $first = $span.StartLinePosition.Line + 1
+                $last = $span.EndLinePosition.Line + 1
+                if ($null -ne $changed -and -not @($first..$last | Where-Object { $changed.Contains($_) }).Count) { continue }
+                $shown = $nested.ToString() -replace '\s+', ' '
+                if ($shown.Length -gt 80) { $shown = $shown.Substring(0, 77) + '...' }
+                $column = $span.StartLinePosition.Character + 1
+                $sites.Add("${file}:${first}:${column}: $shown in an argument of $(Get-CallName $list.Parent)")
+            }
+        }
+    }
+}
+
+foreach ($site in $sites) { $site }
+if ($sites.Count) { "Nested calls: $($sites.Count) found"; exit 1 }
+'Nested calls: none'
+exit 0
