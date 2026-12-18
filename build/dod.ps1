@@ -16,8 +16,8 @@
     2. Format: dotnet csharpier check ., when .config/dotnet-tools.json names CSharpier; fails with the command that
        fixes it.
     3. Decisions: .template/Test-AdrIndex.ps1 checks that docs/decisions/README.md indexes every decision record.
-       README, for a library: .template/Test-Readme.ps1 then checks the README's layout, as CI's Check the README
-       layout step does.
+       README, for a library: .template/Test-Readme.ps1 then checks the README's layout; CI checks it only here, through
+       this stage.
     4. Markdown: node .template/check-markdown.mjs checks each relative link and heading anchor in the Markdown files
        Git lists, as CI's Markdown checks job does. Node.js comes from PATH, or from .template/Use-Node.ps1 where the
        project has it; without it, or outside a Git working tree, the stage is skipped, saying why.
@@ -79,8 +79,7 @@ try {
     if (Test-Path -LiteralPath .config/dotnet-tools.json) { Invoke-Stage 'Tools' { dotnet tool restore } }
     if ((Test-Path -LiteralPath .config/dotnet-tools.json) -and (Get-Content -Raw -LiteralPath .config/dotnet-tools.json) -match '(?i)"csharpier"') { Invoke-Stage 'Format' { dotnet csharpier check . ; if ($LASTEXITCODE) { 'Run: dotnet csharpier format .' } } }
     Invoke-Stage 'Decisions' { pwsh -NoProfile -File .template/Test-AdrIndex.ps1 }
-    # CI's Check the README layout step runs the same check for a library, so a README whose rendered blocks drifted
-    # fails here first.
+    # A library's README and package readmes follow the template's layout, which CI checks only here, through this gate.
     if ($library) { Invoke-Stage 'README' { pwsh -NoProfile -File .template/Test-Readme.ps1 } }
     # CI's required Markdown checks job runs the same check (the template's ADR-0064), so a broken relative link or
     # heading anchor fails here first.

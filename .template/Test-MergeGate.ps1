@@ -24,9 +24,9 @@
 
     The last line is the summary: "merge gate: complete", "merge gate: incomplete (<n> missing: <parts>[; <m> not
     readable: <parts>])", "merge gate: unreadable (<why>)", "merge gate: unenforceable (<why>)" for a repository whose
-    plan gives it no ruleset, or "merge gate: not required (<why>)" under merge: person, the default. The exit code is 0
-    for complete or not required, 1 for incomplete or unenforceable, and 2 for unreadable: nothing missing, but
-    something not readable.
+    plan gives it no ruleset, or "merge gate: not required (<why>)" under merge: person, the default when the line is
+    missing. The exit code is 0 for complete or not required, 1 for incomplete or unenforceable, and 2 for unreadable:
+    nothing missing, but something not readable.
 
     It warns (Write-Warning, the exit code unchanged) when AGENTS.md's Landing section says release: none and the
     container_dockerfile answer names a Dockerfile: no release publishes the images then, and the template renders no
@@ -422,7 +422,7 @@ else {
         if ($rulesetsWhy) { Add-Part $name 'not readable' $rulesetsWhy; continue }
         $found = @($checks | Where-Object { $_.context -ceq $context })
         if (-not $found.Count) {
-            Add-Part $name 'missing' "not required; run tools/Set-RepositoryBaseline.ps1 -Repo $Repository from a project-template clone, which requires each check .copier-answers.yml implies once its job is on $branch"
+            Add-Part $name 'missing' "not required; run tools/Set-RepositoryBaseline.ps1 -Repo $Repository from a project-template clone, which requires each check .copier-answers.yml implies once its job is on $branch; when CI runs that job under another name, rename the job to $context, and require $context before merging the rename, since its pull request can't report the old name"
         }
         elseif (@($found | Where-Object { $_.integration_id -eq $actionsAppId }).Count) { Add-Part $name 'present' }
         else {

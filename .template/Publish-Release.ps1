@@ -70,6 +70,11 @@
     .github/workflows/publish-chart.yml instead, the same way; with both, publish-image.yml starts publish-chart.yml
     itself once every image is recorded (the template's ADR-0076).
 
+    A re-run of the job, which GitHub numbers as a later attempt in GITHUB_RUN_ATTEMPT, finds the release an earlier
+    attempt published: it starts each of these workflows that has no run on the tag yet, as its read of the workflow's
+    runs on the tag says, so a re-run after a dispatch that failed publishes the packages. A read of the runs that fails
+    stops it, naming the call.
+
     With -Fold it moves the entry files that releases published into the changelog instead (see -Fold), and with -Notes
     it writes a version's notes to a file (see -Notes).
 
@@ -114,11 +119,14 @@
 .PARAMETER Fold
     Fold the entry files that releases published into the changelog (the template's ADR-0081), and exit without tagging
     or publishing, under any release policy. Each version tag merged into HEAD that has changelog.d/README.md and no
-    release heading in the changelog, and that isn't below 1.0.0 in a pre-release: untracked project, gets a section,
-    `## [<number>] - <date>` dated by the tagged commit, with the notes its release published, placed in version order
-    above the first older section, with its link line. The entry files it took in and the `## [Unreleased]` lines it
-    took in are deleted. It writes the working tree and commits nothing, so a person runs it in a pull request of its
-    own. -WhatIf prints the releases and files and changes nothing. It prints `Nothing to fold.` when there is none.
+    release heading in the changelog, and that isn't below 1.0.0 in a pre-release: untracked project or in a changelog
+    whose release headings name a stable version and none below it, gets a section, `## [<number>] - <date>` dated by
+    the tagged commit, with the notes its release published, placed in version order above the first older section, with
+    its link line. The entry files it took in and the `## [Unreleased]` lines it took in are deleted. It writes the
+    working tree and commits nothing, so a person runs it in a pull request of its own. -WhatIf prints the releases and
+    files and changes nothing. It prints `Nothing to fold.` when there is none.
+    Without the changelog, it creates one, with the preamble and ## [Unreleased] a new changelog gets and, under
+    pre-release: untracked, the pre-release line, once it has something to fold into it.
     Under release: none, where no merge releases anything, it also folds each entry file no release published, one HEAD
     has and the commit of the newest version tag merged into HEAD lacks (a tag below 1.0.0 doesn't count in a
     pre-release: untracked project), into ## [Unreleased], merged with the entries there under one heading per group,
@@ -674,8 +682,16 @@ function Invoke-ChangelogFold {
     [CmdletBinding(SupportsShouldProcess)]
     param()
     $path = Join-Path $root $changelogName
-    if (-not (Test-Path -LiteralPath $path -PathType Leaf) -or -not (Test-Path -LiteralPath (Join-Path $root $entryMarker) -PathType Leaf)) { 'Nothing to fold.'; return }
-    $original = [IO.File]::ReadAllText($path)
+    if (-not (Test-Path -LiteralPath (Join-Path $root $entryMarker) -PathType Leaf)) { 'Nothing to fold.'; return }
+    # The template renders no changelog, so a project that keeps entry files may have none yet: the fold starts one as
+    # the planning commands do, with the pre-release line before [Unreleased] under pre-release: untracked, and writes
+    # it only when it folds something into it.
+    $created = -not (Test-Path -LiteralPath $path -PathType Leaf)
+    $original = if (-not $created) { [IO.File]::ReadAllText($path) } else {
+        (@('# Changelog', '', 'All notable changes to this project will be documented in this file.', '', 'The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).', '') +
+            @(if ($untracked) { 'Until the first stable release, the [Unreleased] section describes the product as it is, not its changes.'; '' }) +
+            @('## [Unreleased]', '')) -join "`n"
+    }
     $newline = if ($original.Contains("`r`n")) { "`r`n" } else { "`n" }
     $lines = [Collections.Generic.List[string]]::new([string[]]@($original -split '\r?\n'))
 
@@ -683,12 +699,16 @@ function Invoke-ChangelogFold {
     if ($LASTEXITCODE) { throw "Can't list the tags merged into HEAD (git tag exited $LASTEXITCODE)." }
     $versionTags = @($merged | Where-Object { $_ -cmatch $versionTagPattern } | Sort-Object { [version]($_ -replace '^v') })
     $listed = @($lines | ForEach-Object { if ($_ -cmatch '^## \[?v?(?<number>[0-9]+\.[0-9]+\.[0-9]+)\]?( - \S+)?( \[YANKED\])?\s*\z') { $Matches.number } })
+    # A tag below 1.0.0 gets no section under pre-release: untracked, nor once the changelog's release headings name a
+    # stable version and none below it, as after the plan that ended the pre-release moved its catalog into that
+    # version's section.
+    $stableFirst = @($listed | Where-Object { [version]$_ -ge [version]'1.0.0' }).Count -and -not @($listed | Where-Object { [version]$_ -lt [version]'1.0.0' }).Count
 
     $folds = [Collections.Generic.List[object]]::new()
     foreach ($tag in $versionTags) {
         $number = $tag -replace '^v'
         if ($listed -ccontains $number) { continue }
-        if ($untracked -and [version]$number -lt [version]'1.0.0') { continue }
+        if (($untracked -or $stableFirst) -and [version]$number -lt [version]'1.0.0') { continue }
         if (-not (Test-EntryLayout $tag)) { continue }
         $sha = (& git rev-parse "$tag^{commit}")
         if ($LASTEXITCODE) { throw "Can't read the commit of the tag $tag (git rev-parse exited $LASTEXITCODE)." }
@@ -820,7 +840,9 @@ function Invoke-ChangelogFold {
     }
 
     while ($lines.Count -and $lines[$lines.Count - 1] -match '^\s*$') { $lines.RemoveAt($lines.Count - 1) }
+    if ($created) { "$changelogName doesn't exist yet: the fold creates it." }
     if ($PSCmdlet.ShouldProcess($changelogName, 'Fold')) {
+        if ($created) { New-Item -ItemType Directory -Force -Path (Split-Path -Parent $path) | Out-Null }
         [IO.File]::WriteAllText($path, (($lines -join $newline) + $newline), [Text.UTF8Encoding]::new($false))
         foreach ($file in $toDelete) { Remove-Item -LiteralPath (Join-Path $root $file) }
         if ($folds.Count) { "Folded $($folds.Count) release(s) into $changelogName." }
@@ -1029,8 +1051,11 @@ if ($release -eq 'tag+release') {
 # A release made with the workflow's GITHUB_TOKEN starts no other workflow, so a .NET library's publishing workflows,
 # which run on a published release, and a project's publish-image.yml, which pushes its container image, or else its
 # publish-chart.yml, which pushes its Helm charts, are started through workflow_dispatch (the template's ADR-0137,
-# ADR-0071 and ADR-0076).
-if ($publishedNow) {
+# ADR-0071 and ADR-0076). A re-run of the job, which GitHub numbers as a later attempt in GITHUB_RUN_ATTEMPT, finds the
+# release that an earlier attempt published before its dispatch failed: it starts each of those workflows that has no
+# run on the tag yet, so the re-run publishes what the failed attempt didn't. A read of the runs that fails stops it.
+$rerun = -not $publishedNow -and $release -eq 'tag+release' -and "$env:GITHUB_RUN_ATTEMPT" -match '^[0-9]+\z' -and [int]$env:GITHUB_RUN_ATTEMPT -gt 1
+if ($publishedNow -or $rerun) {
     $untriggered = [Collections.Generic.List[string]]::new()
     $missing = [Collections.Generic.List[string]]::new()
     foreach ($workflow in @(Get-PackagePublisher $root) + @(Get-RegistryPublisher $root)) {
@@ -1039,11 +1064,24 @@ if ($publishedNow) {
         $text = Get-Content -LiteralPath $path -Raw
         if (@(Get-WorkflowEvents $text) -notcontains 'workflow_dispatch') { $untriggered.Add($workflow); continue }
         $name = Split-Path -Leaf $workflow
+        if ($rerun) {
+            $runsPath = "repos/{owner}/{repo}/actions/workflows/$name/runs?branch=$version&per_page=1"
+            $answer = @(& $Gh api $runsPath 2>&1)
+            $code = $LASTEXITCODE
+            $split = Split-GhOutput $answer
+            if ($code) { throw "Can't tell whether $name ran on the tag ${version}: gh api $runsPath failed (exit code $code): $($split.All)" }
+            $runs = $null
+            try { $runs = $split.Out | ConvertFrom-Json } catch { $runs = $null }
+            if ($null -eq $runs -or -not $runs.PSObject.Properties['total_count'] -or "$($runs.total_count)" -notmatch '^[0-9]+\z') {
+                throw "Can't tell whether $name ran on the tag ${version}: gh api $runsPath answered with no run count: $($split.All)"
+            }
+            if ([int]$runs.total_count -gt 0) { "$name has run on the tag $version already."; continue }
+        }
         if ($PSCmdlet.ShouldProcess($version, "Start $name")) {
             $dispatch = @('api', "repos/{owner}/{repo}/actions/workflows/$name/dispatches", '-f', "ref=$version")
             if (Test-DispatchTagInput $text) { $dispatch += '-f', "inputs[tag]=$version" }
             & $Gh @dispatch --silent
-            if ($LASTEXITCODE) { throw "Starting $name for $version failed (gh api exited $LASTEXITCODE): run it from the Actions tab on the tag $version." }
+            if ($LASTEXITCODE) { throw "Starting $name for $version failed (gh api exited $LASTEXITCODE): re-run this job, which starts it once the release is published and it has no run on the tag, or run it from the Actions tab on the tag $version." }
             "Started $name for $version."
         }
     }

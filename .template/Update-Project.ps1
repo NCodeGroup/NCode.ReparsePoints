@@ -473,6 +473,20 @@ function Get-CiCallNote {
     '.github/workflows/ci.yml is missing or has no workflow_call trigger. .github/workflows/tag-release.yml runs it as a reusable workflow before it tags a release, so until it has that trigger, no release is tagged or published. Add workflow_call: to its on: section, as the ci.yml the project template gives a GitHub project does (the template''s ADR-0026, in docs/decisions/project-template/).'
 }
 
+# The merge gate requires a check named build-and-test, the job the template's ci.yml defines (ADR-0064): a ci.yml of
+# the project's own that builds and tests under another name keeps it through every update, which merges the project's
+# edits and renames no job, so the check never reports.
+# tools/adopt/Adoption.psm1 has a deliberate copy of this function for the template's Adopt-Project.ps1. Change both
+# together; tests/Test-UpdateNotes.ps1 runs both copies through the same cases.
+function Get-CiJobNote {
+    $ci = '.github/workflows/ci.yml'
+    if (-not (Test-Path -LiteralPath $ci -PathType Leaf)) { return }
+    $text = Get-Content -LiteralPath $ci -Raw
+    if ($text -match '(?m)^  build-and-test:[ \t]*(#.*)?\r?$' -or $text -match '(?m)^\s+name:[ \t]*[''"]?build-and-test[''"]?[ \t]*(#.*)?\r?$') { return }
+    ''
+    '.github/workflows/ci.yml defines no job named build-and-test, the check the merge gate requires (the template''s ADR-0064, in docs/decisions/project-template/). Where a job of its own builds and tests under another name, such as test, rename it to build-and-test, and require build-and-test in the ruleset before merging that change, since its pull request can''t report the old name; then run tools/Set-RepositoryBaseline.ps1 from a project-template clone, which drops the old name once no workflow names it.'
+}
+
 # A library whose own workflows publish its packages (the nuget_publisher answer), with release: tag+release:
 # tag-release.yml starts each through workflow_dispatch once it publishes a release, so one without that trigger ships
 # no packages (the template's ADR-0137).
@@ -1485,7 +1499,8 @@ function Get-CSharpFileWithoutHeader {
 # The changelog AGENTS.md's Landing section names (CHANGELOG.md by default) as File, and as Range the version tags
 # merged into HEAD that have no release heading in it: <oldest>..<newest>, the tag alone, or -.
 # .template/Get-PlanState.ps1 prints Range as changelog-backfill.
-# When Get-PreReleaseAnswer says untracked, a tag below 1.0.0 needs no section.
+# When Get-PreReleaseAnswer says untracked, or the changelog's release headings name a stable version and none below it,
+# a tag below 1.0.0 needs no section.
 # This is a deliberate copy of that logic, not shared code: Update-Project.ps1 runs on its own, from an older template's
 # copy, before any workflow script exists to dot-source.
 # Change the release-heading pattern and the merged-tag filter in both places, or the request printed here can disagree
@@ -1502,7 +1517,10 @@ function Get-ChangelogBackfill {
         }
     }
     $listed = @(if (Test-Path -LiteralPath $file -PathType Leaf) { foreach ($line in Get-Content -LiteralPath $file) { if ($line -match '^## \[?v?([0-9]+\.[0-9]+\.[0-9]+)\]?(?: - [0-9]{4}-[0-9]{2}-[0-9]{2})?(?: \[YANKED\])?\s*\z') { [version]$Matches[1] } } })
-    $missing = @(git tag --list --merged HEAD 2>$null | Where-Object { $_ -match '^v?([0-9]+\.[0-9]+\.[0-9]+)\z' -and [version]$Matches[1] -notin $listed -and -not ($untracked -and ([version]$Matches[1]).Major -lt 1) } | Sort-Object { [version]($_ -replace '^v') })
+    # A tag below 1.0.0 needs no section either once the changelog's release headings name a stable version and none
+    # below it, as after the plan that ended the pre-release moved its catalog into that version's section.
+    $stableFirst = @($listed | Where-Object { $_.Major -ge 1 }).Count -and -not @($listed | Where-Object { $_.Major -lt 1 }).Count
+    $missing = @(git tag --list --merged HEAD 2>$null | Where-Object { $_ -match '^v?([0-9]+\.[0-9]+\.[0-9]+)\z' -and [version]$Matches[1] -notin $listed -and -not (($untracked -or $stableFirst) -and ([version]$Matches[1]).Major -lt 1) } | Sort-Object { [version]($_ -replace '^v') })
     # A tag whose release kept its entries in files needs no section until a fold writes it (the template's ADR-0081).
     $missing = @($missing | Where-Object { & git cat-file -e "$($_):changelog.d/README.md" 2>$null; $LASTEXITCODE -ne 0 })
     $range = if ($missing.Count -eq 0) { '-' } elseif ($missing.Count -eq 1) { $missing[0] } else { "$($missing[0])..$($missing[-1])" }
@@ -2368,6 +2386,7 @@ try {
     Get-ReleaseWorkflowNote
     Get-ReleaseFollowerNote
     Get-CiCallNote
+    Get-CiJobNote
     Get-CiPermissionNote
     Get-CalledWorkflowPermissionNote
     Get-ReleaseLineDocNote

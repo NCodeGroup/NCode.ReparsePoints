@@ -97,14 +97,20 @@
   </PropertyGroup>
 
   <!-- Without a documentation site, the package's project page points at the repository Source Link finds from the git
-       remote, and its release notes at the changelog there, unless the project sets them. -->
+       remote, and its release notes at the changelog there, unless the project sets them. They link CHANGELOG.md and,
+       in a project that keeps entry files, the changelog.d folder, whose entries no release section holds yet, each
+       only where it exists, so no link leads nowhere. -->
   <Target Name="ProjectTemplateRepositoryLinks" BeforeTargets="GenerateNuspec" DependsOnTargets="InitializeSourceControlInformation" Condition="'$(RepositoryUrl)' != '' or '$(PrivateRepositoryUrl)' != ''">
     <PropertyGroup>
       <_ProjectTemplateRepository>$(RepositoryUrl)</_ProjectTemplateRepository>
       <_ProjectTemplateRepository Condition="'$(_ProjectTemplateRepository)' == ''">$(PrivateRepositoryUrl)</_ProjectTemplateRepository>
       <_ProjectTemplateRepository>$([System.Text.RegularExpressions.Regex]::Replace('$(_ProjectTemplateRepository)', '\.git$', ''))</_ProjectTemplateRepository>
       <PackageProjectUrl Condition="'$(PackageProjectUrl)' == ''">$(_ProjectTemplateRepository)</PackageProjectUrl>
-      <PackageReleaseNotes Condition="'$(PackageReleaseNotes)' == ''">See the changelog: $(_ProjectTemplateRepository)/blob/HEAD/CHANGELOG.md</PackageReleaseNotes>
+      <_ProjectTemplateChangelog Condition="Exists('$(MSBuildThisFileDirectory)../CHANGELOG.md')">$(_ProjectTemplateRepository)/blob/HEAD/CHANGELOG.md</_ProjectTemplateChangelog>
+      <_ProjectTemplateEntries Condition="Exists('$(MSBuildThisFileDirectory)../changelog.d/README.md')">$(_ProjectTemplateRepository)/tree/HEAD/changelog.d</_ProjectTemplateEntries>
+      <PackageReleaseNotes Condition="'$(PackageReleaseNotes)' == '' and '$(_ProjectTemplateChangelog)' != '' and '$(_ProjectTemplateEntries)' != ''">See the changelog: $(_ProjectTemplateChangelog), and the entries no release section holds yet: $(_ProjectTemplateEntries)</PackageReleaseNotes>
+      <PackageReleaseNotes Condition="'$(PackageReleaseNotes)' == '' and '$(_ProjectTemplateChangelog)' != ''">See the changelog: $(_ProjectTemplateChangelog)</PackageReleaseNotes>
+      <PackageReleaseNotes Condition="'$(PackageReleaseNotes)' == '' and '$(_ProjectTemplateEntries)' != ''">See the changelog entries: $(_ProjectTemplateEntries)</PackageReleaseNotes>
     </PropertyGroup>
   </Target>
 

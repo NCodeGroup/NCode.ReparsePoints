@@ -157,6 +157,7 @@ jobs:
           if ($deleted.Count) { $body += "`n`n" + ('Deletes {0}: the baseline reached a new major version, and its suppressions all compared with the previous one, which package validation would now reject as unnecessary.' -f (($deleted | ForEach-Object { '`' + $_ + '`' }) -join ', ')) }
           if ($edited.Count) { $body += "`n`n" + ('Rewrites {0}: removes the suppressions that compared with the previous major version, keeps the others and may add the suppressions the default branch''s changes since that release need, which `-RegenerateSuppressions` writes. Review them like the API diff.' -f (($edited | ForEach-Object { '`' + $_ + '`' }) -join ', ')) }
           if ($added.Count) { $body += "`n`n" + ('Adds {0}: the suppressions the default branch''s changes since that release need, which `-RegenerateSuppressions` wrote. Review them like the API diff.' -f (($added | ForEach-Object { '`' + $_ + '`' }) -join ', ')) }
+          if (Test-Path -LiteralPath changelog.d/README.md -PathType Leaf) { $body += "`n`n" + 'An earlier raise''s entry file in `changelog.d/` stays where the newest version tag''s tree holds it: the release that published it carries it in its notes, and `build/Update-Baseline.ps1` replaces only an entry no release published.' }
           $title = "Raise the package validation baseline to $env:VERSION"
           # The branch's open issue, from an earlier run that stopped before its link was written, or a new one. gh
           # prints the new issue's URL last.
