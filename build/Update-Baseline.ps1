@@ -32,7 +32,8 @@
     The repository root to search. Defaults to the folder above this script's.
 
 .PARAMETER TimeoutMinutes
-    How long to wait for nuget.org to list the version. Defaults to 30.
+    How long to wait for nuget.org to list the version of each packable project's package, a project being packable
+    unless its name ends in .Tests or MSBuild reads its IsPackable as false. Defaults to 30.
 
 .PARAMETER SkipNugetCheck
     Raises the baseline without waiting for nuget.org.
@@ -79,6 +80,23 @@ function Read-Git([string[]]$GitArguments) {
         Lines    = [string[]]@($output | Where-Object { $_ -isnot [Management.Automation.ErrorRecord] } | ForEach-Object { "$_" })
         Error    = (@($output | Where-Object { $_ -is [Management.Automation.ErrorRecord] } | ForEach-Object { "$_".Trim() }) -join ' ')
     }
+}
+
+# Whether a project is packable as build/Update-PublicApi.ps1 reads it: its name doesn't end in .Tests, and MSBuild
+# doesn't read its IsPackable as false, so a project that a Directory.Build.props or another imported file turns off
+# counts as not packable. A read that fails throws, naming the project and everything MSBuild wrote, on one line: a
+# newer SDK's MSBuild writes the error to standard output, and an older one's to standard error.
+# .template/Test-Readme.ps1's Test-Packable reads IsPackable through MSBuild too: change them together.
+function Test-Packable([string]$Project) {
+    if ([IO.Path]::GetFileNameWithoutExtension($Project).EndsWith('.Tests')) { return $false }
+    $output = @(dotnet msbuild $Project -getProperty:IsPackable -nologo 2>&1)
+    $exitCode = $LASTEXITCODE
+    $value = (@($output | Where-Object { $_ -isnot [Management.Automation.ErrorRecord] }) -join "`n").Trim()
+    if ($exitCode) {
+        $msbuildOutput = ((@($output | ForEach-Object { "$_" }) -join ' ') -replace '\s+', ' ').Trim()
+        throw ("Couldn't read IsPackable from $([IO.Path]::GetRelativePath($Root, $Project)): dotnet msbuild exited with code $exitCode. $msbuildOutput").TrimEnd()
+    }
+    $value -ne 'false'
 }
 
 if ($Version -notmatch '^v?([0-9]+\.[0-9]+\.[0-9]+)\z') {
@@ -164,9 +182,8 @@ if (-not $SkipNugetCheck) {
     $ids = @(
         foreach ($candidate in $candidates) {
             $file = $candidate.File
-            if ($file.Extension -ne '.csproj' -or $file.Name -like '*.Tests.csproj') { continue }
+            if ($file.Extension -ne '.csproj' -or -not (Test-Packable $file.FullName)) { continue }
             $projectText = [IO.File]::ReadAllText($file.FullName)
-            if ($projectText -match '<IsPackable>\s*false') { continue }
             $idMatch = [regex]::Match($projectText, '<PackageId>\s*([^<]*?)\s*</PackageId>')
             if ($idMatch.Success -and $idMatch.Groups[1].Value) { $idMatch.Groups[1].Value } else { $file.BaseName }
         }
@@ -231,11 +248,7 @@ if ($RegenerateSuppressions) {
     try {
         foreach ($project in $newMajorProjects) {
             $relative = [IO.Path]::GetRelativePath($Root, $project)
-            # Packable as build/Update-PublicApi.ps1 reads it: no .Tests project, IsPackable as MSBuild reads it.
-            if ([IO.Path]::GetFileNameWithoutExtension($project).EndsWith('.Tests')) { continue }
-            $packableValue = (dotnet msbuild $project -getProperty:IsPackable -nologo 2>$null | Out-String).Trim()
-            if ($LASTEXITCODE) { throw "Couldn't read IsPackable from $relative." }
-            if ($packableValue -eq 'false') { continue }
+            if (-not (Test-Packable $project)) { continue }
             $path = Join-Path (Split-Path -Parent $project) 'CompatibilitySuppressions.xml'
             $hadBom = if ($suppressions.Contains($path)) { $suppressions[$path].HadBom }
             elseif (Test-Path -LiteralPath $path -PathType Leaf) { Test-Bom $path }

@@ -140,7 +140,9 @@
     it has neither, and missing without the file; changelog-version is its newest release, with a leading v when the
     plan's Release: version has one, or -. changelog-backfill names the version tags merged into HEAD, shaped like
     v1.2.3 or 1.2.3, that have no release heading in the changelog, as <oldest>..<newest>, the tag alone when there is
-    one, or - when there is none. With pre-release untracked, a tag below 1.0.0 doesn't count. changelog-duplicates
+    one, or - when there is none. A tag below 1.0.0 doesn't count with pre-release untracked, nor once the changelog's
+    release headings name a stable version and none below it, as after the plan that ended the pre-release moved its
+    catalog into that section, so switching pre-release to tracked then asks for no backfill. changelog-duplicates
     names each Keep a Changelog heading (### Added, Changed, Deprecated, Removed, Fixed or Security) that a section of
     the changelog has more than once, as <section> <heading> joined by ", ", such as [Unreleased] Changed, or - when
     every section has at most one of each; two pull requests that each add the same heading to a section leave it twice
@@ -250,10 +252,12 @@ function Get-ChangelogFormat([string[]]$Lines) {
 }
 
 # The tags in -Tags, each a Tag and its Version, that have no release heading in a changelog: <oldest>..<newest>, the
-# tag alone, or -. With -Untracked, a tag below 1.0.0 needs no section.
+# tag alone, or -. With -Untracked, a tag below 1.0.0 needs no section, nor once the changelog's release headings name a
+# stable version and none below it, as after the plan that ended the pre-release moved its catalog into that section.
 function Get-ChangelogBackfill([string[]]$Lines, [object[]]$Tags, [switch]$Untracked) {
     $listed = @(foreach ($line in $Lines) { if ("$line" -match '^## \[?(v?[0-9]+\.[0-9]+\.[0-9]+)\]?(?: - [0-9]{4}-[0-9]{2}-[0-9]{2})?(?: \[YANKED\])?\s*\z') { ConvertTo-PlanVersion $Matches[1] } })
-    $missing = @($Tags | Where-Object { $_.Version -notin $listed -and -not ($Untracked -and $_.Version.Major -lt 1) } | Sort-Object Version)
+    $stableFirst = @($listed | Where-Object { $_.Major -ge 1 }).Count -and -not @($listed | Where-Object { $_.Major -lt 1 }).Count
+    $missing = @($Tags | Where-Object { $_.Version -notin $listed -and -not (($Untracked -or $stableFirst) -and $_.Version.Major -lt 1) } | Sort-Object Version)
     $missing = @($missing | Where-Object { & git cat-file -e "$($_.Tag):changelog.d/README.md" 2>$null; $LASTEXITCODE -ne 0 })
     if ($missing.Count -eq 0) { '-' } elseif ($missing.Count -eq 1) { $missing[0].Tag } else { "$($missing[0].Tag)..$($missing[-1].Tag)" }
 }
@@ -924,8 +928,8 @@ try {
     $versionFile = Get-VersionFileState (Join-Path $folder 'version.json') $release
     $unshippedApi = Get-UnshippedApi $folder $release
     # Pre-release: the Landing section says untracked, no stable version (1.0.0 or later) is tagged in HEAD's history,
-    # and the plan's Release: version isn't stable. .template/Test-Readme.ps1's Test-PreRelease copies the first two
-    # parts for a library's ## Project block: change both together.
+    # and the plan's Release: version isn't stable. .template/Test-Readme.ps1's Test-Untracked reads only the first
+    # part, for a library's ## Project block, so that block's wording stays as it was once the first stable tag exists.
     $preRelease = 'no'
     if ($policy['pre-release'] -eq 'untracked') {
         $stableTags = @($mergedTags | Where-Object { $_.Version.Major -ge 1 })

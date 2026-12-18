@@ -17,12 +17,13 @@
 
     Each package ships the README.md beside its project file as the readme nuget.org shows. A package is a .csproj
     outside a folder whose name starts with a dot and outside bin, obj, node_modules and artifacts, that Git doesn't
-    ignore, whose name doesn't end in .Tests and that doesn't set IsPackable to false; its id is its PackageId, or else
-    the file's name. Its readme opens with the package header block, between <!-- template:package-header --> and
-    <!-- /template:package-header -->: the package id as a # title and one Markdown line of badges, CI, the package's
-    own target framework, documentation and license, each only when its answer is set, linking to the default_branch
-    answer's branch, main without one. It is plain Markdown, because nuget.org renders only part of README.md's HTML and
-    shows images only from the hosts it allows. Below it come what the package is for, how to install it and an example.
+    ignore, whose name doesn't end in .Tests and whose IsPackable MSBuild doesn't read as false, so a project that a
+    Directory.Build.props turns off is none; its id is its PackageId, or else the file's name. Its readme opens with the
+    package header block, between <!-- template:package-header --> and <!-- /template:package-header -->: the package id
+    as a # title and one Markdown line of badges, CI, the package's own target framework, documentation and license,
+    each only when its answer is set, linking to the default_branch answer's branch, main without one. It is plain
+    Markdown, because nuget.org renders only part of README.md's HTML and shows images only from the hosts it allows.
+    Below it come what the package is for, how to install it and an example.
 
     Each block is the template's, and every update renders it again; every other line is the project's. A library's own
     badges, such as a coverage badge, go in a centred paragraph of their own, <p align="center"> … </p>, right below
@@ -30,8 +31,8 @@
     badges right below <!-- /template:package-header -->; the check accepts both. README.md's ## Project list opens
     with the template's own block, between <!-- template:readme-project --> and
     <!-- /template:readme-project -->: a link to each file the template writes, CHANGELOG.md linked once it exists and
-    described as a catalog of what the product does only while the project is pre-release, and to the documentation
-    site and the issues when their answers are set. The project's own links go below it.
+    described as a catalog of what the product does only while AGENTS.md's Landing section says pre-release: untracked,
+    and to the documentation site and the issues when their answers are set. The project's own links go below it.
 
     The check names each gap on a line of its own, "<file>: <gap>". In README.md: no README.md, no block, a block that
     differs from what the answers render, a blank repository answer, which leaves the header without its CI, target
@@ -172,10 +173,10 @@ function Get-ReadmeHeader {
     $end
 }
 
-# Whether the project is pre-release, as .template/Get-PlanState.ps1 reads it (ADR-0015), a deliberate copy of its rule,
-# so change both together: AGENTS.md's Landing section says `pre-release: untracked` and no tag merged into HEAD is a
-# stable version. Tags that Git can't list, as outside a Git work tree, count as none.
-function Test-PreRelease {
+# Whether AGENTS.md's Landing section says `pre-release: untracked`, read as .template/Get-PlanState.ps1 reads that line
+# (ADR-0015). The changelog line reads only that line, never the tags: its pre-release wording stays true once the first
+# stable version is tagged, so the tag that a release's merge makes leaves the rendered block as it was.
+function Test-Untracked {
     $agents = Join-Path $Root 'AGENTS.md'
     if (-not (Test-Path -LiteralPath $agents -PathType Leaf)) { return $false }
     $value = 'tracked'
@@ -189,18 +190,7 @@ function Test-PreRelease {
             $value = ($value -split '\s+')[0]
         }
     }
-    if ($value -ne 'untracked') { return $false }
-    if (-not (Get-Command git -ErrorAction SilentlyContinue)) { return $true }
-    $tags = @(git -C $Root tag --list --merged HEAD 2>$null)
-    if ($LASTEXITCODE) {
-        # Outside a Git work tree there are no tags; anywhere else a failure is named, since it reads the project as
-        # pre-release.
-        git -C $Root rev-parse --is-inside-work-tree 2>$null | Out-Null
-        if (-not $LASTEXITCODE) { Write-Warning "git tag --list --merged HEAD failed in $Root, so the changelog line reads the project as pre-release." }
-        $tags = @()
-    }
-    $global:LASTEXITCODE = 0
-    -not @($tags | Where-Object { $_ -match '^v?([0-9]+)\.[0-9]+\.[0-9]+\z' -and $Matches[1] -notmatch '^0+$' }).Count
+    $value -eq 'untracked'
 }
 
 # The ## Project list's lines, as template/README.md.jinja renders them for a library: change both together. Each link
@@ -220,7 +210,7 @@ function Get-ReadmeProject {
     '- [docs/replies.md](docs/replies.md): the replies the maintainers post to people outside the project.'
     $changelogFound = Test-Path -LiteralPath (Join-Path $Root 'CHANGELOG.md') -PathType Leaf
     $changelogName = if ($changelogFound) { '[CHANGELOG.md](CHANGELOG.md)' } else { '`CHANGELOG.md`' }
-    $changelogWhat = if (Test-PreRelease) { 'what the product does until its first stable release, and what changed in each release from then on' } else { 'what changed in each release' }
+    $changelogWhat = if (Test-Untracked) { 'what the product does until its first stable release, and what changed in each release from then on' } else { 'what changed in each release' }
     "- ${changelogName}: in the Keep a Changelog format, $changelogWhat.$(if (-not $changelogFound) { ' The first plan creates it.' })"
     if ($license -cin 'Apache-2.0', 'MIT', 'Proprietary') { '- [LICENSE.txt](LICENSE.txt): the license.' }
     $projectEnd
@@ -253,6 +243,22 @@ function Get-PackageHeader([pscustomobject]$Package) {
     $packageEnd
 }
 
+# Whether MSBuild reads a project's IsPackable as anything but false, so a project that a Directory.Build.props or
+# another imported file turns off is no package. A read that fails, such as without the .NET SDK, throws, naming the
+# project and everything MSBuild wrote, on one line: a newer SDK's MSBuild writes the error to standard output, and an
+# older one's to standard error. build/Update-Baseline.ps1's Test-Packable and build/Update-PublicApi.ps1's list of
+# packable projects read IsPackable through MSBuild too: change them together.
+function Test-Packable([string]$Project) {
+    $output = @(dotnet msbuild $Project -getProperty:IsPackable -nologo 2>&1)
+    $exitCode = $LASTEXITCODE
+    $value = (@($output | Where-Object { $_ -isnot [Management.Automation.ErrorRecord] }) -join "`n").Trim()
+    if ($exitCode) {
+        $msbuildOutput = ((@($output | ForEach-Object { "$_" }) -join ' ') -replace '\s+', ' ').Trim()
+        throw ("Couldn't read IsPackable from $([IO.Path]::GetRelativePath($Root, $Project)): dotnet msbuild exited with code $exitCode. $msbuildOutput").TrimEnd()
+    }
+    $value -ne 'false'
+}
+
 # Each package: its id, its project file and its readme, relative to the root with / separators, and the readme's full
 # path. A project file at the root shares README.md, which the check reads as README.md, so it is left out, as is one
 # under artifacts or in a folder Git ignores.
@@ -266,9 +272,8 @@ function Get-PackageProject {
                 if (-not $item.LinkType -and -not $item.Name.StartsWith('.') -and $item.Name -notin 'bin', 'obj', 'node_modules', 'artifacts') { $folders.Enqueue($item.FullName) }
                 continue
             }
-            if ($item.Extension -ne '.csproj' -or $item.BaseName.EndsWith('.Tests')) { continue }
+            if ($item.Extension -ne '.csproj' -or $item.BaseName.EndsWith('.Tests') -or -not (Test-Packable $item.FullName)) { continue }
             $project = Get-Content -LiteralPath $item.FullName -Raw
-            if ($project -match '<IsPackable>\s*false\s*</IsPackable>') { continue }
             $relative = [IO.Path]::GetRelativePath($Root, $item.FullName).Replace('\', '/')
             if (-not $relative.Contains('/')) { continue }
             $packages.Add([pscustomobject]@{
@@ -282,7 +287,7 @@ function Get-PackageProject {
     # A project file Git ignores is a build's output. Outside a Git work tree, or without git, none is left out.
     $ignored = @()
     if ($packages.Count -and (Get-Command git -ErrorAction SilentlyContinue)) {
-        $ignored = @($packages.Project | git -C $Root check-ignore --stdin 2>$null)
+        $ignored = @(git -C $Root check-ignore -- @($packages.Project) 2>$null)
         if ($LASTEXITCODE -notin 0, 1) { $ignored = @() }
         $global:LASTEXITCODE = 0
     }

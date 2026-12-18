@@ -199,7 +199,7 @@ mockService
 - Serve HTTP through a stub `HttpMessageHandler` that answers by `RequestUri`. To check what the code sends, record each request in the handler.
 - A test writes nothing outside its own temporary state: no event log, no user key directory, no shared files.
 - Each test builds its own state. Never share mutable static state between tests.
-- Tests run in parallel, so a listener on a process-wide source, such as a `MeterListener` on a framework meter, also sees other tests. Find this test's own item with `Assert.Contains`, and never use `Assert.Single` over shared output.
+- Tests run in parallel, so a listener on a process-wide source, such as a `MeterListener` on a framework meter, also sees other tests. Find this test's own item with `Assert.Contains`, and never use `Assert.Single` over shared output. `Assert.Contains` also passes when the item was recorded twice or not at all for this test's own call, so a test whose calls carry no tag of their own starts an `Activity` of its own and keeps only the spans and measurements in that activity's trace, and may use `Assert.Single` over those.
 
 ## Time and Concurrency
 

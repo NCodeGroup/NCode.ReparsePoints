@@ -1,6 +1,6 @@
 # 0905. The evals sign in to Claude through workload identity federation
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 0915)
 - **Date:** 2026-12-10
 - **Amends:** 0902
 
