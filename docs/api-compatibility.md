@@ -56,5 +56,6 @@ Prefer the IDE's code fix. The cases that are not obvious:
 - A non-positional `readonly record struct` does list `Type.Type() -> void` plus its properties.
 - Compiler-synthesized record members (`Equals`, `GetHashCode`, `ToString`, `Deconstruct`, `PrintMembers`, `with`, operators) are never listed.
 - An `extension(Receiver)` block needs the class and the block marker `Ns.Class.extension(Receiver!)`, then two lines for each member: the member line, such as `Ns.Class.extension(Receiver!).Member<T>() -> ReturnType!`, and its static form, such as `static Ns.Class.Member<T>(this Receiver! receiver) -> ReturnType!`. `./build/Update-PublicApi.ps1` writes both.
+- An experimental API's entry starts with its diagnostic ID in brackets, `[<ID>]`, on every member the `ExperimentalAttribute` covers, a type's members included, so adding or removing the attribute on a shipped API replaces its entries: `./build/Update-PublicApi.ps1` adds the new entries and the `*REMOVED*` line of each shipped one they replace.
 
 The fastest path: write the best guess, build, and let `RS0016` and `RS0017` dictate the text.
