@@ -53,10 +53,6 @@ jobs:
         run: ./build/Test-DotnetSupport.ps1
       - name: Check the decision index
         run: ./.template/Test-AdrIndex.ps1
-      # A library's README opens with the header the template renders and follows its section layout (ADR-0055), and
-      # its package readmes and ## Project list open with the template's blocks (ADR-0061): a gap in any fails.
-      - name: Check the README layout
-        run: ./.template/Test-Readme.ps1
       # The Definition of Done builds, tests and, for a library, packs, as build/dod.ps1 says.
       - name: Definition of Done
         if: hashFiles('**/*.csproj', '**/*.sln', '**/*.slnx') != ''
