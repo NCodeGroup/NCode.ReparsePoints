@@ -37,7 +37,9 @@ record, and the old record's status and index row say so. When the new record ch
 one stays `Accepted` with a note, "Accepted (amended by NNNN)", and the new one's index row says "(amends NNNN)". A
 record amended again keeps each number in its note, in ascending order, such as "Accepted (amended by 0012 and 0015)",
 and an index row whose record both amends one and is amended holds both notes, the amends first. The old record's text
-is not edited beyond its status line.
+is not edited beyond its status line. A record that one record replaces while another changes the rules it held, in the
+same change, names both on its status line and index row, "Superseded by NNNN and MMMM", and drops its "(amended by
+NNNN)" note: an earlier amendment stays recorded in the amending record's `Amends:` line and its index row.
 
 ## What a Record Is
 
