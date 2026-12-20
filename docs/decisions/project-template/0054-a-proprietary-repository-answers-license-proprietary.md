@@ -77,10 +77,10 @@ Constraints found:
 
 ## References
 
-- [ADR-0020](0020-github-projects-are-scored-by-openssf-scorecard.md)
-- [ADR-0024](0024-a-project-is-licensed-under-apache-2-0-unless-it-answers-otherwise.md)
-- [ADR-0025](0025-every-best-practices-criterion-is-mapped-in-a-template-owned-page.md)
-- [ADR-0052](0052-each-repository-states-its-contribution-policy-and-the-baseline-enforces-it.md)
+- [ADR-0020](0020-github-projects-are-scored-by-openssf-scorecard.md): A GitHub project is scored by OpenSSF Scorecard
+- [ADR-0024](0024-a-project-is-licensed-under-apache-2-0-unless-it-answers-otherwise.md): A project is licensed under Apache-2.0 unless it answers otherwise
+- [ADR-0025](0025-every-best-practices-criterion-is-mapped-in-a-template-owned-page.md): Every Best Practices criterion is mapped in a template-owned page
+- [ADR-0052](0052-each-repository-states-its-contribution-policy-and-the-baseline-enforces-it.md): Each repository states its contribution policy, and the baseline enforces it
 - [SPDX specification, license expressions and `LicenseRef-`](https://spdx.github.io/spdx-spec/v3.0.1/annexes/spdx-license-expressions/)
 - [NuGet, packing a license file](https://learn.microsoft.com/en-us/nuget/reference/msbuild-targets#packing-a-license-expression-or-a-license-file)
 - [NCodeGroup/project-template#580](https://github.com/NCodeGroup/project-template/issues/580)

@@ -1,6 +1,6 @@
 # 0909. A session on any model starts /plan-fable and /replan-fable, which hand the planning to a subagent on Fable
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 0922)
 - **Date:** 2026-12-12
 - **Amends:** 0908
 

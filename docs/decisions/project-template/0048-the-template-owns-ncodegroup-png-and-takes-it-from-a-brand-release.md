@@ -48,7 +48,7 @@ attestation (its ADR-1001 and ADR-1009), and the two kits had started to drift.
 
 ## References
 
-- [ADR-0021](0021-tooling-is-written-in-nodejs-then-go-then-powershell.md)
+- [ADR-0021](0021-tooling-is-written-in-nodejs-then-go-then-powershell.md): Tooling is written in Node.js, then Go, then PowerShell
 - [NCodeGroup/brand ADR-1001](https://github.com/NCodeGroup/brand/blob/main/docs/decisions/1001-consumers-vendor-files-from-a-tagged-release-and-check-their-hashes.md)
   and [ADR-1007](https://github.com/NCodeGroup/brand/blob/main/docs/decisions/1007-every-ncode-marks-kit-is-drawn-here-by-one-kit-writer.md)
 - The template's `copier.yml` and `.template/Update-Project.ps1`

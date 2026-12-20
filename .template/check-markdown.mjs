@@ -2,10 +2,11 @@
 // SPDX-License-Identifier: MIT
 
 // Checks the project's Markdown: every relative link in a Markdown file Git tracks or would add points to a file that
-// exists, and a link with a # anchor into a Markdown file to one of its headings, as GitHub makes the anchor. Fenced
-// code, inline code and links with a scheme, such as https: or mailto:, are skipped. The "Markdown checks" job of
-// .github/workflows/ci.yml runs it, and the merge gate requires that job (the template's ADR-0064). It runs on the
-// runner's own Node.js, in any project's stack, with built-ins only.
+// exists, and a link with a # anchor into a Markdown file to one of its headings, as GitHub makes the anchor. A list
+// item whose only text is a link to a decision record, such as "- [ADR-0042](path)", is a problem too: it names the
+// record's title as well. Fenced code, inline code and links with a scheme, such as https: or mailto:, are skipped.
+// The "Markdown checks" job of .github/workflows/ci.yml runs it, and the merge gate requires that job (the template's
+// ADR-0064). It runs on the runner's own Node.js, in any project's stack, with built-ins only.
 // Usage: node .template/check-markdown.mjs [<file>...]
 // With no file it checks every *.md file `git ls-files --cached --others --exclude-standard` lists outside a vendor/
 // folder, whose copies of other repositories' files keep their source's links, as .template/Test-FileHeaders.ps1
@@ -25,6 +26,8 @@ const FENCE = /^\s*(`{3,}|~{3,})(.*)$/;
 const INLINE_CODE = /`[^`]*`/g;
 const VENDORED = /(^|\/)vendor\//i;
 const ENTRY_FILE = /(^|\/)changelog\.d\/(?!README\.md$)[^/]+\.md$/i;
+// A list item whose only text is a link whose text is a decision record's number, with an optional period.
+const BARE_CITATION = /^\s*(?:[-*+]|[0-9]+[.)])\s+\[ADR-[0-9]{4}\]\([^)\s]+\)\.?\s*$/;
 
 // Returns a function that takes a text's lines in order and returns true for each line that opens, is inside or closes
 // a fenced code block. A block closes only on a bare run of its opening character at least as long, and an unclosed
@@ -96,6 +99,11 @@ export function checkLinks(files) {
     readFileSync(file, 'utf8').split(/\r?\n/).forEach((raw, index) => {
       if (inFence(raw)) return;
       const where = `${file}:${index + 1}`;
+      if (BARE_CITATION.test(raw)) {
+        problems.push(
+          `${where}: a list item that only links a decision record names its title too, such as - [ADR-0042](<path>): <title>`,
+        );
+      }
       for (const [, target] of raw.replace(INLINE_CODE, '').matchAll(/\]\(([^)\s]+)\)/g)) {
         if (/^[a-z][a-z0-9+.-]*:/i.test(target)) continue;
         // A link starting with // is a scheme-relative URL, not a file.

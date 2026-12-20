@@ -1,0 +1,81 @@
+// Copyright (c) 2026 Marcin Polewski
+// SPDX-License-Identifier: MIT
+
+// Gives a Copilot skill's text as it stood before it was split into parts (the template's ADR-0906), so a check of the
+// project's own that compares a skill with its prompt reads the whole text: the skill's SKILL.md without the note and
+// the list of parts that open its body, with each line that names a part replaced by that part's text from
+// references/<name>.md. A skill folder with no references folder gives its SKILL.md as it is.
+// Usage: node .template/read-skill.mjs <skill folder> [--output <file>]
+// It writes the text to <file> as UTF-8 without a byte order mark, or to standard output. It exits 0 when it writes the
+// text, 1 with the reason on standard error when the skill doesn't keep the rules of a split skill or a read or the
+// write fails, and 2 for a missing folder argument or an option it doesn't take.
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const note = 'This command is in parts. Read this file whole first, then each part the list below names, whole, from the `references/` folder beside this file, when its case applies and before you act on that case:';
+const listItem = /^- `references\/([a-z0-9]+(?:-[a-z0-9]+)*)\.md`: (.+)$/;
+const pointer = (name, partCase) => `The text of this section is in \`references/${name}.md\`: read that part ${partCase}.`;
+
+// The text of the skill in $folder, as it stood before its split.
+// Throws an Error that says which rule the skill breaks.
+export function readSkill(folder) {
+  const text = readFileSync(join(folder, 'SKILL.md'), 'utf8');
+  const references = join(folder, 'references');
+  if (!existsSync(references)) return text;
+  const lines = text.split('\n');
+  const close = lines.indexOf('---', 1);
+  if (lines[0] !== '---' || close < 1 || lines[close + 1] !== note || lines[close + 2] !== '') {
+    throw new Error(`${folder}/SKILL.md doesn't open with the note on its parts.`);
+  }
+  const pointers = new Map();
+  let i = close + 3;
+  for (let item; i < lines.length && (item = listItem.exec(lines[i])); i++) pointers.set(pointer(item[1], item[2]), item[1]);
+  if (pointers.size === 0 || i >= lines.length || lines[i] !== '') {
+    throw new Error(`${folder}/SKILL.md lists no part, or no blank line follows its list.`);
+  }
+  const listed = new Set([...pointers.values()].map((name) => `${name}.md`));
+  const unlisted = readdirSync(references).filter((name) => !listed.has(name));
+  if (unlisted.length) throw new Error(`${references} holds ${unlisted.join(', ')}, which the list of parts doesn't name.`);
+  const seen = new Map();
+  const joined = lines.slice(0, close + 1);
+  for (const line of lines.slice(i + 1)) {
+    if (!pointers.has(line)) { joined.push(line); continue; }
+    const name = pointers.get(line);
+    seen.set(name, (seen.get(name) ?? 0) + 1);
+    const file = join(references, `${name}.md`);
+    if (!existsSync(file)) throw new Error(`${folder}/SKILL.md lists ${name}, which has no file in references.`);
+    joined.push(readFileSync(file, 'utf8').replace(/\n+$/, ''));
+  }
+  const unseen = [...new Set(pointers.values())].filter((name) => seen.get(name) !== 1);
+  if (unseen.length) {
+    throw new Error(`${folder}/SKILL.md doesn't name each of these parts exactly once where its text stood: ${unseen.join(', ')}.`);
+  }
+  return joined.join('\n');
+}
+
+export function main(argv) {
+  let folder;
+  let output;
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === '--output' && output === undefined && i + 1 < argv.length) output = argv[++i];
+    else if (!argv[i].startsWith('--') && folder === undefined) folder = argv[i];
+    else folder = null;
+    if (folder === null) break;
+  }
+  if (!folder) {
+    console.error('Usage: node .template/read-skill.mjs <skill folder> [--output <file>]');
+    return 2;
+  }
+  try {
+    const text = readSkill(folder);
+    if (output === undefined) process.stdout.write(text);
+    else writeFileSync(output, text, 'utf8');
+  } catch (error) {
+    console.error(`read-skill: ${error.message}`);
+    return 1;
+  }
+  return 0;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) process.exitCode = main(process.argv.slice(2));

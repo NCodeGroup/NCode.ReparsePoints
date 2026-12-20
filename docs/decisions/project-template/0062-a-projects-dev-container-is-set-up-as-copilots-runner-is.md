@@ -1,6 +1,6 @@
 # 0062. A project's dev container is set up as Copilot's runner is
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 0924)
 - **Date:** 2026-11-29
 - **Amends:** 0008
 

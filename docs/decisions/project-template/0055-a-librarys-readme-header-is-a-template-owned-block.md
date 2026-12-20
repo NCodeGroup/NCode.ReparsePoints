@@ -64,8 +64,8 @@ from the answers they come from.
 
 ## References
 
-- [ADR-0021](0021-tooling-is-written-in-nodejs-then-go-then-powershell.md)
-- [ADR-0025](0025-every-best-practices-criterion-is-mapped-in-a-template-owned-page.md)
-- [ADR-0048](0048-the-template-owns-ncodegroup-png-and-takes-it-from-a-brand-release.md)
+- [ADR-0021](0021-tooling-is-written-in-nodejs-then-go-then-powershell.md): Tooling is written in Node.js, then Go, then PowerShell
+- [ADR-0025](0025-every-best-practices-criterion-is-mapped-in-a-template-owned-page.md): Every Best Practices criterion is mapped in a template-owned page
+- [ADR-0048](0048-the-template-owns-ncodegroup-png-and-takes-it-from-a-brand-release.md): The template owns NCodeGroup.png and takes it from a brand release
 - The template's `copier.yml`, `template/README.md.jinja`, `.template/Test-Readme.ps1` and `.template/Update-Project.ps1`
 - [NCodeGroup/project-template#600](https://github.com/NCodeGroup/project-template/issues/600)

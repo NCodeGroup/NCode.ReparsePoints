@@ -7,6 +7,7 @@ Use exactly this structure; the step runner parses the `### [ ] N.` headings, th
 Issue: <issue reference, such as #42, or up to three separated by spaces, such as #25 #24 #26, or more when the task that started the planning lifts that limit; only when the request names issues>
 Release: <version, such as v1.4.0; only when AGENTS.md's Landing section releases and the plan changes something a release ships>
 Refs: <issue reference, or several separated by spaces, such as owner/repo#90; only when the request names an issue the plan relates to but doesn't resolve>
+Target: <the target's owner/repo, such as owner/repo; only for an outside plan, whose every file lies in that one other repository>
 Completes: <open follow-up issues, and issues a `Completes #<number>` decision names, that the plan's work completes, separated by spaces, such as #77 #78; written by `/ship-plan`, by `/run-issues` after it pushes fix steps, or before a push made without `/ship-plan`, never by a planner or an executor; the plan's pull request closes them, or, with `integrate: direct`, `/ship-plan` closes them once the commits land, as the session that pushed does after a push made without `/ship-plan`>
 
 ## Goal
@@ -42,6 +43,11 @@ Completes: <open follow-up issues, and issues a `Completes #<number>` decision n
 
 ## Review checklist
 - <What the reviewer must confirm beyond the Done-when checks: behavior, edge cases, compatibility, performance.>
+
+## Pull request to the target
+- Title: <the pull request's title; only for an outside plan, and leave the section out otherwise>
+
+<its description, for the target's maintainers: what changes and why, then one `Closes #<number>` line for each issue it resolves in the target; no line of it starts with `#`>
 
 ## After the first CI run
 - <the job's name>: <the output to copy from its log and its exact shape, the file it goes in, and the check that fails until it is there; only when a step needs a CI run's output, and leave the section out otherwise>

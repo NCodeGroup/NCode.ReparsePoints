@@ -14,6 +14,7 @@ This command is in parts. Read this file whole first, then each part the list be
 - `references/task-8.md`: every run
 - `references/push-branch.md`: every run
 - `references/protected-paths.md`: when the extra instructions say `protected-paths`
+- `references/outside-plan.md`: when item 1 finds an outside plan
 - `references/renumber-step.md`: when item 2 appends this section's step to the plan
 - `references/version-file-step.md`: when item 2 appends this section's step to the plan
 - `references/decision-number-step.md`: when item 2 appends this section's step to the plan
@@ -60,6 +61,10 @@ The text of this section is in `references/push-branch.md`: read that part every
 ## Protected Paths
 
 The text of this section is in `references/protected-paths.md`: read that part when the extra instructions say `protected-paths`.
+
+## An Outside Plan
+
+The text of this section is in `references/outside-plan.md`: read that part when item 1 finds an outside plan.
 
 ## The Renumber Step
 

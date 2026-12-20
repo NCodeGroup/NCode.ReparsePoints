@@ -1,6 +1,6 @@
 # 0904. A public repository merges through a merge queue, and a high-churn file takes the paved path
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 0921)
 - **Date:** 2026-12-09
 - **Amends:** 0005, 0064, 0081
 

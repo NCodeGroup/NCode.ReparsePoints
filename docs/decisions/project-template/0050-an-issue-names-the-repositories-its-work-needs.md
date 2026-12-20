@@ -68,6 +68,6 @@ read blockers across repositories, see the story alone.
 
 ## References
 
-- [ADR-0042](0042-work-is-planned-as-epics-stories-and-plan-steps-on-a-kanban-flow.md)
-- [ADR-0049](0049-an-issue-that-waits-on-other-work-is-filed-blocked-by-that-works-issue.md)
+- [ADR-0042](0042-work-is-planned-as-epics-stories-and-plan-steps-on-a-kanban-flow.md): Work is planned as epics, stories and plan steps, on a Kanban flow
+- [ADR-0049](0049-an-issue-that-waits-on-other-work-is-filed-blocked-by-that-works-issue.md): An issue that waits on other work is filed blocked by that work's issue
 - [NCodeGroup/project-template#577](https://github.com/NCodeGroup/project-template/issues/577)

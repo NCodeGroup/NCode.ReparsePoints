@@ -71,6 +71,9 @@
     .gitignore, an adopted project's kept lines included, so a folder the project ignores, such as node_modules/, is
     never staged, also when the updated .gitignore doesn't ignore it. The run then restores .git/info/exclude.
 
+    An update that changes the project also lists the files the template owns in it, one per line in ordinal order,
+    in .template/template-owned.txt and stages that file with the rest, for a project's own check to read.
+
     On the default branch (the branch origin/HEAD names) it refuses to run unless -NoCommit is given, because it
     commits. It enables the template's hooks (core.hooksPath .githooks) unless the clone already has a hooks path,
     hooks in .git/hooks, or uses pre-commit; then it leaves them as they are and warns, naming the command that runs
@@ -1612,13 +1615,30 @@ function Get-AssemblyVersionFloor {
     if ($best -gt [version]::new($major, 0, 0, 0)) { [pscustomobject]@{ Tag = $bestTag; AssemblyVersion = $best.ToString(); Major = $major } }
 }
 
+# Whether MSBuild evaluates a project's IsPackable as anything but false, so a project a Directory.Build.props or
+# another imported file turns off is no package; $null when MSBuild can't read it. Get-PublishedPackageVersion and
+# Get-PackageMetadataDrift read it through their Packable parameter, so a fix to how it is read reaches both.
+# tools/adopt/Adoption.psm1 has a deliberate copy of this function for the template's Adopt-Project.ps1. Change both
+# together, or tests\Test-LibraryRelease.ps1 fails.
+function Test-ProjectPackable([string]$Project) {
+    $output = @(& dotnet msbuild $Project -getProperty:IsPackable -nologo 2>&1)
+    if ($LASTEXITCODE) { return $null }
+    (@($output | Where-Object { $_ -isnot [Management.Automation.ErrorRecord] }) -join "`n").Trim() -ne 'false'
+}
+
 function Get-PublishedPackageVersion {
-    param([scriptblock]$Fetch = { param($Uri) Invoke-RestMethod -Uri $Uri -TimeoutSec 20 })
+    param(
+        [scriptblock]$Fetch = { param($Uri) Invoke-RestMethod -Uri $Uri -TimeoutSec 20 },
+        # Whether the project is a package, as Test-ProjectPackable reads it; $null when MSBuild can't read it.
+        [scriptblock]$Packable = { param($Project) Test-ProjectPackable $Project }
+    )
     $root = (Get-Location).ProviderPath
     foreach ($file in Get-ChildItem -LiteralPath . -Filter *.csproj -File -Recurse -ErrorAction SilentlyContinue) {
         if ([IO.Path]::GetRelativePath($root, $file.FullName) -match '(^|[\\/])(bin|obj|node_modules|artifacts|\.git|\.claude)[\\/]' -or $file.Name -like '*.Tests.csproj') { continue }
         $text = Get-Content -LiteralPath $file.FullName -Raw
-        if ($text -match '<IsPackable>\s*false') { continue }
+        $isPackable = & $Packable $file.FullName
+        if ($null -eq $isPackable) { Write-Warning "Couldn't read IsPackable from $([IO.Path]::GetRelativePath($root, $file.FullName)) through MSBuild, so it isn't looked up on nuget.org."; continue }
+        if (-not $isPackable) { continue }
         $id = if ($text -match '<PackageId>\s*([^<\s]+)\s*</PackageId>') { $Matches[1] } else { $file.BaseName }
         try { $response = & $Fetch "https://api.nuget.org/v3-flatcontainer/$($id.ToLowerInvariant())/index.json" } catch { continue }
         $stable = @($response.versions | Where-Object { $_ -and $_ -notmatch '-' } | Sort-Object { [version]$_ })
@@ -1631,6 +1651,8 @@ function Get-PublishedPackageVersion {
 function Get-PackageMetadataDrift {
     param(
         [scriptblock]$Fetch = { param($Uri) Invoke-RestMethod -Uri $Uri -TimeoutSec 20 },
+        # Whether the project is a package, as Test-ProjectPackable reads it; $null when MSBuild can't read it.
+        [scriptblock]$Packable = { param($Project) Test-ProjectPackable $Project },
         [scriptblock]$Evaluate = {
             param($Project)
             try {
@@ -1646,7 +1668,9 @@ function Get-PackageMetadataDrift {
     foreach ($file in Get-ChildItem -LiteralPath . -Filter *.csproj -File -Recurse -ErrorAction SilentlyContinue) {
         if ([IO.Path]::GetRelativePath($root, $file.FullName) -match '(^|[\\/])(bin|obj|node_modules|artifacts|\.git|\.claude)[\\/]' -or $file.Name -like '*.Tests.csproj') { continue }
         $text = Get-Content -LiteralPath $file.FullName -Raw
-        if ($text -match '<IsPackable>\s*false') { continue }
+        $isPackable = & $Packable $file.FullName
+        if ($null -eq $isPackable) { Write-Warning "Couldn't read IsPackable from $([IO.Path]::GetRelativePath($root, $file.FullName)) through MSBuild, so its metadata isn't compared with nuget.org's."; continue }
+        if (-not $isPackable) { continue }
         $id = if ($text -match '<PackageId>\s*([^<\s]+)\s*</PackageId>') { $Matches[1] } else { $file.BaseName }
         $lower = $id.ToLowerInvariant()
         try {
@@ -1988,6 +2012,7 @@ try {
     $projectOwned = @($skipFrom | ForEach-Object { $_.TrimStart('/') })
     $skipTo = @(Get-TemplateList $TemplateClone $to '_skip_if_exists')
     $merged = @(Get-TemplateList $TemplateClone $from '_merged_files')
+    $mergedTo = @(Get-TemplateList $TemplateClone $to '_merged_files')
     # Files the project owns (its project_owned_files answer), merged or template-owned: updates leave them alone and
     # show the template's change, as for project-owned files.
     # -Data wins, because this update records it, and a single file becomes the list the answer must be.
@@ -2319,7 +2344,6 @@ try {
     # copy of it, such as a build/dod.ps1 the template now adds: the project_owned_files answer keeps that copy.
     $ownedConflicts = @()
     if ($conflicts) {
-        $mergedTo = @(Get-TemplateList $TemplateClone $to '_merged_files')
         $ownedConflicts = @($conflicts | Where-Object { $_ -in $ownable -and $_ -notin $mergedTo -and -not (Test-CopierPattern $_ $skipTo) })
     }
     $ownedCommand = "  .\.template\Update-Project.ps1 -Data @{ project_owned_files = $((@($ownedFiles) + $rewritten + $ownedConflicts | Select-Object -Unique | ForEach-Object { "'$_'" }) -join ', ') }"
@@ -2467,6 +2491,14 @@ try {
         "Version tags without a section in $($backfill.File): $($backfill.Range). To give the changelog the project's full release history, in the repository, run:"
         "  /plan-migration Backfill $($backfill.File) from the releases $($backfill.Range)"
     }
+    # The files the template owns in this project, which a project's own check reads rather than keep a list of its own
+    # that drifts: each file template $to renders that the project has, but the files it skips or merges and those the
+    # project owns, one per line in ordinal order.
+    [string[]]$templateOwned = @(Get-RenderedFile $TemplateClone $to | Where-Object { -not $_.Contains('{') -and $_ -notin $mergedTo -and $_ -notin $ownedFiles -and -not (Test-CopierPattern $_ $skipTo) -and (Test-Path -LiteralPath $_ -PathType Leaf) } | Select-Object -Unique)
+    [Array]::Sort($templateOwned, [StringComparer]::Ordinal)
+    [IO.File]::WriteAllText((Join-Path (Get-Location).ProviderPath '.template/template-owned.txt'), ((@($templateOwned) + '') -join "`n"), [Text.UTF8Encoding]::new($false))
+    git add -- .template/template-owned.txt
+    if ($LASTEXITCODE) { throw 'Staging .template/template-owned.txt failed.' }
     $message = "Update from project-template $to"
     if ($conflicts) {
         ''
