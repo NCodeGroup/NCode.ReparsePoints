@@ -77,7 +77,7 @@ version tag whose entries are still in files. Three projects updating from v0.16
 ## References
 
 - `.template/Publish-Release.ps1`, `.template/Update-Project.ps1` and `changelog.d/README.md`
-- [ADR-0081](0081-changelog-entries-are-a-file-per-plan-and-the-merge-settles-the-version.md)
+- [ADR-0081](0081-changelog-entries-are-a-file-per-plan-and-the-merge-settles-the-version.md): A plan's changelog entries are a file of its own, and its merge settles its version
 - [#771](https://github.com/NCodeGroup/project-template/issues/771),
   [#772](https://github.com/NCodeGroup/project-template/issues/772) and
   [#773](https://github.com/NCodeGroup/project-template/issues/773)

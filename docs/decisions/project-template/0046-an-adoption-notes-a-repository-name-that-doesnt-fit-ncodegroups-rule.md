@@ -40,7 +40,7 @@ adopted repository whose name doesn't follow ADR-1001 then keeps it until someon
 
 ## References
 
-- [ADR-0045](0045-new-project-names-a-repository-by-ncodegroups-rule-and-refuses-a-name-that-doesnt-fit.md)
+- [ADR-0045](0045-new-project-names-a-repository-by-ncodegroups-rule-and-refuses-a-name-that-doesnt-fit.md): New-Project.ps1 names a repository by NCodeGroup's rule and refuses a name that doesn't fit
 - [NCodeGroup/.github ADR-1001](https://github.com/NCodeGroup/.github/blob/main/docs/decisions/1001-a-dotnet-repository-is-named-for-its-root-namespace-and-every-other-repository-in-lowercase.md)
 - The template's `Adopt-Project.ps1`, and `Get-RepositoryNameWarning` in its `tools/adopt/Adoption.psm1`
 - [NCodeGroup/project-template#548](https://github.com/NCodeGroup/project-template/issues/548)

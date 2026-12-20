@@ -56,5 +56,5 @@ Constraints found:
 
 ## References
 
-- [ADR-0052](0052-each-repository-states-its-contribution-policy-and-the-baseline-enforces-it.md)
+- [ADR-0052](0052-each-repository-states-its-contribution-policy-and-the-baseline-enforces-it.md): Each repository states its contribution policy, and the baseline enforces it
 - [NCodeGroup/project-template#638](https://github.com/NCodeGroup/project-template/issues/638)

@@ -1,6 +1,6 @@
 # 0908. A person starts /plan-fable and /replan-fable to plan on Fable, and every other stage stays where ADR-0097 puts it
 
-- **Status:** Accepted (amended by 0909)
+- **Status:** Accepted (amended by 0909 and 0922)
 - **Date:** 2026-12-12
 - **Amends:** 0097
 

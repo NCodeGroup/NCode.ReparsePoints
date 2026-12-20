@@ -53,6 +53,6 @@ the files over.
 
 ## References
 
-- [ADR-0004](0004-trunk-based-development-on-the-default-branch.md)
-- [ADR-0055](0055-a-librarys-readme-header-is-a-template-owned-block.md)
+- [ADR-0004](0004-trunk-based-development-on-the-default-branch.md): Trunk-based development on the default branch
+- [ADR-0055](0055-a-librarys-readme-header-is-a-template-owned-block.md): A library's README header is a template-owned block
 - [NCodeGroup/project-template#643](https://github.com/NCodeGroup/project-template/issues/643)

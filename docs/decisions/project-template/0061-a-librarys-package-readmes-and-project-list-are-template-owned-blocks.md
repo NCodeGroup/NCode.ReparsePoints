@@ -63,7 +63,7 @@ and applies the same rule to the package header and Project blocks.
 
 ## References
 
-- [ADR-0055](0055-a-librarys-readme-header-is-a-template-owned-block.md)
+- [ADR-0055](0055-a-librarys-readme-header-is-a-template-owned-block.md): A library's README header is a template-owned block
 - [learn.microsoft.com, "Package readme on NuGet.org"](https://learn.microsoft.com/en-us/nuget/nuget-org/package-readme-on-nuget-org)
 - The template's `template/README.md.jinja`, `.template/Test-Readme.ps1`, `.template/Update-Project.ps1` and
   `build/ProjectTemplate.props`

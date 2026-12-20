@@ -63,6 +63,6 @@ policy and the links to a GitHub Pages site (ADR-1001).
 ## References
 
 - [NCodeGroup/.github ADR-1001](https://github.com/NCodeGroup/.github/blob/main/docs/decisions/1001-a-dotnet-repository-is-named-for-its-root-namespace-and-every-other-repository-in-lowercase.md)
-- [ADR-0040](0040-the-template-serves-ncodegroups-repositories-on-github-only.md)
+- [ADR-0040](0040-the-template-serves-ncodegroups-repositories-on-github-only.md): The template serves NCodeGroup's repositories on GitHub only
 - NCodeGroup/project-template's `New-Project.ps1`, and `Get-RepositoryNameRefusal` in its `tools/adopt/Adoption.psm1`
 - [NCodeGroup/project-template#546](https://github.com/NCodeGroup/project-template/issues/546)

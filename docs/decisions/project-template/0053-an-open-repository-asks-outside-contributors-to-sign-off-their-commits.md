@@ -101,10 +101,10 @@ Constraints found:
 
 ## References
 
-- [ADR-0013](0013-pull-requests-merge-with-a-merge-commit-or-by-rebasing.md)
-- [ADR-0018](0018-agent-attribution-is-avoided-not-enforced.md)
-- [ADR-0023](0023-a-project-ships-the-documents-the-best-practices-silver-level-asks-for.md)
-- [ADR-0052](0052-each-repository-states-its-contribution-policy-and-the-baseline-enforces-it.md)
+- [ADR-0013](0013-pull-requests-merge-with-a-merge-commit-or-by-rebasing.md): Pull requests merge with a merge commit or by rebasing
+- [ADR-0018](0018-agent-attribution-is-avoided-not-enforced.md): Agent attribution is avoided, not enforced
+- [ADR-0023](0023-a-project-ships-the-documents-the-best-practices-silver-level-asks-for.md): A project ships the documents the OpenSSF Best Practices silver level asks for
+- [ADR-0052](0052-each-repository-states-its-contribution-policy-and-the-baseline-enforces-it.md): Each repository states its contribution policy, and the baseline enforces it
 - [Developer Certificate of Origin 1.1](https://developercertificate.org)
 - [OpenSSF Best Practices criteria](https://www.bestpractices.dev/en/criteria)
 - [Kernel guidelines for tool-generated content](https://docs.kernel.org/process/generated-content.html)

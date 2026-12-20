@@ -64,8 +64,8 @@ frontend: a project adds one when it needs it.
 
 ## References
 
-- [ADR-0021](0021-tooling-is-written-in-nodejs-then-go-then-powershell.md)
-- [ADR-0048](0048-the-template-owns-ncodegroup-png-and-takes-it-from-a-brand-release.md)
+- [ADR-0021](0021-tooling-is-written-in-nodejs-then-go-then-powershell.md): Tooling is written in Node.js, then Go, then PowerShell
+- [ADR-0048](0048-the-template-owns-ncodegroup-png-and-takes-it-from-a-brand-release.md): The template owns NCodeGroup.png and takes it from a brand release
 - [NCodeGroup/identity](https://github.com/NCodeGroup/identity), [NCodeGroup/docs](https://github.com/NCodeGroup/docs)
   and [NCodeGroup/brand](https://github.com/NCodeGroup/brand)
 - [Astro Starlight](https://starlight.astro.build/), [MUI](https://mui.com/), [Vite](https://vite.dev/) and

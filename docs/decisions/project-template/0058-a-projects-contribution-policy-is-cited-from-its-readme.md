@@ -49,6 +49,6 @@ that repository's Best Practices evidence at text that doesn't state its policy
 
 ## References
 
-- [ADR-0052](0052-each-repository-states-its-contribution-policy-and-the-baseline-enforces-it.md)
+- [ADR-0052](0052-each-repository-states-its-contribution-policy-and-the-baseline-enforces-it.md): Each repository states its contribution policy, and the baseline enforces it
 - [GitHub Docs, "Creating a default community health file"](https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/creating-a-default-community-health-file)
 - [NCodeGroup/project-template#604](https://github.com/NCodeGroup/project-template/issues/604)

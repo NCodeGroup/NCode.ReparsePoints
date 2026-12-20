@@ -58,7 +58,7 @@ CodeQL's default setup off where a workflow runs CodeQL on `pull_request`. It le
 
 ## References
 
-- [ADR-0044](0044-a-fork-pull-request-merges-without-a-bypass.md)
+- [ADR-0044](0044-a-fork-pull-request-merges-without-a-bypass.md): A fork's pull request merges without a bypass
 - NCodeGroup/NCode.Disposables's `.github/workflows/codeql.yml` and its ADR-1014, which share `ci.yml`'s concurrency
   groups
 - [NCodeGroup/project-template#541](https://github.com/NCodeGroup/project-template/issues/541)

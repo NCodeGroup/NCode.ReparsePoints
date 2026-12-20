@@ -1,6 +1,6 @@
 # 0057. Planning is private and execution is public
 
-- **Status:** Accepted (amended by 0916)
+- **Status:** Accepted (amended by 0916 and 0920)
 - **Date:** 2026-11-29
 - **Amends:** 0042
 
@@ -95,11 +95,11 @@ stories, tasks and bugs. Each product repository's `ROADMAP.md` stays the public
 
 ## References
 
-- [ADR-0042](0042-work-is-planned-as-epics-stories-and-plan-steps-on-a-kanban-flow.md)
-- [ADR-0049](0049-an-issue-that-waits-on-other-work-is-filed-blocked-by-that-works-issue.md)
-- [ADR-0050](0050-an-issue-names-the-repositories-its-work-needs.md)
-- [ADR-0051](0051-issues-take-jiras-names-epic-story-task-bug-and-sub-task.md)
-- [ADR-0052](0052-each-repository-states-its-contribution-policy-and-the-baseline-enforces-it.md)
-- [ADR-0056](0056-ncodegroup-is-on-github-free-and-a-private-repository-is-protected-by-the-hook.md)
+- [ADR-0042](0042-work-is-planned-as-epics-stories-and-plan-steps-on-a-kanban-flow.md): Work is planned as epics, stories and plan steps, on a Kanban flow
+- [ADR-0049](0049-an-issue-that-waits-on-other-work-is-filed-blocked-by-that-works-issue.md): An issue that waits on other work is filed blocked by that work's issue
+- [ADR-0050](0050-an-issue-names-the-repositories-its-work-needs.md): An issue names the repositories its work needs
+- [ADR-0051](0051-issues-take-jiras-names-epic-story-task-bug-and-sub-task.md): Issues take Jira's names: Epic, Story, Task, Bug and Sub-task
+- [ADR-0052](0052-each-repository-states-its-contribution-policy-and-the-baseline-enforces-it.md): Each repository states its contribution policy, and the baseline enforces it
+- [ADR-0056](0056-ncodegroup-is-on-github-free-and-a-private-repository-is-protected-by-the-hook.md): NCodeGroup is on GitHub Free, so a private repository is protected by the hook
 - [NCodeGroup/project-template#617](https://github.com/NCodeGroup/project-template/issues/617)
 - [#621](https://github.com/NCodeGroup/project-template/issues/621)

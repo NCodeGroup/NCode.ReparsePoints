@@ -54,9 +54,9 @@ code scanning.", and Scorecard stopped with "Resource not accessible by integrat
 
 ## References
 
-- [ADR-0005](0005-the-default-branch-accepts-changes-only-through-pull-requests.md)
-- [ADR-0020](0020-github-projects-are-scored-by-openssf-scorecard.md)
-- [ADR-0044](0044-a-fork-pull-request-merges-without-a-bypass.md)
+- [ADR-0005](0005-the-default-branch-accepts-changes-only-through-pull-requests.md): The default branch accepts changes only through pull requests that pass CI
+- [ADR-0020](0020-github-projects-are-scored-by-openssf-scorecard.md): A GitHub project is scored by OpenSSF Scorecard
+- [ADR-0044](0044-a-fork-pull-request-merges-without-a-bypass.md): A fork's pull request merges without a bypass
 - The template's `tools/Set-RepositoryBaseline.ps1`, `New-Project.ps1`, `.github/workflows/codeql.yml`,
   `.github/workflows/scorecard.yml` and `.template/Update-Project.ps1`
 - [NCodeGroup/project-template#618](https://github.com/NCodeGroup/project-template/issues/618)
