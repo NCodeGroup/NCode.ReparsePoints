@@ -12,7 +12,7 @@ In a public repository, `publish-image.yml`'s `publish` job warns while a packag
 ([ADR-0073](0073-each-image-is-built-for-every-platform-checked-signed-and-attested-before-release-workflows-start.md));
 `publish-chart.yml` checks nothing anonymously
 ([ADR-0076](0076-a-release-publishes-each-helm-chart-after-its-images.md)). A project whose clusters pull each release
-without credentials, such as NCodeGroup/identity, needs a release whose image or chart can't be pulled anonymously to
+without credentials, such as NCodeGroup/Identity, needs a release whose image or chart can't be pulled anonymously to
 fail, not to pass with a warning or silently
 ([#751](https://github.com/NCodeGroup/project-template/issues/751)).
 

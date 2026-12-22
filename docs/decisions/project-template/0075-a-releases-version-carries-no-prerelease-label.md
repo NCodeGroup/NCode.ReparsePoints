@@ -7,11 +7,11 @@
 
 [ADR-0016](0016-releases-are-tagged-and-published-when-their-pull-request-merges.md) tags a release from a plan's
 `Release:` line, and `Publish-Release.ps1` reads that line only as `v1.2.3`. A plan with a `Release:` line writes that
-version into `version.json`, so a project whose packages carry a label from `version.json`, as NCodeGroup/identity's
+version into `version.json`, so a project whose packages carry a label from `version.json`, as NCodeGroup/Identity's
 `0.0.1-alpha` does, loses it at its first release. Meanwhile `publish-image.yml` accepts a tag such as `v1.2.3-rc.1`, so
 the template's scripts and workflows disagree about what a release's version is
 ([#721](https://github.com/NCodeGroup/project-template/issues/721),
-[NCodeGroup/identity#992](https://github.com/NCodeGroup/identity/issues/992)).
+[NCodeGroup/Identity#992](https://github.com/NCodeGroup/Identity/issues/992)).
 
 As ADR-0010 asks, this record decides the consumer-visible change before it is built.
 

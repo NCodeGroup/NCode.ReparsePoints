@@ -23,7 +23,7 @@ From here on, `<plan folder>` is the repository root: run every command there, D
 
 ## Task
 
-A step of `PLAN.md` came back from the executor: it escalated the step (marked `[?]` with an `- Escalation:` note) or failed it (marked `[!]`), or it passed its check but the coordinator found an edit in its diff that its Change doesn't ask for, which the details below name.
+A step of `PLAN.md` came back from the executor: it escalated the step (marked `[?]` with an `- Escalation:` note) or failed it (marked `[!]`), or it passed its check but the coordinator found an edit in its diff that its Change doesn't ask for, or texts outside its Files that its work makes stale and its Change misses, which the details below name.
 
 Step and details (may be empty): the request given after the command name
 If that is empty, take the first step marked `[?]` or `[!]`.

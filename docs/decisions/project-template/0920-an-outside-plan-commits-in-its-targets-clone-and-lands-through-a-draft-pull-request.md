@@ -1,6 +1,6 @@
 # 0920. An outside plan commits in its target's clone and lands through a draft pull request
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 0925)
 - **Date:** 2026-12-18
 - **Amends:** 0057, 0093
 

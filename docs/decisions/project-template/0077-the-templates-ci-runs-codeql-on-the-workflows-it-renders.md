@@ -8,7 +8,7 @@
 The template's workflows live as `.jinja` sources, which CodeQL's actions analysis never reads. A project's `codeql.yml`
 ([ADR-0047](0047-codeql-yml-runs-like-ci-yml-and-steps-aside-for-a-repositorys-own-codeql-workflow.md)) analyzes the
 rendered files, so an alert first shows in every project, on a file the project may not edit.
-[NCodeGroup/identity#995](https://github.com/NCodeGroup/identity/issues/995)'s "Checkout of untrusted code" on
+[NCodeGroup/Identity#995](https://github.com/NCodeGroup/Identity/issues/995)'s "Checkout of untrusted code" on
 `publish-image.yml`'s `build` checkout is the example
 ([#727](https://github.com/NCodeGroup/project-template/issues/727)).
 

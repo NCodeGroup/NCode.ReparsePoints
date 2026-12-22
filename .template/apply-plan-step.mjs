@@ -17,8 +17,12 @@
 // A block's text is its lines between the fences, each less the opening fence's indentation. A file that holds CRLF
 // line endings is matched and written with CRLF. The edits apply in order, in memory, each to the text the earlier ones
 // left, and the files are written only when every edit succeeded, so a failed step changes nothing.
-// Exit codes: 0 when every edit applied; 1 when one failed or a read failed; 2 for a missing or invalid step number or
-// an option it doesn't take; 3 when the step holds no edit in these shapes.
+// Exit codes: 0 when every edit applied; 1 when one failed, a read failed or a line opens an edit before a fenced block
+// in none of these shapes: it names a file in backticks after Create, Replace the whole of or Append to, or after In
+// when the name ends in an extension and no word comes right before the In, or when an edit's verb, such as change or
+// add, comes right after the name or among the last four words before the colon at its end, unless the name ends in
+// a slash, which names a folder; 2 for a missing or invalid step number or an option it doesn't take; 3 when the step
+// holds no edit in these shapes.
 import { lstatSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -32,6 +36,25 @@ const shapes = [
   { kind: 'whole', pattern: /Replace the whole of `([^`]+)` with:\s*$/ },
   { kind: 'append', pattern: /Append to `([^`]+)`:\s*$/ },
 ];
+
+// A line that reads as an edit's opening ends with a colon; followed by a fenced block in none of the shapes, it fails
+// the step instead of being skipped.
+// Create, Replace the whole of or Append to and a name in backticks name an edit themselves, as in "Create `c.txt`:".
+// In or in and a name that ends in an extension open an edit whatever words follow, as in "In `b.txt`, put:".
+// A word right before the In makes that line prose, as in "The text in `a.md` now reads:".
+// In or in and a name that doesn't end in a slash open an edit after any word when an edit's verb comes right after the
+// name or among the last four words before the colon, as in "In `Makefile`, after its first line, add:".
+// Update counts only right after the name, since prose also writes it as a noun, as in "run the template update:".
+// A name that ends in a slash is a folder, which prose names before a command, so "In `src/`, run:" is no edit.
+const EDIT_LIKE =
+  /(?<![\w`]\s+)\b[Ii]n `[^`]*\.[A-Za-z0-9]+`.*:\s*$|\b[Ii]n `[^`]*[^`/]`,? (?:(?:replace|change|edit|add|insert|remove|delete|append|rewrite|update|modify)\b.*|.*\b(?:replace|change|edit|add|insert|remove|delete|append|rewrite|modify)(?: [^\s:]+){0,3}):\s*$|\b(?:Create|Replace the whole of|Append to) `[^`]+`.*:\s*$/;
+
+// Whether the first line at or after start that isn't blank opens a fenced block.
+function opensFence(lines, start) {
+  let i = start;
+  while (i < lines.length && lines[i].trim() === '') i += 1;
+  return i < lines.length && fenceOpen(lines[i]) !== null;
+}
 
 // The fence a line opens, or null: three or more backticks or tildes after any indentation; a backtick fence's
 // info text holds no backtick.
@@ -102,6 +125,9 @@ export function parseEdits(stepLines, number, firstLine) {
     }
     const shape = shapes.find((candidate) => candidate.pattern.test(stepLines[i]));
     if (!shape) {
+      if (EDIT_LIKE.test(stepLines[i]) && opensFence(stepLines, i + 1)) {
+        throw new Error(`step ${number}: line ${lineNumber(i)} opens an edit in no shape the plan format gives: ${stepLines[i].trim()}`);
+      }
       i += 1;
       continue;
     }

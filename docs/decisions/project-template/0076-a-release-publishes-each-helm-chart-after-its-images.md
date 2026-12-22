@@ -7,7 +7,7 @@
 ## Context
 
 `helm_chart` names one folder, and `helm-chart.yml` only lints and dry-runs it. A project that ships charts has no
-workflow that packages them, pushes them or signs them: NCodeGroup/identity publishes two charts to the GitHub
+workflow that packages them, pushes them or signs them: NCodeGroup/Identity publishes two charts to the GitHub
 container registry whose version and `appVersion` are its images' own
 ([#719](https://github.com/NCodeGroup/project-template/issues/719)).
 

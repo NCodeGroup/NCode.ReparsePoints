@@ -6,6 +6,7 @@ This command is in parts. Read this file whole first, then each part the list be
 
 - `references/steps-1.md`: every run
 - `references/steps-2.md`: every run
+- `references/steps-3.md`: every run
 - `references/definition-of-ready.md`: when step 4 judges an issue's readiness
 - `references/issue-links.md`: every run
 - `references/open-pull-requests.md`: before step 4 judges any issue
@@ -22,6 +23,7 @@ Change no files, write no `PLAN.md` and post nothing to any issue: each plan com
 
 The text of this section is in `references/steps-1.md`: read that part every run.
 The text of this section is in `references/steps-2.md`: read that part every run.
+The text of this section is in `references/steps-3.md`: read that part every run.
 
 ## The Definition of Ready
 

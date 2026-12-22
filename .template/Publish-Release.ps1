@@ -53,7 +53,9 @@
     release-notes-<tag>.md: the release is drafted, given the file and then published, since an immutable release
     refuses a file attached after it is published (the template's ADR-0028). When attaching or publishing fails, it
     deletes the draft, so the next run publishes the release. It reads the repository's web address for that link
-    before it tags, so a release it can't publish leaves no tag.
+    before it tags, so a release it can't publish leaves no tag. A read of that address that fails without a 4xx
+    status, such as with a 5xx error GitHub gives for a moment or a network error, is made again, up to three reads in
+    all (see -RetryPause), so one such failure doesn't stop the release; a 4xx answer fails at once.
 
     When GitHub refuses the tag because the default branch has moved on to a commit that changes a workflow file, which
     the workflow's token may not do, it fails naming the file and the commands that tag the commit from a person's
@@ -151,6 +153,10 @@
 .PARAMETER OutFile
     The file -Notes writes, UTF-8 without a byte order mark, with LF line endings and one line feed at its end.
 
+.PARAMETER RetryPause
+    The seconds to wait before reading the repository's web address again after a read that failed without a 4xx
+    status, as the description says, and twice that before the third and last read. The tests pass 0.
+
 .EXAMPLE
     ./.template/Publish-Release.ps1 -Commit $env:GITHUB_SHA
 
@@ -183,7 +189,9 @@ param(
     [switch]$RequireCommit,
     [switch]$Fold,
     [string]$Notes,
-    [string]$OutFile
+    [string]$OutFile,
+    [ValidateRange(0, 600)]
+    [int]$RetryPause = 10
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -940,10 +948,19 @@ $version = "$prefix$number"
 $body = $notes
 $assetName = $null
 if ($release -eq 'tag+release' -and $notes.Length -gt $releaseBodyLimit) {
-    $answer = @(& $Gh api 'repos/{owner}/{repo}' --jq .html_url 2>&1)
-    $code = $LASTEXITCODE
-    $split = Split-GhOutput $answer
-    $web = $split.Out.Trim()
+    # GitHub can fail one read with a 5xx error, or a network error can stop it, and answer the next one: a read
+    # that fails without a 4xx status is made again, up to $addressReadLimit reads in all, $RetryPause seconds apart
+    # and twice that before the third. A 4xx answer fails at once. The help's description and -RetryPause say three
+    # reads, so a change of $addressReadLimit changes them too.
+    $addressReadLimit = 3
+    for ($attempt = 1; ; $attempt++) {
+        $answer = @(& $Gh api 'repos/{owner}/{repo}' --jq .html_url 2>&1)
+        $code = $LASTEXITCODE
+        $split = Split-GhOutput $answer
+        $web = $split.Out.Trim()
+        if (-not $code -or $attempt -ge $addressReadLimit -or $split.All -cmatch '\(HTTP 4[0-9]{2}\)') { break }
+        Start-Sleep -Seconds ($RetryPause * $attempt)
+    }
     if ($code -or $web -notmatch '^https?://\S+$') { throw "The notes for $version are longer than the $releaseBodyLimitText characters GitHub allows in a release's description, and the repository's web address, which the release would link them at, can't be read, so nothing is tagged: $($split.All)" }
     $changelogPath = (($changelogName -replace '\\', '/') -split '/' | ForEach-Object { [uri]::EscapeDataString($_) }) -join '/'
     $assetName = "release-notes-$version.md"
