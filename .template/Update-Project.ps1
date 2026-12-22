@@ -32,8 +32,8 @@
                       template hasn't made yet, is kept and listed as kept, so an update never downgrades it.
       Merged          Files whose tools can't include a second file (copier.yml's _merged_files). The template's
                       changes are merged with the project's edits, like a Git merge; the same lines changed on
-                      both sides conflict. An adopted project's own lines at the end of .gitignore,
-                      .gitattributes and .editorconfig are set aside while Copier merges, so they never
+                      both sides conflict. An adopted project's own lines at the end of .gitignore, of
+                      the .gitattributes and of .editorconfig are set aside while Copier merges, so they never
                       conflict. A catch-all text rule among .gitattributes' kept lines, such as * text eol=lf,
                       is left out, as the template's Adopt-Project.ps1 leaves it out, and the script says so: it came
                       after the template's binary rules and overrode them.
@@ -46,8 +46,8 @@
                       A merged or template-owned file that the project's project_owned_files answer names
                       is project-owned too; a project that replaced one sets it with -Data @{ project_owned_files
                       = '.github/workflows/ci.yml', 'build/dod.ps1' }. The answer can name any file the version
-                      the update moves to renders, except .copier-answers.yml, .template-version and the files in
-                      .template/; any other name stops the update before it changes anything.
+                      the update moves to renders, except .copier-answers.yml, .template-version and the
+                      files in .template/; any other name stops the update before it changes anything.
                       When the template changed a merged file that shares less than half its lines with the
                       template's version, the script suggests that answer, with the -Data to run;
                       it doesn't stop the update. When Copier can't render the project's version, it warns
@@ -66,13 +66,15 @@
     as it is in the working tree, deletions included, so staging the resolved files stages the whole update. On any
     other failure the project is reset to where it was.
 
-    It stages only what the update changed: the tracked files with git add -u and each file it added by name, never
-    with git add -A. From the reset to the end of the run, .git/info/exclude holds a copy of the project's whole
-    .gitignore, an adopted project's kept lines included, so a folder the project ignores, such as node_modules/, is
-    never staged, also when the updated .gitignore doesn't ignore it. The run then restores .git/info/exclude.
+    It stages only what the update changed: the tracked files with git add -u and each file it added by name, never with
+    git add -A. From the reset to the end of the run, .git/info/exclude holds a copy of the project's whole .gitignore,
+    an adopted project's kept lines included, so a folder the project ignores, such as node_modules/, is never staged,
+    also when the updated .gitignore doesn't ignore it. The run then restores .git/info/exclude.
 
     An update that changes the project also lists the files the template owns in it, one per line in ordinal order,
-    in .template/template-owned.txt and stages that file with the rest, for a project's own check to read.
+    in .template/template-owned.txt and stages that file with the rest, for a project's own check to read. The list
+    leaves itself out, as a file no template version renders, and the listing under Template <from> -> <to>: names
+    it when the update adds or changes it.
 
     On the default branch (the branch origin/HEAD names) it refuses to run unless -NoCommit is given, because it
     commits. It enables the template's hooks (core.hooksPath .githooks) unless the clone already has a hooks path,
@@ -84,8 +86,8 @@
     CHANGELOG.md by default) has no section for, it ends with a /plan-migration request to backfill them.
 
     For a .NET library, it names the AssemblyVersion to set in Directory.Build.props when a release of the current major
-    was built with a higher one than build/ProjectTemplate.props pins (the library's ADR-0136). It leaves
-    .github/workflows/publish.yml out of a library whose own workflow already runs nuget push, and warns when both
+    was built with a higher one than build/ProjectTemplate.props pins (the library's ADR-0136). It leaves out
+    the .github/workflows/publish.yml of a library whose own workflow already runs nuget push, and warns when both
     publish. When the project has .github/workflows/tag-release.yml and a publish.yml without a workflow_dispatch
     trigger, it says what to add. With release: tag+release, it also names each workflow the nuget_publisher answer
     names that has no workflow_dispatch trigger or doesn't exist, which tag-release.yml starts the same way. It also
@@ -201,7 +203,8 @@ param(
     [string]$Ref,
     [hashtable]$Data = @{},
     [switch]$NoCommit,
-    # A clone of the template to read instead of cloning one; the version that hands the update over passes it.
+    # A clone of the template to read instead of cloning one, relative to the folder the update starts in; the version
+    # that hands the update over passes it.
     [string]$TemplateClone,
     # Set by the version that hands the update over; not for direct use.
     [switch]$HandedOff
@@ -1901,6 +1904,12 @@ function Get-CSharpierWrapper([string[]]$TemplateFiles) {
 }
 
 $project = (Resolve-Path -LiteralPath $Path).Path
+# The update reads -TemplateClone with git -C once it has moved into the project's folder, so a relative path is
+# resolved first, against the folder the update starts in, as -Path is.
+if ($TemplateClone) {
+    if (-not (Test-Path -LiteralPath $TemplateClone -PathType Container)) { throw "-TemplateClone names $TemplateClone, which is no folder from $((Get-Location).ProviderPath). Give it the folder of a clone of the template." }
+    $TemplateClone = (Resolve-Path -LiteralPath $TemplateClone).ProviderPath
+}
 $ownClone = -not $TemplateClone
 $scratch = Join-Path ([IO.Path]::GetTempPath()) "project-template-update-$([guid]::NewGuid().ToString('N').Substring(0, 8))"
 # Copier keeps a template it reads over a URL as a mirror in the user's cache and adds a worktree of it for each
@@ -2273,7 +2282,6 @@ try {
         if ($hooksSetup.HooksPath) { git config core.hooksPath .githooks }
         elseif ($hooksSetup.Note) { Write-Warning $hooksSetup.Note }
     }
-    $changes = @(Get-Change)
     $projectOwnedChanged = @(if ($from -ne $to) {
             $changedOwned = @(foreach ($source in git -C $TemplateClone diff --name-only $from $to -- template/ 2>$null) {
                     $file = ConvertTo-ProjectName $source
@@ -2286,6 +2294,16 @@ try {
     # A success ends with exit 0, not return, which would hand a caller that runs this with & the exit code of the last
     # git command, such as git apply --check's 1 for a hunk the project lacks.
     if (-not (git status --porcelain)) { "Already up to date: template $to."; if ($requestedData.Count) { "-Data changed no answer: .copier-answers.yml already held each value it gives, so no file was rendered again. A file those answers gate keeps the version it was rendered from, which is older than template $to when a merge, not an update, moved the _commit in .copier-answers.yml." }; Get-ReleasePolicyNote; Get-LicenseWarning; Get-BadgeReminder; Get-ReadmeNote; Get-ImmutableReleaseNote $false; Get-CodeReviewNote $originRepository; Get-CodeQLVisibilityNote $originRepository; exit 0 }
+    # The files the template owns in this project, which a project's own check reads rather than keep a list of its own
+    # that drifts: each file template $to renders that the project has, but the files it skips or merges and those the
+    # project owns, one per line in ordinal order. It is written and staged before the listing, which then names it as
+    # it names every other file the update stages; the list leaves itself out, as a file no template version renders.
+    [string[]]$templateOwned = @(Get-RenderedFile $TemplateClone $to | Where-Object { -not $_.Contains('{') -and $_ -notin $mergedTo -and $_ -notin $ownedFiles -and -not (Test-CopierPattern $_ $skipTo) -and (Test-Path -LiteralPath $_ -PathType Leaf) } | Select-Object -Unique)
+    [Array]::Sort($templateOwned, [StringComparer]::Ordinal)
+    [IO.File]::WriteAllText((Join-Path (Get-Location).ProviderPath '.template/template-owned.txt'), ((@($templateOwned) + '') -join "`n"), [Text.UTF8Encoding]::new($false))
+    git add -- .template/template-owned.txt
+    if ($LASTEXITCODE) { throw 'Staging .template/template-owned.txt failed.' }
+    $changes = @(Get-Change)
     "Template $from -> ${to}:"
     $changes | Sort-Object Kind, File | ForEach-Object { '  {0,-9} {1}' -f $_.Kind, $_.File }
     # A file the update leaves as the project had it lost nothing, such as a local edit the new version also makes or a
@@ -2491,14 +2509,6 @@ try {
         "Version tags without a section in $($backfill.File): $($backfill.Range). To give the changelog the project's full release history, in the repository, run:"
         "  /plan-migration Backfill $($backfill.File) from the releases $($backfill.Range)"
     }
-    # The files the template owns in this project, which a project's own check reads rather than keep a list of its own
-    # that drifts: each file template $to renders that the project has, but the files it skips or merges and those the
-    # project owns, one per line in ordinal order.
-    [string[]]$templateOwned = @(Get-RenderedFile $TemplateClone $to | Where-Object { -not $_.Contains('{') -and $_ -notin $mergedTo -and $_ -notin $ownedFiles -and -not (Test-CopierPattern $_ $skipTo) -and (Test-Path -LiteralPath $_ -PathType Leaf) } | Select-Object -Unique)
-    [Array]::Sort($templateOwned, [StringComparer]::Ordinal)
-    [IO.File]::WriteAllText((Join-Path (Get-Location).ProviderPath '.template/template-owned.txt'), ((@($templateOwned) + '') -join "`n"), [Text.UTF8Encoding]::new($false))
-    git add -- .template/template-owned.txt
-    if ($LASTEXITCODE) { throw 'Staging .template/template-owned.txt failed.' }
     $message = "Update from project-template $to"
     if ($conflicts) {
         ''

@@ -9,13 +9,13 @@
 Scorecard's Token-Permissions check only warns on a job-level write such as `packages: write`, `contents: write` or
 `actions: write`, and scores below 10 for a top-level write or a workflow that declares no top-level permissions. While
 it scores below 10, `scorecard.yml` keeps a code scanning alert open for each of its warnings, each job-level write
-included: NCodeGroup/identity's own `backport.yml` grants a top-level `contents: write` (alert #35), so its check scores
+included: NCodeGroup/Identity's own `backport.yml` grants a top-level `contents: write` (alert #35), so its check scores
 0, and NCodeGroup/Buffers' alerts #9 to #11 closed as fixed once its `copilot-setup-steps.yml` declared its top-level
 permissions (read 2026-12-02). The Token-Permissions row of
 [ADR-0020](0020-github-projects-are-scored-by-openssf-scorecard.md) listed the job-level writes the template's workflows
 grant, but named neither `publish-image.yml` nor `publish-chart.yml`, and had drifted from the others: `merge-gate.yml`
 and `claim-replies.yml` grant `issues: write`, `raise-baseline.yml` grants `contents: write` and `issues: write`, and
-`publish.yml`'s provenance and baseline jobs grant what the workflows they call need. In NCodeGroup/identity, on
+`publish.yml`'s provenance and baseline jobs grant what the workflows they call need. In NCodeGroup/Identity, on
 template v0.162.0, alerts #51 to #58 stayed open for `publish-image.yml`'s and `publish-chart.yml`'s writes, and #32 to
 #34 for `code-review-auto-merge.yml`'s and `tag-release.yml`'s, which the row lists (read 2026-12-02). Each job needs
 its write: it pushes an image, attests it, uploads a release record or starts a workflow.

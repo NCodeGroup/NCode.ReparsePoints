@@ -15,7 +15,7 @@ version tag whose entries are still in files. Three projects updating from v0.16
   `tools/release-notes.mjs` from `CHANGELOG.md`, and had to copy decision 3, ordering the files by name where decision 3
   orders them by when they reached the default branch
   ([#773](https://github.com/NCodeGroup/project-template/issues/773)).
-- NCodeGroup/identity-platform (`release: none`, tagged by hand) moved `## [Unreleased]` into a section before tagging,
+- NCodeGroup/Identity-platform (`release: none`, tagged by hand) moved `## [Unreleased]` into a section before tagging,
   and nothing said how a hand release gets its notes once they are files
   ([#772](https://github.com/NCodeGroup/project-template/issues/772)).
 - NCodeGroup/.github (`release: none`, never tagged) has no tag to move its files, so `CHANGELOG.md` stops at the update

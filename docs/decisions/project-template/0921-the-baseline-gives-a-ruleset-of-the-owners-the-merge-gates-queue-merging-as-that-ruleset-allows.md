@@ -1,6 +1,6 @@
 # 0921. The baseline gives a ruleset of the owner's the merge gate's queue, merging as that ruleset allows
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 0926)
 - **Date:** 2026-12-18
 - **Amends:** 0031, 0904
 
@@ -19,7 +19,7 @@ out of the queue: after each merge, GitHub reports every open pull request behin
 **Update branch**, which costs a CI run and, with approval of the last push required, a new approval. A notice that
 names the fix leaves the setting to a person, in each repository's settings.
 
-NCodeGroup/identity's `main` and NCodeGroup/identity-platform's `default-branch` are such rulesets (read 2026-12-18):
+NCodeGroup/Identity's `main` and NCodeGroup/Identity-platform's `default-branch` are such rulesets (read 2026-12-18):
 both squash-merge through a merge queue and require an up-to-date branch. Their projects squash-merge, with linear
 history required and merge commits off in the repository's settings, so a queue that merges with a merge commit, as the
 one ADR-0904 gives "Protect main" does, merges nothing there.

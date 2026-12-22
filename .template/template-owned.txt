@@ -136,6 +136,7 @@
 .github/skills/orchestrate-plan/references/steps-2.md
 .github/skills/orchestrate-plan/references/template-feedback.md
 .github/skills/plan-bugfix/SKILL.md
+.github/skills/plan-bugfix/references/kind-bugfix.md
 .github/skills/plan-bugfix/references/new-worktree.md
 .github/skills/plan-bugfix/references/plan-format-1.md
 .github/skills/plan-bugfix/references/plan-format-10.md
@@ -179,7 +180,8 @@
 .github/skills/plan-feature/references/template-feedback.md
 .github/skills/plan-issue/SKILL.md
 .github/skills/plan-issue/references/choosing-the-kind.md
-.github/skills/plan-issue/references/issue-steps.md
+.github/skills/plan-issue/references/issue-steps-1.md
+.github/skills/plan-issue/references/issue-steps-2.md
 .github/skills/plan-issue/references/kind-bugfix.md
 .github/skills/plan-issue/references/kind-docs.md
 .github/skills/plan-issue/references/kind-feature.md
@@ -392,6 +394,7 @@
 .github/skills/triage-issues/references/open-pull-requests.md
 .github/skills/triage-issues/references/steps-1.md
 .github/skills/triage-issues/references/steps-2.md
+.github/skills/triage-issues/references/steps-3.md
 .github/skills/triage-issues/references/template-feedback.md
 .github/workflows/code-review-auto-merge.yml
 .github/workflows/dependency-review.yml
@@ -615,4 +618,6 @@ docs/decisions/project-template/0921-the-baseline-gives-a-ruleset-of-the-owners-
 docs/decisions/project-template/0922-plan-fable-sizes-the-work-before-fable-designs-it-and-keeps-a-stopped-runs-design-on-the-issue.md
 docs/decisions/project-template/0923-the-state-script-names-its-computed-pre-release-line-in-pre-release.md
 docs/decisions/project-template/0924-a-dev-containers-base-names-its-own-ubuntu-release-never-the-runners.md
+docs/decisions/project-template/0925-an-outside-plans-target-is-the-repository-that-holds-the-storys-files.md
+docs/decisions/project-template/0926-the-baseline-turns-off-approval-settings-that-block-every-merge-in-a-ruleset-of-the-owners.md
 docs/decisions/project-template/README.md

@@ -13,7 +13,7 @@ publish a release's images and leave four gaps.
 - [#716](https://github.com/NCodeGroup/project-template/issues/716): `publish-image.yml` refuses a commit that is off
   the default branch, and `Publish-Release.ps1` tags only merges into the default branch, so a release line such as
   `release/v1.2` publishes no patch images
-  ([NCodeGroup/identity#992](https://github.com/NCodeGroup/identity/issues/992)).
+  ([NCodeGroup/Identity#992](https://github.com/NCodeGroup/Identity/issues/992)).
 - [#717](https://github.com/NCodeGroup/project-template/issues/717): `container-image.yml` runs a plain
   `docker buildx build` with no cache, so every pull request builds every layer again.
 - [#718](https://github.com/NCodeGroup/project-template/issues/718): `container_dockerfile` renders

@@ -10,7 +10,7 @@
 and applies it with `helm install --dry-run=server` on a bare `kind` cluster, always with the chart's default values. A
 chart whose `values.schema.json` requires values fails both. A chart whose templates render custom resources, such as
 cert-manager's `Certificate` and `Issuer`, fails the server-side dry run on a cluster without their CRDs.
-NCodeGroup/identity has two such charts, both with CI values under `ci/` as chart-testing expects, so it made
+NCodeGroup/Identity has two such charts, both with CI values under `ci/` as chart-testing expects, so it made
 `helm-chart.yml` project-owned and misses every template change to it
 ([#750](https://github.com/NCodeGroup/project-template/issues/750)).
 

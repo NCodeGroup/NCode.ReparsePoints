@@ -16,7 +16,7 @@ tree as one commit, which Stop the Line confirms from `<commit>^1` as it does a 
 method the repository's settings and the branch's rules allow: a merge commit, else a rebase, else a squash. A rule
 that allows only a merge commit after a merge step leaves no method in a repository that requires linear history and
 whose merge queue squashes, so a clean, approved pull request stays a draft for a person to merge
-([NCodeGroup/identity#1023](https://github.com/NCodeGroup/identity/pull/1023)).
+([NCodeGroup/Identity#1023](https://github.com/NCodeGroup/Identity/pull/1023)).
 
 ## Decision
 
@@ -54,4 +54,4 @@ as through a merge queue that squashes, takes the squash.
   agent lands a clean pull request through auto-merge.
 - [ADR-0067](0067-a-failed-run-on-a-merge-commit-stops-the-line.md): a failed run on a merge commit stops the line.
 - [#778](https://github.com/NCodeGroup/project-template/issues/778),
-  [NCodeGroup/identity#1023](https://github.com/NCodeGroup/identity/pull/1023)
+  [NCodeGroup/Identity#1023](https://github.com/NCodeGroup/Identity/pull/1023)

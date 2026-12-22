@@ -8,7 +8,7 @@
 A project of any stack can ship a web frontend: an application, a page a release ships, or a documentation site. Without
 a standard, each plan chooses a stack for it, such as plain JavaScript and hand-written HTML for one page, and each
 project's pages build, test and look different, so a person or an agent who knows one learns the next from the start.
-NCodeGroup/identity's frontend is written in TypeScript with React and MUI, built with Vite, tested with Vitest and
+NCodeGroup/Identity's frontend is written in TypeScript with React and MUI, built with Vite, tested with Vitest and
 type-checked with `tsc --noEmit` in CI. NCodeGroup/docs holds the toolchain NCode's documentation sites are built with,
 Astro Starlight. NCodeGroup/brand releases NCode's marks with a manifest of their SHA-256 hashes, which a consumer
 checks the files it vendors against, as
@@ -24,7 +24,7 @@ A project that ships a web frontend builds it on the stack this record names for
 frontend: a project adds one when it needs it.
 
 1. **An application or a page a project ships** is written in TypeScript with React and MUI, built with Vite, tested
-   with Vitest and type-checked with `tsc --noEmit` in CI, as NCodeGroup/identity's frontend is. It loads nothing from
+   with Vitest and type-checked with `tsc --noEmit` in CI, as NCodeGroup/Identity's frontend is. It loads nothing from
    another site at run time: its packages are bundled into the build, and its fonts are bundled or the system's.
 2. **A project's documentation site** is built with the NCodeGroup/docs toolchain, Astro Starlight.
 3. **Its look:** a project whose author is NCode Group themes the frontend from files vendored from a tagged
@@ -43,7 +43,7 @@ frontend: a project adds one when it needs it.
   argues the choice again.
 - Plain JavaScript and hand-written HTML. Rejected: no type check and no component tests, and each page repeats its
   markup and styles.
-- Another framework, such as Vue, Svelte or Angular, or another component library. Rejected: NCodeGroup/identity's
+- Another framework, such as Vue, Svelte or Angular, or another component library. Rejected: NCodeGroup/Identity's
   frontend runs on React and MUI, and a second stack doubles what NCode's projects keep current.
 - React for documentation sites too. Rejected: Starlight gives a documentation site search, navigation and Markdown
   pages that an application would build by hand, and NCode's documentation sites are built with it.
@@ -66,7 +66,7 @@ frontend: a project adds one when it needs it.
 
 - [ADR-0021](0021-tooling-is-written-in-nodejs-then-go-then-powershell.md): Tooling is written in Node.js, then Go, then PowerShell
 - [ADR-0048](0048-the-template-owns-ncodegroup-png-and-takes-it-from-a-brand-release.md): The template owns NCodeGroup.png and takes it from a brand release
-- [NCodeGroup/identity](https://github.com/NCodeGroup/identity), [NCodeGroup/docs](https://github.com/NCodeGroup/docs)
+- [NCodeGroup/Identity](https://github.com/NCodeGroup/Identity), [NCodeGroup/docs](https://github.com/NCodeGroup/docs)
   and [NCodeGroup/brand](https://github.com/NCodeGroup/brand)
 - [Astro Starlight](https://starlight.astro.build/), [MUI](https://mui.com/), [Vite](https://vite.dev/) and
   [Vitest](https://vitest.dev/)
