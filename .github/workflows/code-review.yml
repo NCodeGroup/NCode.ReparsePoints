@@ -108,10 +108,16 @@ jobs:
           persist-credentials: false
 
       - name: Review
-        uses: NCodeGroup/code-review@9f86787a42101352017930efe25c6147d46e6aef # v1.11.0
+        uses: NCodeGroup/code-review@f3f57ef6aa488e68377d1a6a634e10500148a164 # v1.12.0
         with:
           app-private-key: ${{ secrets.NCODE_REVIEW_APP_PRIVATE_KEY }}
           bedrock-api-key: ${{ secrets.AWS_BEARER_TOKEN_BEDROCK }}
+          # Settings come from repository and organization variables. Each credential goes only under its own input, and a
+          # secret that doesn't exist is an empty input. The Anthropic key is optional, since the federated login signs the
+          # review in without one; the Copilot token is read only when the provider is copilot.
+          anthropic-api-key: ${{ secrets.NCODE_REVIEW_ANTHROPIC_API_KEY }}
+          copilot-token: ${{ secrets.NCODE_REVIEW_COPILOT_TOKEN }}
+          variables: ${{ toJSON(vars) }}
           # A review that leaves no blocker or should-fix finding open approves the pull request.
           approve: true
           # The NCode Review Approver submits the approval, so it meets the ruleset's required approval; the key is a
@@ -138,7 +144,8 @@ jobs:
       pull-requests: read
     steps:
       - name: Record the outcomes
-        uses: NCodeGroup/code-review@9f86787a42101352017930efe25c6147d46e6aef # v1.11.0
+        uses: NCodeGroup/code-review@f3f57ef6aa488e68377d1a6a634e10500148a164 # v1.12.0
         with:
           app-private-key: ${{ secrets.NCODE_REVIEW_APP_PRIVATE_KEY }}
+          variables: ${{ toJSON(vars) }}
           review-forks: true
