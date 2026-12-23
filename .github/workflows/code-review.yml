@@ -117,7 +117,6 @@ jobs:
           # review in without one; the Copilot token is read only when the provider is copilot.
           anthropic-api-key: ${{ secrets.NCODE_REVIEW_ANTHROPIC_API_KEY }}
           copilot-token: ${{ secrets.NCODE_REVIEW_COPILOT_TOKEN }}
-          variables: ${{ toJSON(vars) }}
           # A review that leaves no blocker or should-fix finding open approves the pull request.
           approve: true
           # The NCode Review Approver submits the approval, so it meets the ruleset's required approval; the key is a
@@ -147,5 +146,4 @@ jobs:
         uses: NCodeGroup/code-review@9f86787a42101352017930efe25c6147d46e6aef # v1.11.0
         with:
           app-private-key: ${{ secrets.NCODE_REVIEW_APP_PRIVATE_KEY }}
-          variables: ${{ toJSON(vars) }}
           review-forks: true
