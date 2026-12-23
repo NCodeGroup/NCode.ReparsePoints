@@ -108,10 +108,11 @@ jobs:
           persist-credentials: false
 
       - name: Review
-        uses: NCodeGroup/code-review@9f86787a42101352017930efe25c6147d46e6aef # v1.11.0
+        uses: NCodeGroup/code-review@9de18976a998cc6447b7fdb9f00aee0f9fab7ed3 # v1.12.1
         with:
           app-private-key: ${{ secrets.NCODE_REVIEW_APP_PRIVATE_KEY }}
           bedrock-api-key: ${{ secrets.NCODE_REVIEW_BEDROCK_API_KEY || secrets.AWS_BEARER_TOKEN_BEDROCK }}
+          variables: ${{ toJSON(vars) }}
           # Settings come from repository and organization variables. Each credential goes only under its own input, and a
           # secret that doesn't exist is an empty input. The Anthropic key is optional, since the federated login signs the
           # review in without one; the Copilot token is read only when the provider is copilot.
@@ -143,7 +144,8 @@ jobs:
       pull-requests: read
     steps:
       - name: Record the outcomes
-        uses: NCodeGroup/code-review@9f86787a42101352017930efe25c6147d46e6aef # v1.11.0
+        uses: NCodeGroup/code-review@9de18976a998cc6447b7fdb9f00aee0f9fab7ed3 # v1.12.1
         with:
           app-private-key: ${{ secrets.NCODE_REVIEW_APP_PRIVATE_KEY }}
+          variables: ${{ toJSON(vars) }}
           review-forks: true
