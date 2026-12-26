@@ -18,9 +18,9 @@
     an up-to-date branch, and also beside a merge queue that merges one pull request at a time, which tests each pull
     request on the default branch as it merges (the template's ADR-0904).
 
-    In the template's own repository, which holds copier.yml and no .copier-answers.yml, the required checks are the
-    checks its rulesets require: each is present when required from GitHub Actions and missing when required from
-    another app or from any app, and the required checks part is missing when the rulesets require none.
+    A repository that wasn't made from the template, whose .copier-answers.yml has neither _src_path nor stack, needs
+    only the checks that file names, and one whose file names none is missing the required checks part (the template's
+    ADR-0932). A ruleset that requires more checks than those is no fault.
 
     The last line is the summary: "merge gate: complete", "merge gate: incomplete (<n> missing: <parts>[; <m> not
     readable: <parts>])", "merge gate: unreadable (<why>)", "merge gate: unenforceable (<why>)" for a repository whose
@@ -51,7 +51,7 @@
 
 .PARAMETER Landing
     For the landing stage, before it turns on auto-merge: exits 1 unless the gate is complete, whatever else it finds,
-    and adds the part no open merge-gate issue.
+    and adds the part no open merge-gate issue and, with -PullRequest, the part the pull request's Release: line.
 
 .PARAMETER PullRequest
     With -Landing only: the number of the pull request the landing stage is about to land. Where the approver's secret
@@ -59,6 +59,14 @@
     bot's approver is present when the newest review by ncode-review-approver[bot] on that pull request approves its
     head commit, which only a set-up approver can give; the part's detail names that evidence and why the secret
     couldn't be read (the template's ADR-0091). A secret GitHub answers 404 for stays missing.
+    The pull request's Release: line is present when the description's line names the version the root version.json
+    holds at the pull request's head, and missing when it names another, since .template/Publish-Release.ps1 tags no
+    merge whose version.json holds another version than that line (the template's ADR-0945). A line with a prerelease
+    label such as -alpha is missing too, since that script refuses it, and so is one that starts with a version but
+    isn't major.minor.patch alone, such as 1.2 or 1.2.3 (patch), since that script reads it as no line. Both are missing
+    with or without a version.json. The part is not required when the description has no line that starts with a
+    version, AGENTS.md's Landing section says release: none, or the line is major.minor.patch and the head has no
+    version.json.
 
 .PARAMETER KeepIssue
     For the merge-gate workflow: keeps one open merge-gate issue while a part is missing or the gate is unenforceable,
@@ -343,20 +351,25 @@ function Add-RulesetPart([string]$Name, [bool]$Present, [string]$Fix = 'tools/Se
     else { Add-Part $Name 'missing' "no active ruleset on $branch has it; $Fix" }
 }
 # The jobs the template renders for the repository, the end-to-end check its e2e_check answer names and, once each, the
-# checks its required_checks answer names, from its .copier-answers.yml (the template's ADR-0064 and ADR-0903). The
-# template's own repository, which holds copier.yml and no .copier-answers.yml, renders no project, so part 10 doesn't
-# call this there: it checks each check that repository's rulesets require against GitHub Actions instead.
+# checks its required_checks answer names, from its .copier-answers.yml (the template's ADR-0064 and ADR-0903). A file
+# with neither _src_path nor stack says the repository wasn't made from the template, so the template renders no job.
 function Get-RequiredContexts([string]$AnswersText) {
     function Read-Answer([string]$Key) {
         # Copier folds a long answer onto indented lines after its first, which YAML joins with a space.
         $line = [regex]::Match($AnswersText, "(?m)^${Key}:[ \t]*([^\r\n]*(?:\r?\n[ \t]+[^\r\n]*)*)")
         if ($line.Success) { (($line.Groups[1].Value -replace '[ \t]*\r?\n[ \t]+', ' ') -replace '\s+#.*$', '').Trim().Trim('"', "'") }
     }
-    $contexts = @('build-and-test', 'Markdown checks', 'Dependency review')
-    if ((Read-Answer 'stack') -ceq 'dotnet' -and (Read-Answer 'nuget_package') -ceq 'true') { $contexts += 'reproducible-build' }
-    if ((Read-Answer 'contributions') -ceq 'open') { $contexts += 'Check sign-off' }
-    if (Read-Answer 'container_dockerfile') { $contexts += 'Container image' }
-    if (Read-Answer 'helm_chart') { $contexts += 'Helm chart' }
+    $contexts = @()
+    # Copier writes _src_path and the template always asks for stack, so a file with neither is one a repository not
+    # made from the template wrote for the baseline, and the template renders no job for it (ADR-0932).
+    if ($AnswersText -cmatch '(?m)^(_src_path|stack):') {
+        $contexts += 'build-and-test', 'Markdown checks', 'Dependency review'
+        if ((Read-Answer 'stack') -ceq 'dotnet' -and (Read-Answer 'nuget_package') -ceq 'true') { $contexts += 'reproducible-build' }
+        if ((Read-Answer 'contributions') -ceq 'open') { $contexts += 'Check sign-off' }
+        if (Read-Answer 'container_dockerfile') { $contexts += 'Container image' }
+        if (Read-Answer 'helm_chart') { $contexts += 'Helm chart' }
+        if ((Read-Answer 'code_review') -ceq 'true') { $contexts += 'Code review pin' }
+    }
     $e2e = Read-Answer 'e2e_check'
     if ($e2e) { $contexts += $e2e }
     # A comma written twice, ,, is a comma in a check's name; each other comma separates two names.
@@ -364,6 +377,36 @@ function Get-RequiredContexts([string]$AnswersText) {
         if ($contexts -cnotcontains $check) { $contexts += $check }
     }
     $contexts
+}
+# The pull request's Release: line, read as .template/Publish-Release.ps1 reads it, against version.json at its head. A
+# read that fails leaves the part not readable: only a 404 that says Not Found means the head has no version.json.
+function Add-ReleaseLinePart([int]$Number) {
+    $name = "the pull request's Release: line"
+    if ((Get-ReleaseValue $agents.Text) -ceq 'none') { Add-Part $name 'not required' "AGENTS.md's Landing section says release: none"; return }
+    $read = Invoke-HostApi "repos/$Repository/pulls/$Number"
+    if ($read.Status -ne 200) { Add-Part $name 'not readable' "couldn't read #${Number}: $(Get-FailureReason $read)"; return }
+    $pull = try { $read.Body | ConvertFrom-Json -ErrorAction Stop } catch { $null }
+    $sha = "$($pull.head.sha)"
+    if ($sha -cnotmatch '^[0-9a-f]{40}\z') { Add-Part $name 'not readable' "#${Number}'s answer names no head commit"; return }
+    $labelled = [regex]::Match("$($pull.body)", '(?mi)^Release:[ \t]*(?<version>v?[0-9]+\.[0-9]+\.[0-9]+-[0-9A-Za-z.-]+)[ \t]*\r?$')
+    if ($labelled.Success) { Add-Part $name 'missing' "#${Number}'s description says Release: $($labelled.Groups['version'].Value), a version with a prerelease label, which the release workflow refuses after the merge: write major.minor.patch"; return }
+    $line = [regex]::Match("$($pull.body)", '(?mi)^Release:[ \t]*(?<version>v?[0-9]+\.[0-9]+\.[0-9]+)[ \t]*\r?$')
+    if (-not $line.Success) {
+        # .template/Publish-Release.ps1 reads such a line as none, so the merge wouldn't release the version it names.
+        $unread = [regex]::Match("$($pull.body)", '(?mi)^Release:[ \t]*(?<text>(?:v[0-9]|[0-9]+\.[0-9])[^\r\n]*)')
+        if ($unread.Success) { Add-Part $name 'missing' "#${Number}'s description says Release: $($unread.Groups['text'].Value.Trim()), which the release workflow reads as no Release: line: write major.minor.patch and nothing after it" }
+        else { Add-Part $name 'not required' "#${Number}'s description has no Release: line" }
+        return
+    }
+    $head = $sha.Substring(0, 7)
+    $file = Invoke-HostApi "repos/$Repository/contents/version.json?ref=$sha"
+    if ($file.Status -eq 404 -and (Get-FailureReason $file) -ceq 'HTTP 404: Not Found') { Add-Part $name 'not required' "#${Number}'s head $head has no version.json"; return }
+    if ($file.Status -ne 200) { Add-Part $name 'not readable' "couldn't read version.json at #${Number}'s head ${head}: $(Get-FailureReason $file)"; return }
+    $held = try { "$((Get-ContentText $file.Body | ConvertFrom-Json -ErrorAction Stop).version)" } catch { '' }
+    if (-not $held) { Add-Part $name 'not readable' "version.json at #${Number}'s head $head names no version"; return }
+    $said = $line.Groups['version'].Value
+    if ($held -ceq ($said -replace '^v')) { Add-Part $name 'present' }
+    else { Add-Part $name 'missing' "#${Number}'s description says Release: $said, but version.json at its head $head holds ${held}: change the one that is wrong, since the release workflow tags no merge where the two differ" }
 }
 function Get-RuleParameters([string]$Type) { @($rules | Where-Object { $_.type -eq $Type } | ForEach-Object { $_.parameters }) }
 
@@ -398,24 +441,11 @@ $actionsAppId = 15368
 $answers = Get-RepositoryFile '.copier-answers.yml'
 if ($answers.Why) { Add-Part 'required checks' 'not readable' $answers.Why }
 elseif ($answers.Missing) {
-    # The template's own repository renders no project, so it holds copier.yml and no .copier-answers.yml: each check
-    # its ruleset requires is the gate's, required from GitHub Actions.
-    $template = Get-RepositoryFile 'copier.yml'
-    if ($template.Why) { Add-Part 'required checks' 'not readable' $template.Why }
-    elseif ($template.Missing) { Add-Part 'required checks' 'not readable' "no .copier-answers.yml names the repository's stack, so the gate can't tell which checks it needs" }
-    elseif ($rulesetsWhy) { Add-Part 'required checks' 'not readable' $rulesetsWhy }
-    else {
-        $required = @(Get-RuleParameters 'required_status_checks' | ForEach-Object { @($_.required_status_checks) } | Where-Object { $_ })
-        if (-not $required.Count) { Add-Part 'required checks' 'missing' "no active ruleset on $branch requires a check" }
-        foreach ($check in $required) {
-            $id = $check.integration_id
-            if ($id -eq $actionsAppId) { Add-Part "required check $($check.context)" 'present' }
-            else { Add-Part "required check $($check.context)" 'missing' "required from $(if ($null -eq $id) { 'any app, not GitHub Actions' } else { "app $id" })" }
-        }
-    }
+    Add-Part 'required checks' 'not readable' "no .copier-answers.yml names the repository's checks, so the gate can't tell which it needs"
 }
 else {
     $contexts = @(Get-RequiredContexts $answers.Text)
+    if (-not $contexts.Count) { Add-Part 'required checks' 'missing' '.copier-answers.yml names no check: name them in its required_checks answer' }
     $checks = @(Get-RuleParameters 'required_status_checks' | ForEach-Object { @($_.required_status_checks) } | Where-Object { $_ })
     foreach ($context in $contexts) {
         $name = "required check $context"
@@ -489,6 +519,9 @@ if ($Landing) {
     }
     catch { Add-Part 'no open merge-gate issue' 'not readable' $_.Exception.Message }
 }
+
+# Part 17, only with -Landing and -PullRequest: the description's Release: line.
+if ($Landing -and $PullRequest) { Add-ReleaseLinePart $PullRequest }
 
 foreach ($part in $parts) { Write-Output "merge gate: $($part.Name): $($part.State)$(if ($part.Detail) { " ($($part.Detail))" })" }
 $missing = @($parts | Where-Object State -eq 'missing')

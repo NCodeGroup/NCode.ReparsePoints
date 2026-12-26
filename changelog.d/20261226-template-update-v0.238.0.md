@@ -1,0 +1,4 @@
+### Changed
+
+- The repository follows project-template v0.238.0. A plan can hold its pull request for a person's check with a `- Hold:` line, and no run lands a pull request that has one ([project-template ADR-0943](docs/decisions/project-template/0943-a-plan-can-hold-its-pull-request-for-a-persons-check.md)). The merge gate requires a `Code review pin` job, which loads the NCode Review release a pull request pins before the merge ([project-template ADR-0944](docs/decisions/project-template/0944-a-pin-update-of-ncode-review-loads-the-release-before-it-merges.md)).
+- The publish workflow's header names a prerelease tag, such as `v1.2.3-rc.1`, as one a person publishes by hand ([project-template ADR-0934](docs/decisions/project-template/0934-a-release-candidate-is-a-prerelease-a-person-makes-by-hand.md)).

@@ -874,7 +874,7 @@ function Test-RulesetRefused([string]$Repository) {
 # code-review.yml and AGENTS.md are project-owned, so the update can only say what they still lack (the template's
 # ADR-0022 and ADR-0036). It says nothing where GitHub refuses the repository's rulesets (Test-RulesetRefused): no
 # ruleset can require the approval there, and a person merges every pull request. It asks GitHub only when the setup
-# lacks something.
+# lacks something, and says what to do about each thing it lacks, never about what the project has.
 function Get-CodeReviewNote([string]$Repository) {
     $workflow = '.github/workflows/code-review.yml'
     if (-not (Test-Path -LiteralPath $workflow -PathType Leaf)) { return }
@@ -884,26 +884,44 @@ function Get-CodeReviewNote([string]$Repository) {
         elseif ($m.Groups[1].Value -match '^v?([0-9]+\.[0-9]+\.[0-9]+)\z') { [version]$Matches[1] }
     })
     $findings = [Collections.Generic.List[string]]::new()
+    $edits = [Collections.Generic.List[string]]::new()
     if ($versions.Count) {
         $lowest = @($versions | Sort-Object)[0]
-        if ($lowest -lt [version]'1.5.0') { $findings.Add(".github/workflows/code-review.yml pins NCodeGroup/code-review v$lowest") }
+        if ($lowest -lt [version]'1.5.0') {
+            $findings.Add(".github/workflows/code-review.yml pins NCodeGroup/code-review v$lowest")
+            $edits.Add('pin v1.5.0 or later')
+        }
     }
-    if ($text -notmatch '(?m)^[ \t]+approve:[ \t]*["'']?true["'']?[ \t]*(?:#[^\r\n]*)?\r?$') { $findings.Add('.github/workflows/code-review.yml passes no approve: true') }
-    elseif ($text -notmatch '(?m)^[ \t]+approver-private-key:[ \t]*(?:"[^"\r\n]+"|''[^''\r\n]+''|[^\s#"''])') { $findings.Add('.github/workflows/code-review.yml has no approver-private-key input') }
+    $noApprove = $text -notmatch '(?m)^[ \t]+approve:[ \t]*["'']?true["'']?[ \t]*(?:#[^\r\n]*)?\r?$'
+    $noKey = $text -notmatch '(?m)^[ \t]+approver-private-key:[ \t]*(?:"[^"\r\n]+"|''[^''\r\n]+''|[^\s#"''])'
+    if ($noApprove) { $findings.Add('.github/workflows/code-review.yml passes no approve: true') }
+    elseif ($noKey) { $findings.Add('.github/workflows/code-review.yml has no approver-private-key input') }
+    $inputs = @(if ($noApprove) { 'approve: true' }) + @(if ($noKey) { 'approver-private-key: ${{ secrets.NCODE_REVIEW_APPROVER_PRIVATE_KEY }}' })
+    if ($inputs.Count) { $edits.Add("pass $($inputs -join ' and ') in the review job") }
+    $actions = [Collections.Generic.List[string]]::new()
+    if ($edits.Count) { $actions.Add("in .github/workflows/code-review.yml, $($edits -join ' and '), as the template's code-review.yml does") }
+    if ($noKey) { $actions.Add("store the approver's key in the code-review environment with tools/Enable-CodeReview.ps1 -ApproverPrivateKeyPath from NCodeGroup/code-review") }
     if (Test-Path -LiteralPath AGENTS.md) {
         $draft = $null
+        $merge = $null
         $inLanding = $false
         foreach ($line in Get-Content -LiteralPath AGENTS.md) {
             if ($line -match '^## Landing\s*$') { $inLanding = $true; continue }
             if ($inLanding -and $line -match '^## ') { break }
             if ($inLanding -and $line -match '^- draft:\s*`?([^`\s]+)`?\s*$') { $draft = $Matches[1] }
+            if ($inLanding -and $line -match '^- merge:\s*`?([^`\s]+)`?\s*$') { $merge = $Matches[1] }
         }
-        if ($draft -ne 'yes') { $findings.Add($(if ($null -eq $draft) { 'AGENTS.md''s Landing section has no draft line' } else { "AGENTS.md's Landing section says draft: $draft" })) }
+        # Under merge: auto an agent marks a clean pull request ready, so a draft holds no maintainer's review back.
+        if ($draft -ne 'yes' -and $merge -ne 'auto') {
+            $findings.Add($(if ($null -eq $draft) { 'AGENTS.md''s Landing section has no draft line' } else { "AGENTS.md's Landing section says draft: $draft" }))
+            $actions.Add("set - draft: yes in AGENTS.md's Landing section, so a pull request opens as a draft and marking it ready is the maintainer's review")
+        }
     }
     if (-not $findings.Count) { return }
+    if ($edits.Count) { $actions.Add("then run the template's tools/Set-RepositoryBaseline.ps1 again, so the default branch dismisses stale approvals and requires one approval, of the last push, where the approver is set up or a second person has write access") }
     if (Test-RulesetRefused $Repository) { return }
     ''
-    "NCode Review approves a clean pull request only with approve: true, and from NCodeGroup/code-review v1.5.0 on, given approver-private-key, submits the approval as the NCode Review Approver, an app that can write, so the approval meets a required approval (the template's ADR-0022, ADR-0034 and ADR-0036, in docs/decisions/project-template/): $($findings -join '; '). Pin v1.5.0 or later and pass approve: true and approver-private-key: `${{ secrets.NCODE_REVIEW_APPROVER_PRIVATE_KEY }} in the review job of .github/workflows/code-review.yml, as the template's code-review.yml does, store the approver's key in the code-review environment with tools/Enable-CodeReview.ps1 -ApproverPrivateKeyPath from NCodeGroup/code-review, set - draft: yes in AGENTS.md's Landing section, so a pull request opens as a draft and marking it ready is the maintainer's review, then run the template's tools/Set-RepositoryBaseline.ps1 again, so the default branch dismisses stale approvals and requires one approval, of the last push, where the approver is set up or a second person has write access."
+    "NCode Review approves a clean pull request only with approve: true, and from NCodeGroup/code-review v1.5.0 on, given approver-private-key, submits the approval as the NCode Review Approver, an app that can write, so the approval meets a required approval (the template's ADR-0022, ADR-0034 and ADR-0036, in docs/decisions/project-template/): $($findings -join '; '). To fix it, $($actions -join '; ')."
 }
 
 # Nerdbank.GitVersioning, which version.json turns on (the template's ADR-0138), fails a build on a shallow clone and

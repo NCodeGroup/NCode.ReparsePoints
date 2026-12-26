@@ -1,6 +1,6 @@
 # 0091. The landing check counts the approver's approval of the head where its secret can't be read
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 0945)
 - **Date:** 2026-12-04
 - **Amends:** 0064
 

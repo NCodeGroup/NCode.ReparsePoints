@@ -53,9 +53,11 @@
     release-notes-<tag>.md: the release is drafted, given the file and then published, since an immutable release
     refuses a file attached after it is published (the template's ADR-0028). When attaching or publishing fails, it
     deletes the draft, so the next run publishes the release. It reads the repository's web address for that link
-    before it tags, so a release it can't publish leaves no tag. A read of that address that fails without a 4xx
-    status, such as with a 5xx error GitHub gives for a moment or a network error, is made again, up to three reads in
-    all (see -RetryPause), so one such failure doesn't stop the release; a 4xx answer fails at once.
+    before it tags, so a release it can't publish leaves no tag.
+
+    Each read of GitHub, of a merged pull request, a release, the repository's address or a workflow's runs, that fails
+    without a 4xx status, such as with a 5xx error GitHub gives for a moment or a network error, is made again, up to
+    three reads in all (see -RetryPause), so one such failure doesn't stop the release; a 4xx answer fails at once.
 
     When GitHub refuses the tag because the default branch has moved on to a commit that changes a workflow file, which
     the workflow's token may not do, it fails naming the file and the commands that tag the commit from a person's
@@ -127,7 +129,8 @@
     release heading in the changelog, and that isn't below 1.0.0 in a pre-release: untracked project or in a changelog
     whose release headings name a stable version and none below it, gets a section, `## [<number>] - <date>` dated by
     the tagged commit, with the notes its release published, placed in version order above the first older section, with
-    its link line. The entry files it took in and the `## [Unreleased]` lines it took in are deleted. It writes the
+    its link line. An entry file edited since its release is folded with the text it has now, and the published notes
+    stay as they are. The entry files it took in and the `## [Unreleased]` lines it took in are deleted. It writes the
     working tree and commits nothing, so a person runs it in a pull request of its own. -WhatIf prints the releases and
     files and changes nothing. It prints `Nothing to fold.` when there is none.
     Without the changelog, it creates one, with the preamble and ## [Unreleased] a new changelog gets and, under
@@ -154,8 +157,8 @@
     The file -Notes writes, UTF-8 without a byte order mark, with LF line endings and one line feed at its end.
 
 .PARAMETER RetryPause
-    The seconds to wait before reading the repository's web address again after a read that failed without a 4xx
-    status, as the description says, and twice that before the third and last read. The tests pass 0.
+    The seconds to wait before a read of GitHub that failed without a 4xx status is made again, as the description says,
+    and twice that before the third and last read. The tests pass 0.
 
 .EXAMPLE
     ./.template/Publish-Release.ps1 -Commit $env:GITHUB_SHA
@@ -266,13 +269,27 @@ function Get-HeadingAnchor([string]$Text) {
 # What a gh call captured with 2>&1 wrote: Out is its stdout alone, All is everything, for error messages.
 function Split-GhOutput([object[]]$Output) { [pscustomobject]@{ Out = (@($Output | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] } | ForEach-Object { "$_" }) -join "`n"); All = (@($Output | ForEach-Object { "$_" }) -join "`n") } }
 
+# One read of GitHub: gh api $Arguments, its exit code as Code and what Split-GhOutput makes of its output. GitHub can
+# fail one read with a 5xx error, or a network error can stop it, and answer the next one: a read that fails without a
+# 4xx status is made again, up to $readLimit reads in all, $RetryPause seconds apart and twice that before the third. A
+# 4xx answer fails at once. The help's description and -RetryPause say three reads, so a change of $readLimit changes
+# them too. Only a read goes through here: a write that failed may still have been made.
+$readLimit = 3
+function Invoke-GhRead([string[]]$Arguments) {
+    for ($attempt = 1; ; $attempt++) {
+        $answer = @(& $Gh api @Arguments 2>&1)
+        $code = $LASTEXITCODE
+        $split = Split-GhOutput $answer
+        if (-not $code -or $attempt -ge $readLimit -or $split.All -cmatch '\(HTTP 4[0-9]{2}\)') { return [pscustomobject]@{ Code = $code; Out = $split.Out; All = $split.All } }
+        Start-Sleep -Seconds ($RetryPause * $attempt)
+    }
+}
+
 # The pull request that merged as $Sha and the version of its `Release:` line, or $null when it has none.
 function Get-PlannedRelease([string]$Sha) {
-    $answer = @(& $Gh api "repos/{owner}/{repo}/commits/$Sha/pulls" 2>&1)
-    $code = $LASTEXITCODE
-    $split = Split-GhOutput $answer
-    if ($code) { throw "Can't read the pull request that merged as ${Sha}: $($split.All)" }
-    $pull = @(@(ConvertFrom-Json $split.Out) | Where-Object { $_.PSObject.Properties['merge_commit_sha'] -and $_.merge_commit_sha -eq $Sha }) | Select-Object -First 1
+    $read = Invoke-GhRead @("repos/{owner}/{repo}/commits/$Sha/pulls")
+    if ($read.Code) { throw "Can't read the pull request that merged as ${Sha}: $($read.All)" }
+    $pull = @(@(ConvertFrom-Json $read.Out) | Where-Object { $_.PSObject.Properties['merge_commit_sha'] -and $_.merge_commit_sha -eq $Sha }) | Select-Object -First 1
     if (-not $pull -or -not $pull.PSObject.Properties['body'] -or -not $pull.body) { return $null }
     if ($pull.body -match '(?m)^Release:[ \t]*(?<version>v?[0-9]+\.[0-9]+\.[0-9]+-[0-9A-Za-z.-]+)[ \t]*\r?$') {
         throw "Pull request #$($pull.number) says Release: $($Matches.version), a version with a prerelease label: a release's version is major.minor.patch, such as $($Matches.version -replace '-.*$'), with no label (the template's ADR-0075). Correct the line in the pull request's description, then run the workflow again."
@@ -416,8 +433,9 @@ function Get-EntryOrder([string]$Sha, [string]$Previous, [string[]]$Files) {
 # The notes of a merge that released entry files: each entry file of $Sha that the commit of the tag $Previous lacks,
 # and each line `## [Unreleased]` gained since that tag, merged under one heading per group; -All takes every entry file
 # and every Unreleased line. The tag's commit is fetched, one commit deep, when a shallow clone lacks it.
-# Entry files come in the order they reached the branch (Get-EntryOrder).
-function Get-EntryNotes([string]$Sha, [string]$Previous, [switch]$All) {
+# Entry files come in the order they reached the branch (Get-EntryOrder). With -Current, as the fold calls it, an entry
+# file the checkout still holds is read there, so an edit made after the release isn't lost with the file.
+function Get-EntryNotes([string]$Sha, [string]$Previous, [switch]$All, [switch]$Current) {
     if ($Previous) {
         & git rev-parse --verify --quiet "refs/tags/$Previous^{commit}" | Out-Null
         if ($LASTEXITCODE) {
@@ -445,6 +463,8 @@ function Get-EntryNotes([string]$Sha, [string]$Previous, [switch]$All) {
     $texts = [Collections.Generic.List[string]]::new()
     foreach ($entry in $unreleased) { $texts.Add($(if ($entry.Heading) { "### $($entry.Heading)`n$($entry.Line)" } else { $entry.Line })) }
     foreach ($file in $files) {
+        $here = Join-Path $root $file
+        if ($Current -and (Test-Path -LiteralPath $here -PathType Leaf)) { $texts.Add("$(Get-Content -LiteralPath $here -Raw)"); continue }
         $shown = @(& git show "${Sha}:$file" 2>&1)
         $code = $LASTEXITCODE
         if ($code) { throw "Can't read $file at $Sha (git show exited ${code}): $((Split-GhOutput $shown).All)" }
@@ -493,22 +513,19 @@ function Write-VersionNote([string]$Version, [string]$Path) {
 
 # Whether GitHub has the release for $Version, or an error when it can't be told.
 function Test-GitHubRelease([string]$Version) {
-    $answer = @(& $Gh api "repos/{owner}/{repo}/releases/tags/$Version" --silent 2>&1)
-    $code = $LASTEXITCODE
-    $split = Split-GhOutput $answer
-    if (-not $code) { return $true }
-    if ($split.All -notmatch 'HTTP 404') { throw "Can't tell whether GitHub has the release ${Version}: $($split.All)" }
+    $read = Invoke-GhRead @("repos/{owner}/{repo}/releases/tags/$Version", '--silent')
+    if (-not $read.Code) { return $true }
+    # Only a 404 means no release; any other failure, such as a bad token or an outage, stops with gh's message.
+    if ($read.All -notmatch 'HTTP 404') { throw "Can't tell whether GitHub has the release ${Version}: $($read.All)" }
     $false
 }
 
 # The commit a rebased pull request's last commit is when $Sha came from one; a merge commit's pull request names $Sha
 # itself, and a commit no pull request merged stays as it is.
 function Get-PullMergeCommit([string]$Sha, [string]$Tip) {
-    $answer = @(& $Gh api "repos/{owner}/{repo}/commits/$Sha/pulls" 2>&1)
-    $code = $LASTEXITCODE
-    $split = Split-GhOutput $answer
-    if ($code) { throw "Can't read the pull request that merged ${Sha}: $($split.All)" }
-    foreach ($pull in @(ConvertFrom-Json $split.Out)) {
+    $read = Invoke-GhRead @("repos/{owner}/{repo}/commits/$Sha/pulls")
+    if ($read.Code) { throw "Can't read the pull request that merged ${Sha}: $($read.All)" }
+    foreach ($pull in @(ConvertFrom-Json $read.Out)) {
         if (-not $pull.PSObject.Properties['merge_commit_sha'] -or $pull.merge_commit_sha -notmatch '^[0-9a-f]{40}\z') { continue }
         $merged = $pull.merge_commit_sha
         & git merge-base --is-ancestor $Sha $merged 2>$null
@@ -737,7 +754,7 @@ function Invoke-ChangelogFold {
         $date = (& git log -1 --format=%as $sha)
         if ($LASTEXITCODE) { throw "Can't read the date of $tag (git log exited $LASTEXITCODE)." }
         $previous = Get-PreviousVersionTag $number $versionTags
-        $folds.Add([pscustomobject]@{ Number = $number; Tag = $tag; Previous = $previous; Date = "$date".Trim(); Entry = (Get-EntryNotes $sha $previous) })
+        $folds.Add([pscustomobject]@{ Number = $number; Tag = $tag; Previous = $previous; Date = "$date".Trim(); Entry = (Get-EntryNotes $sha $previous -Current) })
     }
 
     # Under release: none no merge releases an entry file, so the fold also takes in each one no version tag released:
@@ -948,20 +965,9 @@ $version = "$prefix$number"
 $body = $notes
 $assetName = $null
 if ($release -eq 'tag+release' -and $notes.Length -gt $releaseBodyLimit) {
-    # GitHub can fail one read with a 5xx error, or a network error can stop it, and answer the next one: a read
-    # that fails without a 4xx status is made again, up to $addressReadLimit reads in all, $RetryPause seconds apart
-    # and twice that before the third. A 4xx answer fails at once. The help's description and -RetryPause say three
-    # reads, so a change of $addressReadLimit changes them too.
-    $addressReadLimit = 3
-    for ($attempt = 1; ; $attempt++) {
-        $answer = @(& $Gh api 'repos/{owner}/{repo}' --jq .html_url 2>&1)
-        $code = $LASTEXITCODE
-        $split = Split-GhOutput $answer
-        $web = $split.Out.Trim()
-        if (-not $code -or $attempt -ge $addressReadLimit -or $split.All -cmatch '\(HTTP 4[0-9]{2}\)') { break }
-        Start-Sleep -Seconds ($RetryPause * $attempt)
-    }
-    if ($code -or $web -notmatch '^https?://\S+$') { throw "The notes for $version are longer than the $releaseBodyLimitText characters GitHub allows in a release's description, and the repository's web address, which the release would link them at, can't be read, so nothing is tagged: $($split.All)" }
+    $read = Invoke-GhRead @('repos/{owner}/{repo}', '--jq', '.html_url')
+    $web = $read.Out.Trim()
+    if ($read.Code -or $web -notmatch '^https?://\S+$') { throw "The notes for $version are longer than the $releaseBodyLimitText characters GitHub allows in a release's description, and the repository's web address, which the release would link them at, can't be read, so nothing is tagged: $($read.All)" }
     $changelogPath = (($changelogName -replace '\\', '/') -split '/' | ForEach-Object { [uri]::EscapeDataString($_) }) -join '/'
     $assetName = "release-notes-$version.md"
     # /ship-plan's item 8 (workflow/templates/ship-plan.md) writes the same description and anchor, so a change here
@@ -1020,12 +1026,7 @@ $publishedNow = $false
 if ($release -eq 'tag+release') {
     # REST, not `gh release view` and `gh release create`, which use GraphQL: a Claude Code cloud session can run this
     # too.
-    $lookup = (& $Gh api "repos/{owner}/{repo}/releases/tags/$version" --silent 2>&1 | ForEach-Object { "$_" }) -join "`n"
-    $lookupCode = $LASTEXITCODE
-    # Only a 404 means there is no release; any other failure, such as a bad token or an outage, stops here with gh's
-    # message.
-    if ($lookupCode -and $lookup -notmatch 'HTTP 404') { throw "Can't tell whether GitHub has the release ${version}: $lookup" }
-    if (-not $lookupCode) {
+    if (Test-GitHubRelease $version) {
         "GitHub has the release $version already."
     } elseif ($PSCmdlet.ShouldProcess($version, 'Publish the GitHub release')) {
         $bodyFile = New-TemporaryFile
@@ -1097,14 +1098,12 @@ if ($publishedNow -or $rerun) {
         $name = Split-Path -Leaf $workflow
         if ($rerun) {
             $runsPath = "repos/{owner}/{repo}/actions/workflows/$name/runs?branch=$version&per_page=1"
-            $answer = @(& $Gh api $runsPath 2>&1)
-            $code = $LASTEXITCODE
-            $split = Split-GhOutput $answer
-            if ($code) { throw "Can't tell whether $name ran on the tag ${version}: gh api $runsPath failed (exit code $code): $($split.All)" }
+            $read = Invoke-GhRead @($runsPath)
+            if ($read.Code) { throw "Can't tell whether $name ran on the tag ${version}: gh api $runsPath failed (exit code $($read.Code)): $($read.All)" }
             $runs = $null
-            try { $runs = $split.Out | ConvertFrom-Json } catch { $runs = $null }
+            try { $runs = $read.Out | ConvertFrom-Json } catch { $runs = $null }
             if ($null -eq $runs -or -not $runs.PSObject.Properties['total_count'] -or "$($runs.total_count)" -notmatch '^[0-9]+\z') {
-                throw "Can't tell whether $name ran on the tag ${version}: gh api $runsPath answered with no run count: $($split.All)"
+                throw "Can't tell whether $name ran on the tag ${version}: gh api $runsPath answered with no run count: $($read.All)"
             }
             if ([int]$runs.total_count -gt 0) { "$name has run on the tag $version already."; continue }
         }

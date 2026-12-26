@@ -1,0 +1,45 @@
+name: Code review pin
+
+# Loads the NCode Review release that code-review.yml pins, before a pull request that moves the pin merges. The review
+# itself runs the default branch's workflow, so without this check nothing loads a new release until it has merged, and
+# one whose action file doesn't load would then fail every review, the one of the pull request that pins the old release
+# again included.
+#
+# GitHub's runner downloads the action of every step and reads its action file while it sets the job up, also of a step
+# whose condition is false. So the job fails when the release doesn't load, and the action itself never runs: the job
+# needs no permission and no secret, and calls no model. The merge gate requires the job where the code_review answer is
+# set.
+# docs/decisions/project-template/0944-a-pin-update-of-ncode-review-loads-the-release-before-it-merges.md says why.
+#
+# It runs on merge_group too, so a merge queue that requires the check gets it.
+#
+# The template owns this file, so a template update replaces it, and keeps a pin of yours that is newer. Dependabot's
+# ncode-review group moves the pin here and in code-review.yml in one pull request. An update that adds this file gives
+# it the template's pin, also where your code-review.yml pins a newer release: Dependabot's next pull request for the
+# action then moves this one.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  merge_group:
+    types: [checks_requested]
+
+permissions: {}
+
+# A newer push to the pull request cancels the check of the older one; a merge group's run is never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  code-review-pin:
+    name: Code review pin
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Never runs: the runner loads the action for it all the same, before the first step.
+      - name: Load NCode Review at the pinned commit
+        if: false
+        uses: NCodeGroup/code-review@4f98fc6e470f0b15b3cbd114b76fdf79f189a829 # v1.12.2
+      - name: Say what this check proves
+        run: echo "The runner loaded the pinned NCode Review release while it set this job up."
