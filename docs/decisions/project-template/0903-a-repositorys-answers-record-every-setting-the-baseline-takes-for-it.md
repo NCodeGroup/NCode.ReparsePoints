@@ -1,6 +1,6 @@
 # 0903. A repository's answers record every setting the baseline takes for it
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 0930 and 0932)
 - **Date:** 2026-12-09
 - **Amends:** 0028, 0064, 0068
 

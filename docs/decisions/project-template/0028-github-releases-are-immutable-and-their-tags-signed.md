@@ -1,6 +1,6 @@
 # 0028. GitHub releases are immutable and their tags signed
 
-- **Status:** Accepted (amends 0016; amended by 0071, 0076 and 0903)
+- **Status:** Accepted (amends 0016; amended by 0071, 0076, 0903 and 0930)
 - **Date:** 2026-11-16
 
 ## Context

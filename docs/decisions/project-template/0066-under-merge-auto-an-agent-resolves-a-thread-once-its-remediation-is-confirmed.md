@@ -1,6 +1,6 @@
 # 0066. Under `merge: auto`, an agent resolves a thread once its remediation is confirmed
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 0937)
 - **Date:** 2026-11-29
 - **Amends:** 0014
 

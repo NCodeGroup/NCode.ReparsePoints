@@ -1,6 +1,6 @@
 # 0075. A release's version carries no prerelease label
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 0934)
 - **Date:** 2026-12-02
 
 ## Context
