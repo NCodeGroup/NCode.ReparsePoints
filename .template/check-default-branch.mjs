@@ -543,6 +543,24 @@ export function findWatching({ commit, branch, ran, cwd }) {
   return found;
 }
 
+// The default branch's name: the one refs/remotes/origin/HEAD names, or, in a clone without that ref, as a cloud
+// session's checkout can be, the one the remote names. git ls-remote --symref origin HEAD prints it on its own line.
+export function readDefaultBranch(cwd) {
+  let head;
+  try {
+    head = call('git', ['symbolic-ref', '--short', 'refs/remotes/origin/HEAD'], cwd).trim();
+  } catch (error) {
+    if (!(error instanceof CallError)) throw error;
+    const args = ['ls-remote', '--symref', 'origin', 'HEAD'];
+    const text = call('git', args, cwd).trim();
+    const named = /^ref: refs\/heads\/(\S+)\tHEAD\r?$/m.exec(text);
+    if (!named) throw new CallError(['git', ...args].join(' '), `unexpected output: ${JSON.stringify(text.slice(0, 200))}`);
+    return named[1];
+  }
+  if (!/^origin\/\S+$/.test(head)) throw new CallError('git symbolic-ref --short refs/remotes/origin/HEAD', `unexpected output: ${JSON.stringify(head.slice(0, 200))}`);
+  return head.slice('origin/'.length);
+}
+
 // Fetches origin, reads the default branch's name and its newest commit, unless a commit is given, the commit's
 // committer date, its runs and the workflows that watch it, in that order. The first call that fails ends the check: it
 // answers nothing. A workflow that watches the commit and has no run on it is waiting until two hours after the
@@ -551,8 +569,7 @@ export function checkDefaultBranch({ commit, cwd = process.cwd(), now = Date.now
   const result = { state: 'stopped', commit: commit ?? null };
   try {
     call('git', ['fetch', 'origin'], cwd);
-    const head = readLine('git', ['symbolic-ref', '--short', 'refs/remotes/origin/HEAD'], cwd, /^origin\/\S+$/);
-    result.branch = head.slice('origin/'.length);
+    result.branch = readDefaultBranch(cwd);
     result.commit ??= readLine('git', ['rev-parse', `origin/${result.branch}`], cwd, COMMIT);
     const date = readLine('git', ['log', '-1', '--format=%cI', result.commit], cwd, DATE);
     const committed = Date.parse(date);

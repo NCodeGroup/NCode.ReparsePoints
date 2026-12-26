@@ -1,6 +1,6 @@
 # 0092. Every command files the problems and lessons of its run as issues
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 0941 and 0946)
 - **Date:** 2026-12-04
 - **Amends:** 0090
 

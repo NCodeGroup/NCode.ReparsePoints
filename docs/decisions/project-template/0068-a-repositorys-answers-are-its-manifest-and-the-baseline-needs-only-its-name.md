@@ -1,6 +1,6 @@
 # 0068. A repository's answers are its manifest, and the baseline needs only its name
 
-- **Status:** Accepted (amended by 0903)
+- **Status:** Accepted (amended by 0903 and 0932)
 - **Date:** 2026-11-30
 - **Amends:** 0030
 

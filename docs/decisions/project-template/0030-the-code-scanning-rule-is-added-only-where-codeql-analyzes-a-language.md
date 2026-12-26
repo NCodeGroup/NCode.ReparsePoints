@@ -1,6 +1,6 @@
 # 0030. The code-scanning rule is added only where CodeQL analyzes a language
 
-- **Status:** Accepted (amended by 0044 and 0068)
+- **Status:** Accepted (amended by 0044, 0068 and 0928)
 - **Date:** 2026-11-16
 - **Amends:** 0005
 
