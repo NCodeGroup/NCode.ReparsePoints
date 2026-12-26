@@ -216,7 +216,9 @@ Assert.False(cache.TryGet("key", out _));
 
 - Never sleep in a test. `FakeTimeProvider.Advance` fires timers and delays created through the provider.
 - Never measure elapsed time to prove a property, such as a constant-time comparison. Record that the code took the path, with a strict setup or a recording fake.
-- Test concurrency with gates. A stub awaits a `TaskCompletionSource`; start the calls, assert the state while they wait, then release the gate. To prove a limit, set it to one and assert that a second call does not complete while the first waits.
+- Test concurrency with gates. A stub awaits a `TaskCompletionSource`; start the calls, assert the state while they wait, then release the gate.
+- To prove a limit, set it to one, hold the first call on the gate and wait, with a bound, for a signal the second call's stub sets once it gets past the limit: `WaitAsync` with a timeout on that stub's `TaskCompletionSource` throws `TimeoutException` while the limit holds. Then release the gate and assert that the second call goes on.
+- An immediate check instead can pass with the limit removed, when the calls run on the thread pool and the second hasn't started yet. The bounded wait is no sleep: it waits on a signal, and its timeout is how long a broken limit gets to show itself.
 - Fail an async collaborator with a faulted task (`Task.FromException`, `ValueTask.FromException` or `.ThrowsAsync`), as real async code fails. A synchronous throw can surface differently, for example wrapped in `TargetInvocationException` when the caller uses reflection.
 - In an integration test, wait for a background effect by polling with a deadline, never with a fixed delay:
 

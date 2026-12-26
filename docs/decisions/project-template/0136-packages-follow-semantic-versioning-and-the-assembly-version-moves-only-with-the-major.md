@@ -1,6 +1,6 @@
 # 0136. Packages follow Semantic Versioning, and the assembly version moves only with the major
 
-- **Status:** Accepted (amended by 0138)
+- **Status:** Accepted (amended by 0138 and 0934)
 - **Date:** 2026-10-31
 
 ## Context

@@ -1,6 +1,6 @@
 # 0907. A split skill's files keep within a read limit, and a split proves its text unchanged
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 0942)
 - **Date:** 2026-12-11
 - **Amends:** 0902
 

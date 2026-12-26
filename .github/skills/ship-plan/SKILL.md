@@ -20,11 +20,11 @@ This command is in parts. Read this file whole first, then each part the list be
 - `references/decision-number-step.md`: when item 2 appends this section's step to the plan
 - `references/merge-step.md`: when item 3 appends this section's step to the plan, and when you fill in The Renumber Step's `<resolutions>`
 - `references/catch-up-step.md`: when item 3 appends this section's step to the plan
-- `references/answers-step.md`: when item 3 appends this section's step to the plan
+- `references/answers-step.md`: when `rerender` names a version
 - `references/changelog-1.md`: whenever the text you follow refers you to The Changelog
 - `references/changelog-2.md`: whenever the text you follow refers you to The Changelog
 - `references/dependent-issues.md`: when item 9 files a follow-up, and whenever the text you follow refers you to Repositories Needed
-- `references/issue-links.md`: when item 9 files a follow-up, and when item 12 reads the epic of the plan's first issue
+- `references/issue-links.md`: when item 9 files a follow-up or brings a filed one up to date, and when item 12 reads the epic of the plan's first issue
 - `references/board.md`: when item 6 moves an issue on the board
 - `references/template-feedback.md`: before your final reply
 
@@ -37,7 +37,7 @@ Each plan lives in its own git worktree, so several Copilot sessions, or Copilot
 3. Otherwise list the plan worktrees: run `git worktree list --porcelain`, keep each `worktree` path under `.claude/worktrees/` that has a `PLAN.md`, and read each plan's title from its first line.
 4. Choose the plan, in this order: the worktree whose folder name the command's arguments give; else the only plan worktree; else, when there is no plan worktree, the `PLAN.md` in the current checkout, worked on where it is — a plan written without a worktree, such as one Copilot's cloud agent or an earlier template version wrote. With several plan worktrees and none named, list them with their titles and stop to ask which one. With no plan anywhere, stop and say so.
 
-From here on, `<plan folder>` is the repository root: run every command there, Done-when commands included, and never edit files, commit or switch branches in the main checkout; reading it, such as `git worktree list`, is fine. A Copilot session can't change the folder its shell starts in, so start every command with `Set-Location -LiteralPath '<plan folder>';`, give file tools absolute paths under `<plan folder>`, and search with `git -C '<plan folder>' grep` or by path, because a workspace search skips the ignored `.claude/worktrees/`. `Set-Location` moves PowerShell's location, not the process's current folder, which stays where the session started, such as the main checkout. A .NET method, such as `[IO.File]::ReadAllText`, `[IO.File]::WriteAllText`, `[IO.Directory]::GetFiles` or `[IO.Path]::GetFullPath`, resolves a relative path against the process's folder, so a script that passes it one reads or writes the main checkout instead. Never pass a relative path to a .NET method: use PowerShell's own commands, such as `Get-Content -LiteralPath`, `Set-Content -LiteralPath` and `Get-ChildItem`, or make the path absolute first, with `Join-Path (Get-Location) <path>` or `$ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath('<path>')`. A rewrite of a file keeps its line endings, such as the LF of `PLAN.md`: edit it with your edit tool, or write one string whose lines are joined with a line feed, `[char]10`, with `Set-Content -NoNewline`, never its lines read with `Get-Content` and written back with `Set-Content`, which joins them with the platform's newline, CRLF on Windows. When you delegate to a subagent, give it `<plan folder>` and these rules, and tell it to work only there.
+From here on, `<plan folder>` is the repository root: run every command there, Done-when commands included, and never edit files, commit or switch branches in the main checkout; reading it, such as `git worktree list`, is fine. A Copilot session can't change the folder its shell starts in, so start every command with `Set-Location -LiteralPath '<plan folder>';`, give file tools absolute paths under `<plan folder>`, and search with `git -C '<plan folder>' grep` or by path, because a workspace search skips the ignored `.claude/worktrees/`. The commands here are PowerShell 7. Where the session's shell is bash, start with `cd '<plan folder>' &&` instead, run a plain `git`, `gh`, `node` or `pwsh -File` command as it is, and any other from a new `.ps1` file in the temporary folder, `pwsh -NoProfile -File <file>`. `Set-Location` moves PowerShell's location, not the process's current folder, which stays where the session started, such as the main checkout. A .NET method, such as `[IO.File]::ReadAllText`, `[IO.File]::WriteAllText`, `[IO.Directory]::GetFiles` or `[IO.Path]::GetFullPath`, resolves a relative path against the process's folder, so a script that passes it one reads or writes the main checkout instead. Never pass a relative path to a .NET method: use PowerShell's own commands, such as `Get-Content -LiteralPath`, `Set-Content -LiteralPath` and `Get-ChildItem`, or make the path absolute first, with `Join-Path (Get-Location) <path>` or `$ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath('<path>')`. A rewrite of a file keeps its line endings, such as the LF of `PLAN.md`: edit it with your edit tool, or write one string whose lines are joined with a line feed, `[char]10`, with `Set-Content -NoNewline`, never its lines read with `Get-Content` and written back with `Set-Content`, which joins them with the platform's newline, CRLF on Windows. When you delegate to a subagent, give it `<plan folder>` and these rules, and tell it to work only there.
 
 ## Task
 
@@ -88,7 +88,7 @@ The text of this section is in `references/catch-up-step.md`: read that part whe
 
 ## The Answers Step
 
-The text of this section is in `references/answers-step.md`: read that part when item 3 appends this section's step to the plan.
+The text of this section is in `references/answers-step.md`: read that part when `rerender` names a version.
 
 The text of this section is in `references/changelog-1.md`: read that part whenever the text you follow refers you to The Changelog.
 
@@ -100,7 +100,7 @@ The text of this section is in `references/dependent-issues.md`: read that part 
 
 ## Issue Links
 
-The text of this section is in `references/issue-links.md`: read that part when item 9 files a follow-up, and when item 12 reads the epic of the plan's first issue.
+The text of this section is in `references/issue-links.md`: read that part when item 9 files a follow-up or brings a filed one up to date, and when item 12 reads the epic of the plan's first issue.
 
 ## The Board
 

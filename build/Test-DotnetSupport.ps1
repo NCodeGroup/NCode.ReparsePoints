@@ -9,7 +9,8 @@
     From the project template; template updates replace this file. Reads the SDK version global.json pins and lists the
     projects of every solution at the repository root, asking MSBuild for the TargetFramework and TargetFrameworks of
     each, so a value that Directory.Build.props or build/ProjectTemplate.props sets counts. Looks up the channel of the
-    SDK and of every net and netcoreapp framework in Microsoft's release metadata (releases-index.json).
+    SDK and of every net and netcoreapp framework in Microsoft's release metadata (releases-index.json), whose download
+    it tries again twice, 5 seconds apart, after an HTTP failure status such as 503 or a connection that fails.
 
     Fails when a channel is missing from the metadata, is a Standard Term Support release, has reached its end of
     support, or is in a phase other than active or maintenance. Warns, without failing, when a channel is in
@@ -84,7 +85,20 @@ if ($sources.Count -gt 0) {
         $index = (Get-Content -Raw -LiteralPath $ReleasesIndex | ConvertFrom-Json).'releases-index'
     }
     else {
-        $index = (Invoke-RestMethod -Uri 'https://builds.dotnet.microsoft.com/dotnet/release-metadata/releases-index.json' -ConnectionTimeoutSeconds 30 -OperationTimeoutSeconds 60 -MaximumRetryCount 2 -RetryIntervalSec 5).'releases-index'
+        $uri = 'https://builds.dotnet.microsoft.com/dotnet/release-metadata/releases-index.json'
+        # -MaximumRetryCount tries again only after an answer with a failure status, so a connection that fails or times
+        # out without one, such as one the server resets, is tried again here.
+        for ($attempt = 1; ; $attempt++) {
+            try {
+                $index = (Invoke-RestMethod -Uri $uri -ConnectionTimeoutSeconds 30 -OperationTimeoutSeconds 60 -MaximumRetryCount 2 -RetryIntervalSec 5).'releases-index'
+                break
+            }
+            catch {
+                if ($attempt -ge 3 -or $_.Exception -is [Microsoft.PowerShell.Commands.HttpResponseException]) { throw }
+                Write-Warning "Couldn't read releases-index.json, trying again in 5 seconds: $($_.Exception.Message)"
+                Start-Sleep -Seconds 5
+            }
+        }
     }
 }
 

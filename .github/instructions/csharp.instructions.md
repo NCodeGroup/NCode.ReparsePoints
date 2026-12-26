@@ -105,7 +105,7 @@ Use explicit byte arrays only for invalid UTF-8 or error-condition tests. A fixe
 
 - At most one overload of a method name has optional parameters. Express an optional tail as explicit with- and without-argument overloads.
 - A configuration callback takes one growable type, `Action<FooOptions>`, never extra parameters, so a new setting is a property, not a breaking signature change.
-- No behavior-selecting flag parameters. A `bool` or `enum` whose only job is to switch a method between two behaviors becomes two intention-revealing methods. A `bool` carried as data is fine.
+- No behavior-selecting flag parameters on the public surface: a `public` or `protected` member other assemblies can call. A `bool` or `enum` whose only job is to switch a method between two behaviors becomes two intention-revealing methods. A `bool` carried as data is fine. A flag on an internal or private member is judged by the Clean Code rules below.
 - `InternalsVisibleTo` is for test projects (and `DynamicProxyGenAssembly2`) only. Production assemblies collaborate through public contracts.
 - An `*.Abstractions` assembly holds contracts and data only: no method bodies with logic, no logging.
 - A type that is public only so the project's own assemblies can share it is marked `[EditorBrowsable(EditorBrowsableState.Never)]`, and its `<summary>` opens with "This API supports the {product} infrastructure and is not intended to be used directly from your code."
@@ -224,7 +224,7 @@ Use explicit byte arrays only for invalid UTF-8 or error-condition tests. A fixe
 - Talk to immediate collaborators; avoid `a.B().C().D()` chains.
 - Comments say why, never what. No commented-out code.
 - Model a concept with invariants as a type, not a bare `string`, `int` or `bool`.
-- Don't nest a call inside another call's arguments; hoist it into a named local first. That covers a call, a `new X(...)`, and an operand or an interpolation hole that holds one, such as `"80" + new string('0', 94)` or `{string.Join(" ", parts)}`, in any argument, an assertion's included; a lambda body passed as an argument is left alone, and `nameof(...)` isn't a call. `./.template/Test-NestedCalls.ps1 -Base <commit>` names each one a change adds since that commit, such as the merge base with the default branch, by file, line and column, and without `-Base` each one in the files it reads.
+- Don't nest a call inside another call's arguments; hoist it into a named local first. That covers a call, a `new X(...)`, and an operand or an interpolation hole that holds one, such as `"80" + new string('0', 94)` or `{string.Join(" ", parts)}`, in any argument, an assertion's included; a lambda body passed as an argument is left alone, `nameof(...)` isn't a call, and neither is array creation, such as `new byte[length]`, though a call in its length or its elements is one. `./.template/Test-NestedCalls.ps1 -Base <commit>` names each one a change adds since that commit, such as the merge base with the default branch, by file, line and column, and without `-Base` each one in the files it reads.
 - Dispose what you own with a `using` or `await using` declaration, unless ownership moves to a type that disposes it.
 
 ## Memory and Performance

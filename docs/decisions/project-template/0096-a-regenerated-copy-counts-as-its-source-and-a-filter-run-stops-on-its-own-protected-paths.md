@@ -1,6 +1,6 @@
 # 0096. A regenerated copy counts as its source, and a filter run stops on its own protected paths
 
-- **Status:** Accepted (amended by 0901)
+- **Status:** Accepted (amended by 0901 and 0933)
 - **Date:** 2026-12-05
 - **Amends:** 0033, 0094
 
