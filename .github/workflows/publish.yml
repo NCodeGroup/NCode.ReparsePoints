@@ -4,9 +4,9 @@
 # docs/decisions/project-template/ says why.
 #
 # Four jobs, so the job that builds the code never holds a publishing credential:
-#   - pack checks the tag is a version (v1.2.3 or v1.2.3-rc.1) and names a commit the default branch or a protected
-#     release line holds (the template's ADR-0074), so a tag on an unreviewed commit publishes nothing; then it tests
-#     and packs in Release, and uploads the packages;
+#   - pack checks the tag is a version (v1.2.3, or v1.2.3-rc.1 for a prerelease a person publishes by hand) and names a
+#     commit the default branch or a protected release line holds (the template's ADR-0074), so a tag on an unreviewed
+#     commit publishes nothing; then it tests and packs in Release, and uploads the packages;
 #   - publish runs in the `nuget` environment, which takes only release tags and has no required reviewers, exchanges
 #     the job's OIDC token for a short-lived nuget.org API key through nuget.org trusted publishing, and pushes them
 #     with no approval after the merge. A rerun skips the packages already pushed;
