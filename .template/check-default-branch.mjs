@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: MIT
 
 // Checks a commit on the default branch for Stop the Line, as the template's ADR-0918 says: it reads the Actions runs
-// on the commit and classifies them as ADR-0067 and ADR-0069 say, and lists each workflow that watches the commit and
-// has no run on it, as ADR-0080 says. Its judgePush says whether a workflow's push trigger takes a push, reading the
-// trigger and its filters as ADR-0917 says.
+// on the commit and classifies them as ADR-0067, ADR-0069 and ADR-0955 say, and lists each workflow that watches the
+// commit and has no run on it, as ADR-0080 says. Its judgePush says whether a workflow's push trigger takes a push,
+// reading the trigger and its filters as ADR-0917 says.
 // Usage: node .template/check-default-branch.mjs [<commit>]
 // Run in a clone, it runs git fetch origin and checks the newest commit of the default branch on origin, or the commit
 // of 40 hexadecimal digits it is given. It prints state=runs, state=waits or state=stopped, then commit=<id>, then one
@@ -22,8 +22,8 @@ export const PAGE_SIZE = 100;
 // How long one git or gh call may run before it is stopped and fails, since a call stuck on a prompt or a stalled
 // connection would never return.
 export const CALL_TIMEOUT_MS = 2 * 60 * 1000;
-// The keys of the finding lines, in the order ADR-0918 prints them; a key with no finding prints no line.
-export const KEYS = ['failed', 'running', 'waiting', 'missing', 'unreadable', 'dependabot', 'error'];
+// The keys of the finding lines, in the order ADR-0918 and ADR-0955 print them; a key with no finding prints no line.
+export const KEYS = ['failed', 'superseded', 'running', 'waiting', 'missing', 'unreadable', 'dependabot', 'error'];
 const PASSED = new Set(['success', 'skipped', 'neutral']);
 // GitHub files a run of these events under the default branch's newest commit, whatever started it, so it tests
 // nothing of the commit and Stop the Line leaves it out.
@@ -561,10 +561,36 @@ export function readDefaultBranch(cwd) {
   return head.slice('origin/'.length);
 }
 
+// The URL of the run that took the place of a run on commit cancelled before it started, as ADR-0955 decision 1 says,
+// or null when none did. The run is a push run with the conclusion cancelled and no job in any attempt; a page of one
+// job answers that, since only whether there is one counts. The run in its place has the same workflow, a higher
+// run_number, isn't cancelled itself and is on a later commit of the default branch, which are read from the oldest.
+export function findReplacement({ run, commit, branch, cwd }) {
+  const id = /\/actions\/runs\/(\d+)$/.exec(run.html_url)?.[1];
+  if (run.event !== 'push' || run.conclusion !== 'cancelled' || !id) return null;
+  const args = ['api', `repos/{owner}/{repo}/actions/runs/${id}/jobs?filter=all&per_page=1`];
+  const text = call('gh', args, cwd);
+  let jobs;
+  try { jobs = JSON.parse(text).jobs; } catch { jobs = undefined; }
+  if (!Array.isArray(jobs)) throw new CallError(['gh', ...args].join(' '), 'unexpected answer: no jobs list');
+  if (jobs.length) return null;
+  const range = ['rev-list', '--reverse', '--first-parent', `${commit}..origin/${branch}`];
+  const later = call('git', range, cwd).split('\n').map((line) => line.trim()).filter(Boolean);
+  if (!later.every((line) => COMMIT.test(line))) throw new CallError(['git', ...range].join(' '), 'unexpected output: not a list of commits');
+  for (const next of later) {
+    const found = readRuns(next, cwd).find((item) => item.path === run.path && item.run_number > run.run_number
+      && item.conclusion !== 'cancelled' && !LEFT_OUT_EVENTS.has(item.event));
+    if (found) return found.html_url;
+  }
+  return null;
+}
+
 // Fetches origin, reads the default branch's name and its newest commit, unless a commit is given, the commit's
-// committer date, its runs and the workflows that watch it, in that order. The first call that fails ends the check: it
-// answers nothing. A workflow that watches the commit and has no run on it is waiting until two hours after the
-// commit's committer date, and missing from then on.
+// committer date, its runs, the workflows that watch it and what replaced each run that was cancelled, in that order.
+// The first call that fails ends the check: the state is stopped, and the report holds an error= line that names the
+// call and the lines the calls before it gave, none of its own. So when a read of what replaced a cancelled run fails,
+// that run has no superseded= line and its failed= line stays. A workflow that watches the commit and has no run on it
+// is waiting until two hours after the commit's committer date, and missing from then on.
 export function checkDefaultBranch({ commit, cwd = process.cwd(), now = Date.now() } = {}) {
   const result = { state: 'stopped', commit: commit ?? null };
   try {
@@ -574,11 +600,20 @@ export function checkDefaultBranch({ commit, cwd = process.cwd(), now = Date.now
     const date = readLine('git', ['log', '-1', '--format=%cI', result.commit], cwd, DATE);
     const committed = Date.parse(date);
     if (Number.isNaN(committed)) throw new CallError(`git log -1 --format=%cI ${result.commit}`, `unexpected output: ${JSON.stringify(date)}`);
-    const runs = classifyRuns(readRuns(result.commit, cwd));
+    const listed = readRuns(result.commit, cwd);
+    const runs = classifyRuns(listed);
     Object.assign(result, runs);
     const { watching, unreadable } = findWatching({ commit: result.commit, branch: result.branch, ran: runs.ran, cwd });
     result[withinWait(committed, now) ? 'waiting' : 'missing'] = watching;
     result.unreadable = unreadable;
+    result.superseded = [];
+    for (const [url, path] of runs.failed) {
+      const run = listed.find((item) => item.html_url === url);
+      const later = findReplacement({ run, commit: result.commit, branch: result.branch, cwd });
+      if (!later) continue;
+      result.failed = result.failed.filter(([failed]) => failed !== url);
+      result.superseded.push([url, path, later]);
+    }
     result.state = decideState({ ...result, committed, now });
   } catch (error) {
     if (!(error instanceof CallError)) throw error;

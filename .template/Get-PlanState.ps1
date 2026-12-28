@@ -20,20 +20,26 @@
     the fetch shows origin has it. The script waits for the fetch before it reads origin's refs, and for each other call
     where it uses the answer. landed is yes when HEAD is on the default branch, or when any of the branch's merged pull
     requests has its merge commit there and its head holds HEAD, or has HEAD's tree while HEAD changes a file since it
-    left the default branch, or holds the patch of each of HEAD's own commits under another id, so a new plan's empty
-    commits on top of an earlier request's merge don't count. Before that check, a merged request's head that the clone
-    lacks, such as the merge of the default branch that GitHub's Update branch makes, is fetched from
-    refs/pull/<number>/head, which GitHub keeps after it deletes the branch, in one git fetch for every such head, or
-    one fetch per head when that fails, unless -NoFetch is given; a head still missing doesn't hold HEAD. pr names
-    that request, or else the newest one. merge is the commit that request merged as, when it merged. When origin has a
-    version tag on that commit other than the plan's Release: version, as when the release raised the version past one
-    another plan took first (the template's ADR-0081), release is the highest such tag, and
-    tag is present. issue is the plan's Issue: line, which names one issue or up to three separated by spaces;
-    issue-states gives each one's state as <reference>=<state>, and issue-state is OPEN while any of them is open,
-    CLOSED when all are closed, and unknown otherwise. refs is the plan's Refs: line, the issues it relates to without
-    resolving them; the script reads no state for them. feedback is the number on the plan's Pull request: line above
-    its first ## heading, written #<number>, in ASCII digits: the pull request whose feedback an /address-feedback run's
-    plan answers, or -. For such a plan, pr names that pull request and its state, read by its number (gh api
+    left the default branch and doesn't hold that merge commit, or holds the patch of each of HEAD's own commits under
+    another id, so a new plan's empty commits on top of an earlier request's merge don't count. Before that check, a
+    merged request's head that the clone lacks, such as the merge of the default branch that GitHub's Update branch
+    makes, is fetched from refs/pull/<number>/head, which GitHub keeps after it deletes the branch, in one git fetch for
+    every such head, or one fetch per head when that fails, unless -NoFetch is given; a head still missing doesn't hold
+    HEAD. pr names that request, or else the newest one that is the plan's own. A merged one whose merge commit HEAD
+    holds isn't: it merged before this work left the default branch, or before a direct push landed it, such as an
+    earlier plan's from a branch of the same name. Nor is a merged one whose head, when this clone has it, neither holds
+    HEAD nor is in HEAD's history. merge is the commit that request merged as, when it merged. When origin has a version
+    tag on that commit other than the plan's Release: version, as when the release raised the version past one another
+    plan took first (the template's ADR-0081), release is the highest such tag, and tag is present. issue is the plan's
+    Issue: line, which names one issue or up to three separated by spaces; issue-states gives each one's state as
+    <reference>=<state>, and issue-state is OPEN while any of them is open, CLOSED when all are closed, and unknown
+    otherwise. An issue on the Issue: line that a line of the plan's ## Out of scope section names, bare, with its
+    repository or by its address, is one the plan leaves out or plans only in part, so its work isn't done: issue-states
+    gives it as <reference>=LEFT-OUT, its state isn't read, and it counts for neither issue-state, which is - when the
+    plan leaves out every issue, nor next. refs is the plan's Refs: line, the issues it relates to without resolving
+    them; the script reads no state for them. feedback is the number on the plan's Pull request: line above its first ##
+    heading, written #<number>, in ASCII digits: the pull request whose feedback an /address-feedback run's plan
+    answers, or -. For such a plan, pr names that pull request and its state, read by its number (gh api
     "repos/{owner}/{repo}/pulls/<number>") in place of the branch's own, and conflicts is -. Its next names the stage to
     run, then address-feedback <number> once its steps are done and reviewed, which pushes the fixes to that pull
     request's branch and replies, never ship-plan, wait or finish-plan; once that pull request is merged or closed, next
@@ -133,7 +139,10 @@
     failed push left, absent when neither has it, and unknown when git ls-remote can't read origin's tags. Once the
     plan's pull request merged, it is taken when origin's tag names a commit that neither is the merge commit nor
     holds it or HEAD, as when another plan's merge landed the same version first, so this merge's release was never
-    tagged: next is then none, saying so; it is unknown when Git can't tell whether that commit holds them. Without an
+    tagged: next is then none, saying so; it is unknown when Git can't tell whether that commit holds them. Where
+    changelog-entries is files, each merge is tagged on its own commit, so when the merge commit has no version tag,
+    whatever commit origin's tag names, tag is absent and next is ship-plan, which publishes it. While the pull
+    requests can't be read, a tag whose commit doesn't hold HEAD is unknown. Without an
     origin remote, it reads the clone's tags: present or absent. It is - for a plan without a Release: line, which a
     plan that changes nothing a release ships doesn't have; next then sends it to finish-plan once it has landed,
     without a tag.
@@ -146,8 +155,10 @@
     name starts with four digits and a - in a docs/decisions folder or one below it, whose number a record on origin's
     default branch in the same folder already has, as <path>=<number> joined by ", ", where <number> is the lowest one
     above the record's that neither origin's default branch nor HEAD uses in that folder; none when there is none,
-    unknown when Git can't say, and - where conflicts is -. next is ship-plan rather than wait while a pull request is
-    open and decision-renumber names records, so /ship-plan adds a step that renumbers each (the template's ADR-0081).
+    unknown when Git can't say, and - where conflicts is -. A record the branch has deleted since it left the default
+    branch doesn't count, so a record the plan renames keeps its number (the template's ADR-0949). next is ship-plan
+    rather than wait while a pull request is open and decision-renumber names records, so /ship-plan adds a step that
+    renumbers each (the template's ADR-0081).
     rerender is the template version origin's default branch's .copier-answers.yml names when it moved since the
     branch left the default branch while the branch changed another line of that file but not its _commit, as a plan
     that turns an answer on does: the files those answers render must then come from that version. It is none when
@@ -160,10 +171,10 @@
     unknown when Git can't say, and - where conflicts is -. A protected path is a file in a folder named .github,
     .gitlab, .template, .claude, .githooks, .husky, .vscode or build, a file the workflow's protected-path rule names,
     such as AGENTS.md or package.json, or a .props, .targets or .csproj file, matched ignoring case. A copy is a file
-    workflow/Install-HybridWorkflow.ps1 writes, under .claude/commands, .claude/agents, .github/agents, .github/prompts
-    or .github/skills, or as .template/Get-PlanState.ps1 or .template/check-default-branch.mjs, at the root or under
-    template/, in a repository that holds that installer and workflow/templates, as the project template does (the
-    template's ADR-0096).
+    workflow/Install-HybridWorkflow.ps1 writes, under .claude/commands, .claude/command-parts, .claude/agents,
+    .github/agents, .github/prompts or .github/skills, or as .github/copilot/settings.json, .template/Get-PlanState.ps1,
+    .template/check-default-branch.mjs or .template/watch-pull-requests.mjs, at the root or under template/, in a
+    repository that holds that installer and workflow/templates, as the project template does (the template's ADR-0096).
     changelog-format is keep-a-changelog when the changelog has a ## [Unreleased] or ## [<version>] heading, other when
     it has neither, and missing without the file; changelog-version is its newest release, with a leading v when the
     plan's Release: version has one, or -. changelog-backfill names the version tags merged into HEAD, shaped like
@@ -402,6 +413,28 @@ function Get-UnfiledFollowUps([string[]]$Lines) {
     $count
 }
 
+# The issues a text names, each as <owner/repo>#<number> in lower case: by address, as <owner/repo>#<number>, or bare,
+# as #<number>, which is an issue of $OwnRepo.
+function Get-NamedIssue([string]$Text, [string]$OwnRepo) {
+    $address = 'https?://[^/\s]+/(?<repo>[^/\s]+/[^/\s]+)/(?:issues|pull)/(?<number>[0-9]+)'
+    $full = '(?<![\w/.-])(?<repo>[\w.-]+/[\w.-]+)#(?<number>[0-9]+)'
+    foreach ($match in [regex]::Matches($Text, "$address|$full|(?<![A-Za-z0-9_])#(?<number>[0-9]+)")) {
+        $repo = if ($match.Groups['repo'].Success) { $match.Groups['repo'].Value } else { $OwnRepo }
+        "$repo#$($match.Groups['number'].Value)".ToLowerInvariant()
+    }
+}
+
+# The references in $Refs, those of a plan's Issue: line, that its ## Out of scope section, up to the next ## heading,
+# names: the plan leaves such an issue out, or plans it only in part, so /ship-plan never closes it.
+function Get-LeftOutIssue([string[]]$Lines, [string[]]$Refs, [string]$OwnRepo) {
+    $inSection = $false
+    $named = @(foreach ($line in $Lines) {
+            if ("$line" -match '^## ') { $inSection = ("$line" -match '^## Out of scope\s*$'); continue }
+            if ($inSection) { Get-NamedIssue "$line" $OwnRepo }
+        })
+    foreach ($ref in $Refs) { if (@(Get-NamedIssue $ref $OwnRepo | Where-Object { $_ -cin $named }).Count) { $ref } }
+}
+
 # The paths PLAN.md's first line that starts with "- Planner files:", above its ## Steps heading, gives in backticks:
 # the files the planner wrote for a step to commit unchanged, with / separators; none without the file or the line.
 function Get-PlannerFile([string]$PlanFile) {
@@ -571,6 +604,24 @@ function Test-SamePatches([string]$Merge, [string]$Head, [string]$Default) {
     $matched
 }
 
+# Whether HEAD holds a commit; no when the clone lacks the commit.
+function Test-HeadHolds([string]$Commit) {
+    & git merge-base --is-ancestor $Commit HEAD 2>$null | Out-Null
+    $LASTEXITCODE -eq 0
+}
+
+# Whether a merged request that didn't land HEAD is still this plan's own, one that merged before the plan's last
+# commits. One whose merge commit HEAD holds isn't: it merged before this work left the default branch, or before a
+# direct push landed it. Otherwise its head and HEAD must share history, one holding the other. A head the clone lacks
+# can't be compared, so that request stays the plan's.
+function Test-OwnMergedRequest([string]$Merge, [string]$Head) {
+    if ($Merge -and (Test-HeadHolds $Merge)) { return $false }
+    & git rev-parse -q --verify "${Head}^{commit}" 2>$null | Out-Null
+    if ($LASTEXITCODE -or (Test-HeadHolds $Head)) { return $true }
+    & git merge-base --is-ancestor HEAD $Head 2>$null | Out-Null
+    $LASTEXITCODE -eq 0
+}
+
 # Whether a merged request landed HEAD: its merge commit is on the default branch, and its head holds HEAD, HEAD's tree
 # or the patches of HEAD's commits.
 function Test-RequestLanded([string]$Merge, [string]$Head, [string]$Default) {
@@ -581,10 +632,11 @@ function Test-RequestLanded([string]$Merge, [string]$Head, [string]$Default) {
     $prTree = (& git rev-parse -q --verify "${Head}^{tree}" 2>$null | Out-String).Trim()
     $headTreeNow = (& git rev-parse -q --verify 'HEAD^{tree}' 2>$null | Out-String).Trim()
     # HEAD's tree counts only when HEAD changes a file since it left the default branch: a new plan's empty commits on
-    # top of an earlier request's merge have that request's tree too.
+    # top of an earlier request's merge have that request's tree too. Nor does it count when HEAD holds the merge: a
+    # plan that brings an earlier plan's files back ends with that plan's tree.
     $base = (& git merge-base HEAD "origin/$Default" 2>$null | Out-String).Trim()
     $baseTree = if ($base) { (& git rev-parse -q --verify "${base}^{tree}" 2>$null | Out-String).Trim() } else { '' }
-    $sameTree = $prTree -and $headTreeNow -and $prTree -eq $headTreeNow -and $headTreeNow -ne $baseTree
+    $sameTree = $prTree -and $headTreeNow -and $prTree -eq $headTreeNow -and $headTreeNow -ne $baseTree -and -not (Test-HeadHolds $Merge)
     $mergeOnDefault -and ($headInPr -or $sameTree -or (Test-SamePatches $Merge $Head $Default))
 }
 
@@ -647,11 +699,15 @@ function Get-Conflicts([string]$Default) {
 
 # The decision records the branch adds since it left origin/<Default> whose number a record there already has in the
 # same folder: <path>=<number> joined by ', ', <number> being the lowest one above the record's that neither side
-# uses in that folder; none when there is none, or unknown when Git can't say (the template's ADR-0081).
+# uses in that folder; none when there is none, or unknown when Git can't say (the template's ADR-0081). A record there
+# that the merge base holds and the branch deleted is the one a renamed record comes from, so it doesn't count (the
+# template's ADR-0949).
 function Get-DecisionRenumber([string]$Default) {
     $base = (& git merge-base HEAD "origin/$Default" 2>$null | Out-String).Trim()
     if ($LASTEXITCODE -or -not $base) { return 'unknown' }
     $added = @(& git -c core.quotePath=false diff --name-only --no-renames --diff-filter=A $base HEAD 2>$null)
+    if ($LASTEXITCODE) { return 'unknown' }
+    $deleted = @(& git -c core.quotePath=false diff --name-only --no-renames --diff-filter=D $base HEAD 2>$null)
     if ($LASTEXITCODE) { return 'unknown' }
     $used = @{}
     $unreadable = $false
@@ -665,7 +721,7 @@ function Get-DecisionRenumber([string]$Default) {
         if (-not $present.Count) { continue }
         $onDefault = @(& git -c core.quotePath=false ls-tree --name-only "origin/${Default}:$folder" 2>$null)
         if ($LASTEXITCODE) { $unreadable = $true; break }
-        if (-not @($onDefault | Where-Object { "$_" -ne $name -and "$_" -cmatch '^([0-9]{4})-[^/]+\.md(\.jinja)?\z' -and [int]$Matches[1] -eq $number }).Count) { continue }
+        if (-not @($onDefault | Where-Object { "$_" -ne $name -and "$folder/$_" -cnotin $deleted -and "$_" -cmatch '^([0-9]{4})-[^/]+\.md(\.jinja)?\z' -and [int]$Matches[1] -eq $number }).Count) { continue }
         if (-not $used.ContainsKey($folder)) {
             $used[$folder] = [Collections.Generic.HashSet[int]]::new()
             $onHead = @(& git -c core.quotePath=false ls-tree --name-only "HEAD:$folder" 2>$null)
@@ -738,7 +794,7 @@ function Get-ProtectedPaths([string]$Default) {
         $leaf = $parts[-1] -replace '\.jinja\z', ''
         $inFolder = @($parts | Select-Object -SkipLast 1 | Where-Object { $_ -in $folders }).Count -gt 0
         if (-not ($inFolder -or $leaf -in $names -or $leaf -match '\.(props|targets|csproj)\z')) { continue }
-        if ($generates -and $path -cmatch '^(template/)?(\.claude/(commands|agents)/|\.github/(agents|prompts|skills)/|\.template/(Get-PlanState\.ps1|check-default-branch\.mjs)\z)') { $copies.Add("$path (regenerated)") }
+        if ($generates -and $path -cmatch '^(template/)?(\.claude/(commands|command-parts|agents)/|\.github/(agents|prompts|skills)/|\.github/copilot/settings\.json\z|\.template/(Get-PlanState\.ps1|check-default-branch\.mjs|watch-pull-requests\.mjs)\z)') { $copies.Add("$path (regenerated)") }
         else { $hand.Add($path) }
     }
     $all = @($hand) + @($copies)
@@ -981,7 +1037,9 @@ try {
         if ($LASTEXITCODE -eq 0) { $releaseCall = Start-Concurrent $folder 'gh' $releaseArgs }
     }
     $issueRefs = @($issue -split '[\s,]+' | Where-Object { $_ -and $_ -ne '-' })
-    $issueCalls = @(foreach ($ref in $issueRefs) { Start-Concurrent $folder 'Get-IssueState' @($ref, $hostName) -Functions 'Get-IssueState' })
+    $ownRepo = if ($originUrl -match 'github\.com[:/\\]([^/\\]+)[/\\]([^/\\]+?)(?:\.git)?[/\\]?\z') { "$($Matches[1])/$($Matches[2])" } else { '' }
+    $leftOut = if ($issueRefs.Count) { @(Get-LeftOutIssue $lines $issueRefs $ownRepo) } else { @() }
+    $issueCalls = @(foreach ($ref in $issueRefs) { if ($ref -cin $leftOut) { $null } else { Start-Concurrent $folder 'Get-IssueState' @($ref, $hostName) -Functions 'Get-IssueState' } })
     # The pull requests merged into the default branch most recently, whose Release: lines name the versions it is
     # releasing: one page of 20, sorted by when GitHub last updated each, as merging one does.
     $mergedRequestsCall = $null
@@ -1025,7 +1083,7 @@ try {
     }
 
     # Pull request
-    $pr = '-'; $prNumber = ''; $prState = ''; $prMerge = ''; $prBase = ''; $prHead = ''; $requests = @(); $requestsRead = $false
+    $pr = '-'; $prNumber = ''; $prDraft = $false; $prState = ''; $prMerge = ''; $prBase = ''; $prHead = ''; $requests = @(); $requestsRead = $false
     if ($outside -and $hostName -eq 'github' -and $branch -ne '-' -and $branch -ne $default) {
         # The target's pull request merges in the target, not on this clone's default branch: name the newest, as
         # ship-plan takes it, by the target's name and its number.
@@ -1057,7 +1115,7 @@ try {
                     $items = @($json | ConvertFrom-Json -ErrorAction Stop)
                     $requests = @(foreach ($item in $items) {
                         [pscustomobject]@{
-                            Number = "$($item.number)"
+                            Number = "$($item.number)"; Draft = [bool]$item.draft
                             State = if ($item.merged_at) { 'MERGED' } else { "$($item.state)".ToUpperInvariant() }
                             Merge = if ($item.merged_at) { "$($item.merge_commit_sha)" } else { '' }
                             Head = "$($item.head.sha)"; Base = "$($item.base.ref)"
@@ -1073,14 +1131,19 @@ try {
                         # A push branch carries other plans' pull requests too: count only those that hold this plan's
                         # commits.
                         # A request closed without merging counts only when it holds this plan's commits, so one an
-                        # earlier plan left on a branch of the same name names no pull request.
-                        $own = if ($feedback -eq '-' -and $prBranch -ne $branch) { @($requests | Where-Object { Test-PlanCommit $_.Head $default }) }
-                        elseif ($feedback -eq '-') { @($requests | Where-Object { $_.State -ne 'CLOSED' -or (Test-PlanCommit $_.Head $default) }) }
+                        # earlier plan left on a branch of the same name names no pull request. Nor does a merged one
+                        # an earlier plan left there.
+                        $own = if ($feedback -eq '-') {
+                            @($requests | Where-Object {
+                                    ($_.State -ne 'MERGED' -or (Test-OwnMergedRequest $_.Merge $_.Head)) -and
+                                    (($prBranch -eq $branch -and $_.State -ne 'CLOSED') -or (Test-PlanCommit $_.Head $default))
+                                })
+                        }
                         else { $requests }
                         if ($own.Count) { $chosen = $own[0] }
                     }
                     if ($chosen) {
-                        $prNumber = $chosen.Number; $prState = $chosen.State; $prMerge = $chosen.Merge; $prBase = $chosen.Base; $prHead = $chosen.Head
+                        $prNumber = $chosen.Number; $prDraft = $chosen.Draft; $prState = $chosen.State; $prMerge = $chosen.Merge; $prBase = $chosen.Base; $prHead = $chosen.Head
                         $pr = "$prNumber $prState"
                     }
                     else { $pr = '-' }
@@ -1104,6 +1167,16 @@ try {
         }
     }
 
+    # The changelog in this checkout and where the plan writes its entries, which the tag rule below reads.
+    $changelogFormat = 'missing'
+    $changelogFile = Join-Path $folder $policy['changelog']
+    $changelogLines = @()
+    if (Test-Path -LiteralPath $changelogFile -PathType Leaf) {
+        $changelogLines = Read-Lines $changelogFile
+        $changelogFormat = Get-ChangelogFormat $changelogLines
+    }
+    $changelogEntries = if ($changelogFormat -ne 'other' -and (Test-Path -LiteralPath (Join-Path $folder 'changelog.d/README.md') -PathType Leaf)) { 'files' } else { 'changelog' }
+
     # A version tag on a commit that neither is the plan's merge commit nor holds it, and doesn't hold HEAD either, such
     # as the commit of another plan that landed the same version first, is taken: the merge's own release was never
     # tagged.
@@ -1115,7 +1188,17 @@ try {
             & git merge-base --is-ancestor HEAD $tagCommit 2>$null
             $holdsHead = $LASTEXITCODE
             if ($holdsMerge -notin 0, 1 -or $holdsHead -notin 0, 1) { $tag = 'unknown' }
+            elseif ($changelogEntries -eq 'files') { $tag = 'absent' }
             elseif ($holdsMerge -eq 1 -and $holdsHead -eq 1) { $tag = 'taken' }
+        }
+    }
+    # While the pull requests can't be read, nothing says which commit the plan merged as, so only a tag whose commit
+    # holds HEAD is known to be the plan's.
+    if ($pr -eq 'unknown' -and $tag -eq 'present' -and $null -ne $originTagLines) {
+        $tagCommit = Get-TagCommit $release $originTagLines
+        if ($tagCommit) {
+            & git merge-base --is-ancestor HEAD $tagCommit 2>$null
+            if ($LASTEXITCODE) { $tag = 'unknown' }
         }
     }
 
@@ -1135,13 +1218,9 @@ try {
         else { $prBranchState = 'other' }
     }
 
-    # Changelog in this checkout
-    $changelogFormat = 'missing'; $changelogVersion = '-'
-    $changelogFile = Join-Path $folder $policy['changelog']
-    $changelogLines = @()
-    if (Test-Path -LiteralPath $changelogFile -PathType Leaf) {
-        $changelogLines = Read-Lines $changelogFile
-        $changelogFormat = Get-ChangelogFormat $changelogLines
+    # The changelog's newest release
+    $changelogVersion = '-'
+    if ($changelogLines.Count) {
         $v = Get-ChangelogVersion $changelogLines
         if ($null -ne $v) {
             $prefix = if ("$release".StartsWith('v')) { 'v' } else { '' }
@@ -1152,7 +1231,6 @@ try {
     $mergedTags = @(foreach ($t in @(& git tag --list --merged HEAD 2>$null)) { $tv = ConvertTo-PlanVersion "$t"; if ($null -ne $tv) { [pscustomobject]@{ Tag = "$t"; Version = $tv } } })
     $changelogBackfill = Get-ChangelogBackfill $changelogLines $mergedTags -Untracked:($policy['pre-release'] -eq 'untracked')
     $changelogDuplicates = Get-ChangelogDuplicate $changelogLines
-    $changelogEntries = if ($changelogFormat -ne 'other' -and (Test-Path -LiteralPath (Join-Path $folder 'changelog.d/README.md') -PathType Leaf)) { 'files' } else { 'changelog' }
     $versionFile = Get-VersionFileState (Join-Path $folder 'version.json') $release
     $unshippedApi = Get-UnshippedApi $folder $release
     # Pre-release: the Landing section says untracked, no stable version (1.0.0 or later) is tagged in HEAD's history,
@@ -1233,11 +1311,12 @@ try {
     $issueState = '-'; $issueStates = '-'; $ownIssueOpen = $false
     if ($issue -ne '-') {
         $refs = $issueRefs
-        $states = @(foreach ($call in $issueCalls) { (Receive-Concurrent $call).Value })
+        $states = @(foreach ($call in $issueCalls) { if ($call) { (Receive-Concurrent $call).Value } else { 'LEFT-OUT' } })
+        $planned = @($states | Where-Object { $_ -ne 'LEFT-OUT' })
         $issueStates = @(for ($i = 0; $i -lt $refs.Count; $i++) { "$($refs[$i])=$($states[$i])" }) -join ' '
         # An outside plan's pull request closes the target's issues; ship-plan closes only this repository's.
         $ownIssueOpen = @(for ($i = 0; $i -lt $refs.Count; $i++) { if ($refs[$i] -cmatch '^#[0-9]+\z' -and $states[$i] -eq 'OPEN') { $refs[$i] } }).Count -gt 0
-        $issueState = if ($states -contains 'OPEN') { 'OPEN' } elseif (@($states | Where-Object { $_ -ne 'CLOSED' }).Count -eq 0) { 'CLOSED' } else { 'unknown' }
+        $issueState = if (-not $planned.Count) { '-' } elseif ($planned -contains 'OPEN') { 'OPEN' } elseif (@($planned | Where-Object { $_ -ne 'CLOSED' }).Count -eq 0) { 'CLOSED' } else { 'unknown' }
     }
 
     # A file the planner wrote for a step to commit, which the plan names on its Planner files line, is no uncommitted
@@ -1312,6 +1391,7 @@ try {
                 $unpushed = if ($prHead) { "$(& git rev-list --count "$prHead..HEAD" 2>$null)".Trim() } else { '' }
                 $next = if ($unpushed -cnotmatch '^[0-9]+\z') { "none Git can't tell whether pull request #$prNumber holds this branch's commits: run git fetch origin, then this command again" }
                 elseif ([int]$unpushed) { 'ship-plan' }
+                elseif ($prDraft) { "wait pull request #$prNumber is an open draft: run ship-plan, which asks for its review and watches it, and again once it merges" }
                 else { "wait pull request #$prNumber is open: run ship-plan again once it merges" }
             }
             elseif ($prState -eq 'MERGED' -and $integrate -eq 'direct') { $next = 'ship-plan' }

@@ -25,7 +25,7 @@
        and the banned APIs that build/ProjectTemplate.props sets up, and for a library its public API checked. NuGet
        vulnerability advisories are errors here, as in CI.
     6. Test: every test project, without building again, writing TRX results to artifacts/test-results; -Filter
-       narrows the run, and a filter that matches no test fails it.
+       narrows the run, and a filter that matches no test fails it. -Serial runs the test projects one after another.
     7. Coverage: with the coverage_gate answer, the Test stage collects coverage, and .template/Test-Coverage.ps1 fails
        below 90% of the statements or 80% of the branches; skipped with -Filter or -SkipCoverage and while no *.Tests
        project exists.
@@ -45,17 +45,24 @@
     Leave out the Coverage stage and the coverage the Test stage collects for it, such as on a machine whose platform
     lacks what some tests need, so they skip and the statement coverage falls below the minimum.
 
+.PARAMETER Serial
+    Run the tests of the solution's projects one after another instead of all at once, for test projects that can't
+    share the machine, such as ones whose fixtures each create Docker networks until none is free. Every C#, F# and VB
+    project runs, also after one that fails, and the Test stage then fails, naming each project that did.
+
 .EXAMPLE
     ./build/dod.ps1
 
 .EXAMPLE
     ./build/dod.ps1 -Fast -Filter 'FullyQualifiedName~OrderStore'
 #>
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', 'Serial', Justification = 'The Test stage, a nested script block, reads it.')]
 [CmdletBinding()]
 param(
     [switch]$Fast,
     [string]$Filter,
-    [switch]$SkipCoverage
+    [switch]$SkipCoverage,
+    [switch]$Serial
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -114,7 +121,24 @@ try {
         Get-ChildItem -LiteralPath artifacts/test-results -Recurse -File -Filter '*.cobertura.xml' -ErrorAction SilentlyContinue | Remove-Item -Force
     }
     Invoke-Stage 'Test' {
-        dotnet test @testArgs 2>&1 | Tee-Object -Variable testOutput
+        if ($Serial) {
+            # The solution says which projects the Build stage built. dotnet test does nothing for a .NET one without
+            # tests, but fails on another kind the solution lists, such as a .shproj, so only C#, F# and VB ones count.
+            $listed = @(dotnet sln list 2>&1 | ForEach-Object { "$_".Trim() })
+            if ($LASTEXITCODE) { $listed; return }
+            $projects = @($listed | Where-Object { $_ -match '\.(cs|fs|vb)proj$' })
+            if (-not $projects) { $listed; 'dotnet sln list named no C#, F# or VB project, so -Serial has none to test.'; $global:LASTEXITCODE = 1; return }
+            $testOutput = @()
+            $failedProjects = @()
+            foreach ($project in $projects) {
+                dotnet test $project @testArgs 2>&1 | Tee-Object -Variable projectOutput
+                if ($LASTEXITCODE) { $failedProjects += $project }
+                $testOutput += $projectOutput
+            }
+            if ($failedProjects) { "$($failedProjects.Count) of $($projects.Count) projects failed: $($failedProjects -join ', ')" }
+            $global:LASTEXITCODE = [int]($failedProjects.Count -gt 0)
+        }
+        else { dotnet test @testArgs 2>&1 | Tee-Object -Variable testOutput }
         # A filter that matches no test exits 0, which would pass the stage before its test exists. Each test project
         # reports its own total, and a filter usually matches tests in only one of them, so count across the run.
         if (-not $LASTEXITCODE -and $Filter -and -not ($testOutput | Select-String -Pattern 'Total:\s*[1-9]' -Quiet)) {

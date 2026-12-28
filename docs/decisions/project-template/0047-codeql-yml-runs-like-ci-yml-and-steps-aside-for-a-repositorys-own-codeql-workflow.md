@@ -1,6 +1,6 @@
 # 0047. codeql.yml runs like ci.yml and steps aside for a repository's own CodeQL workflow
 
-- **Status:** Accepted (amended by 0084)
+- **Status:** Accepted (amended by 0084 and 0951)
 - **Date:** 2026-11-28
 - **Amends:** 0044
 

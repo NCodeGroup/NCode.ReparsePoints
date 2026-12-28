@@ -1,6 +1,6 @@
 # 0018. Agent attribution is avoided, not enforced
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 0948)
 - **Date:** 2026-11-10
 
 ## Context

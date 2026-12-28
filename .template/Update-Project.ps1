@@ -39,7 +39,8 @@
                       after the template's binary rules and overrode them.
       Project-owned   Written once, never touched again (copier.yml's _skip_if_exists). When the template changed
                       one since the project's version, the script shows the template's change, rendered with
-                      the project's answers, leaving out what the project's file already has.
+                      the project's answers, leaving out what the project's file already has, and marking a
+                      change whose lines the file holds in another order or place.
                       The render takes pre_release from AGENTS.md's Landing section, untracked only
                       when its last - pre-release: line says untracked, else tracked, and release_policy from
                       its release line.
@@ -856,25 +857,27 @@ function Invoke-HostApi([string]$Cli, [string]$Path) {
     [pscustomobject]@{ Status = $status; Body = $body }
 }
 
-# Whether GitHub refuses the rulesets of the repository Owner/Name with HTTP 403 and a message that asks to upgrade, as
-# for a private repository on GitHub Free (the template's ADR-0056): the answer .template/Get-PlanState.ps1 reads as
-# merge=unenforceable, where no ruleset can require an approval (the template's ADR-0064). False for any other answer,
-# no answer, no repository or no gh.
-function Test-RulesetRefused([string]$Repository) {
-    if (-not $Repository -or -not (Get-Command gh -ErrorAction SilentlyContinue)) { return $false }
-    # A call that throws, or a body that isn't JSON, is no refusal: the note stays, as for any other answer.
+# What GitHub answers for the rulesets of the repository Owner/Name: 'readable' when it lists them; 'refused' for HTTP
+# 403 with a message that asks to upgrade, as for a private repository on GitHub Free (the template's ADR-0056), the
+# answer .template/Get-PlanState.ps1 reads as merge=unenforceable, where no ruleset can require an approval (the
+# template's ADR-0064); and 'unknown' for any other answer, no answer, no repository or no gh.
+function Get-RulesetAnswer([string]$Repository) {
+    if (-not $Repository -or -not (Get-Command gh -ErrorAction SilentlyContinue)) { return 'unknown' }
     try { $rulesets = Invoke-HostApi gh "repos/$Repository/rulesets" }
-    catch { return $false }
+    catch { return 'unknown' }
+    if ($rulesets.Status -eq 200) { return 'readable' }
+    # A body that isn't JSON is no refusal.
     $message = try { "$(($rulesets.Body | ConvertFrom-Json -ErrorAction Stop).message)" } catch { '' }
-    $rulesets.Status -eq 403 -and $message -like '*Upgrade to GitHub*'
+    if ($rulesets.Status -eq 403 -and $message -like '*Upgrade to GitHub*') { 'refused' } else { 'unknown' }
 }
 
 # NCode Review approves a clean pull request only with approve: true, and from NCodeGroup/code-review v1.5.0 on submits
 # the approval as the NCode Review Approver, which meets a required approval, when approver-private-key is passed;
 # code-review.yml and AGENTS.md are project-owned, so the update can only say what they still lack (the template's
-# ADR-0022 and ADR-0036). It says nothing where GitHub refuses the repository's rulesets (Test-RulesetRefused): no
-# ruleset can require the approval there, and a person merges every pull request. It asks GitHub only when the setup
-# lacks something, and says what to do about each thing it lacks, never about what the project has.
+# ADR-0022 and ADR-0036). It says nothing where GitHub refuses the repository's rulesets (Get-RulesetAnswer): no
+# ruleset can require the approval there, and a person merges every pull request. Where GitHub gives no answer, it says
+# that such a repository changes nothing. It asks GitHub only when the setup lacks something, and says what to do about
+# each thing it lacks, never about what the project has.
 function Get-CodeReviewNote([string]$Repository) {
     $workflow = '.github/workflows/code-review.yml'
     if (-not (Test-Path -LiteralPath $workflow -PathType Leaf)) { return }
@@ -919,9 +922,11 @@ function Get-CodeReviewNote([string]$Repository) {
     }
     if (-not $findings.Count) { return }
     if ($edits.Count) { $actions.Add("then run the template's tools/Set-RepositoryBaseline.ps1 again, so the default branch dismisses stale approvals and requires one approval, of the last push, where the approver is set up or a second person has write access") }
-    if (Test-RulesetRefused $Repository) { return }
+    $answer = Get-RulesetAnswer $Repository
+    if ($answer -eq 'refused') { return }
+    $fix = if ($answer -eq 'readable') { 'To fix it, ' } else { "This update couldn't read whether the repository can have rulesets. Where it is a private repository on GitHub Free, no ruleset can require the approval, so change nothing: a person merges every pull request there (the template's ADR-0056). Otherwise, to fix it, " }
     ''
-    "NCode Review approves a clean pull request only with approve: true, and from NCodeGroup/code-review v1.5.0 on, given approver-private-key, submits the approval as the NCode Review Approver, an app that can write, so the approval meets a required approval (the template's ADR-0022, ADR-0034 and ADR-0036, in docs/decisions/project-template/): $($findings -join '; '). To fix it, $($actions -join '; ')."
+    "NCode Review approves a clean pull request only with approve: true, and from NCodeGroup/code-review v1.5.0 on, given approver-private-key, submits the approval as the NCode Review Approver, an app that can write, so the approval meets a required approval (the template's ADR-0022, ADR-0034 and ADR-0036, in docs/decisions/project-template/): $($findings -join '; '). $fix$($actions -join '; ')."
 }
 
 # Nerdbank.GitVersioning, which version.json turns on (the template's ADR-0138), fails a build on a shallow clone and
@@ -1183,6 +1188,41 @@ function Test-HunkApplied([string]$File, [string[]]$Hunk, [string]$Folder) {
     [IO.File]::WriteAllText($patch, ((@("--- a/$File", "+++ b/$File") + $Hunk) -join "`n") + "`n", [Text.UTF8Encoding]::new($false))
     git apply --check --reverse -- $patch 2>$null
     -not $LASTEXITCODE
+}
+
+# True when the project's file holds what a hunk of the template's change brings, in another order or place, as after
+# the project made the same change by hand: it has each line the hunk adds at least as often as $Rendered, the
+# template's new file, and each line it removes no more often. A line the hunk both adds and removes doesn't count, nor
+# does an empty one; a hunk with no other line, or a missing file, gives false.
+function Test-HunkHeld([string]$File, [string[]]$Hunk, [string]$Rendered) {
+    $paths = (Join-Path $project $File), $Rendered
+    if (@($paths | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf }).Count -lt 2) { return $false }
+    $counts = foreach ($path in $paths) {
+        $count = [hashtable]::new([StringComparer]::Ordinal)
+        foreach ($line in [IO.File]::ReadAllLines($path)) { $count[$line.TrimEnd()] = 1 + $count[$line.TrimEnd()] }
+        $count
+    }
+    $net = [hashtable]::new([StringComparer]::Ordinal)
+    foreach ($line in $Hunk | Where-Object { $_ -match '^[+-].*\S' -and $_.Substring(1).Trim() }) {
+        $text = $line.Substring(1).TrimEnd()
+        $net[$text] += $(if ($line[0] -eq '+') { 1 } else { -1 })
+    }
+    $changed = @($net.Keys | Where-Object { $net[$_] })
+    if (-not $changed) { return $false }
+    foreach ($text in $changed) {
+        $has = [int]$counts[0][$text]
+        $template = [int]$counts[1][$text]
+        if ($net[$text] -gt 0 ? $has -lt $template : $has -gt $template) { return $false }
+    }
+    $true
+}
+
+# A hunk of the template's change as the update's notice shows it: nothing when the project's file already has it, the
+# hunk under a line that says so when the file holds its lines in another order or place, and else the hunk alone.
+function Get-UnheldHunk([string]$File, [string[]]$Hunk, [string]$Folder, [string]$Rendered) {
+    if (Test-HunkApplied $File $Hunk $Folder) { return }
+    if (Test-HunkHeld $File $Hunk $Rendered) { '(by a count of its lines, the file already holds this hunk''s change in another order or place: compare it before you copy)' }
+    $Hunk
 }
 
 # The fraction of the project file's distinct, trimmed, non-blank lines that the template's file also has; 1 for a file
@@ -1570,9 +1610,45 @@ function Get-NuGetPublisherAnswer {
     @(Get-NuGetPublisher) -join ', '
 }
 
+# Whether a step of a workflow's text uses github/codeql-action/analyze@ and uploads its results: its with: sets no
+# upload, or something other than never, false and failure-only, which upload no result (the template's ADR-0951). A
+# comment line counts for nothing.
+# The template's tools/Set-RepositoryBaseline.ps1, tools/Get-AdoptionChecklist.ps1 and tools/adopt/Adoption.psm1 have
+# deliberate copies of this function, since each runs on its own. Change the four together, or the template's
+# tests/Test-UpdateNotes.ps1 fails.
+function Test-CodeQLUpload([string]$Text) {
+    $lines = @($Text -split '\r?\n' | Where-Object { $_.Trim() -and $_ -notmatch '^[ \t]*#' })
+    $indent = { param($line) $line.Length - $line.TrimStart(' ', "`t").Length }
+    for ($i = 0; $i -lt $lines.Count; $i++) {
+        if ($lines[$i] -notmatch '^([ \t]*(?:-[ \t]+)?)uses:[ \t]*[''"]?github/codeql-action/analyze@') { continue }
+        # The step runs from its dash to the next line that starts left of its keys.
+        $keys = $Matches[1].Length
+        $first = $i
+        while ($first -gt 0 -and (& $indent $lines[$first]) -ge $keys) { $first-- }
+        $last = $i
+        while ($last + 1 -lt $lines.Count -and (& $indent $lines[$last + 1]) -ge $keys) { $last++ }
+        $upload = ''
+        $inputs = -1
+        for ($j = $first; $j -le $last; $j++) {
+            $line = if ($j -eq $first) { $lines[$j] -replace '^([ \t]*)-', '$1 ' } else { $lines[$j] }
+            $at = & $indent $line
+            if ($at -eq $keys) {
+                # with: { upload: never } holds its inputs on its own line; a block with: holds them on deeper ones.
+                $inputs = if ($line -match '^[ \t]*with:[ \t]*(#.*)?$') { 0 } else { -1 }
+                if ($line -match '^[ \t]*with:[ \t]*\{(?:.*,)?[ \t]*upload:[ \t]*[''"]?([\w-]+)') { $upload = $Matches[1] }
+                continue
+            }
+            if ($inputs -eq 0) { $inputs = $at }
+            if ($at -eq $inputs -and $line -match '^[ \t]*upload:[ \t]*[''"]?([\w-]+)') { $upload = $Matches[1] }
+        }
+        if ($upload -notin 'never', 'false', 'failure-only') { return $true }
+    }
+    $false
+}
+
 # The workflows other than codeql.yml that run CodeQL on pull_request, as .github/workflows/<name>, sorted, by the rules
 # tools/Set-RepositoryBaseline.ps1's Test-CodeQLWorkflow and tools/Get-AdoptionChecklist.ps1's row 2.3 apply: its on:
-# names pull_request and a line that isn't a comment uses github/codeql-action/analyze@. A repository with one has a
+# names pull_request and an analyze step uploads its results (Test-CodeQLUpload). A repository with one has a
 # CodeQL setup of its own, and the template's codeql.yml beside it would analyze each commit a second time under the
 # same categories (the template's ADR-0047).
 # tools/adopt/Adoption.psm1 has a deliberate copy of this function for the template's Adopt-Project.ps1. Change both
@@ -1582,7 +1658,7 @@ function Get-CodeQLWorkflow {
     $found = @(foreach ($file in Get-ChildItem -LiteralPath .github/workflows -File) {
             if ($file.Extension -notin '.yml', '.yaml' -or $file.Name -eq 'codeql.yml') { continue }
             $code = "$(Get-Content -LiteralPath $file.FullName -Raw)" -replace '(?m)^[ \t]*#.*$', ''
-            $analyzes = $code -match '(?m)^[ \t]*(-[ \t]+)?uses:[ \t]*[''"]?github/codeql-action/analyze@'
+            $analyzes = Test-CodeQLUpload $code
             $onPullRequest = $code -match '(?m)^[ \t]*pull_request[ \t]*:' -or $code -match '(?m)^on:[ \t]*\[[^\]\r\n]*\bpull_request\b' -or $code -match '(?m)^on:[ \t]*pull_request[ \t]*\r?$'
             if ($analyzes -and $onPullRequest) { ".github/workflows/$($file.Name)" }
         })
@@ -2356,12 +2432,13 @@ try {
                 $diff = git -C $TemplateClone diff --no-color --unified=1 $from $to -- $changed.Source
                 $title = "  $($changed.File), from the template source $($changed.Source -join ', '), which Copier couldn't render with this project's answers:"
             }
-            # Leave out a hunk the project's file already has; a file left with none isn't shown.
+            # Leave out a hunk the project's file already has, and mark one whose lines it holds elsewhere; a file left
+            # with none isn't shown.
             $hunk = @(
                 $current = @()
                 foreach ($line in @($diff | Where-Object { $_ -is [string] }) + '@@') {
                     if ($line.StartsWith('@@')) {
-                        if ($current -and -not ($rendered -and (Test-HunkApplied $changed.File $current $scratch))) { $current | ForEach-Object { "    $_" } }
+                        if ($current) { $(if ($rendered) { Get-UnheldHunk $changed.File $current $scratch $new } else { $current }) | ForEach-Object { "    $_" } }
                         $current = @()
                     }
                     if ($current -or $line.StartsWith('@@')) { $current += $line }

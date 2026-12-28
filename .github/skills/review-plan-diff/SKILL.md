@@ -7,6 +7,7 @@ This command is in parts. Read this file whole first, then each part the list be
 - `references/steps-1.md`: every run
 - `references/steps-2.md`: every run
 - `references/steps-3.md`: every run
+- `references/steps-4.md`: every run
 - `references/template-feedback.md`: before your final reply
 
 ## Work in the plan's worktree
@@ -30,5 +31,6 @@ When the first word of that text names a folder under `.claude/worktrees/`, it n
 The text of this section is in `references/steps-1.md`: read that part every run.
 The text of this section is in `references/steps-2.md`: read that part every run.
 The text of this section is in `references/steps-3.md`: read that part every run.
+The text of this section is in `references/steps-4.md`: read that part every run.
 
 The text of this section is in `references/template-feedback.md`: read that part before your final reply.
