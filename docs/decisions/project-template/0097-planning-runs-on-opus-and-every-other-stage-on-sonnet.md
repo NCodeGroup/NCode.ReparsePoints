@@ -1,6 +1,6 @@
 # 0097. Planning runs on Opus and every other stage on Sonnet
 
-- **Status:** Accepted (amended by 0908)
+- **Status:** Accepted (amended by 0908 and 0947)
 - **Date:** 2026-12-06
 - **Amends:** 0003
 

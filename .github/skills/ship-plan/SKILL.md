@@ -6,7 +6,8 @@ This command is in parts. Read this file whole first, then each part the list be
 
 - `references/task-1.md`: every run
 - `references/task-2.md`: every run
-- `references/task-3.md`: every run
+- `references/task-3-1.md`: every run
+- `references/task-3-2.md`: every run
 - `references/task-4.md`: every run
 - `references/task-5.md`: every run
 - `references/task-6.md`: every run
@@ -47,7 +48,8 @@ Extra instructions (may be empty): the request given after the command name
 
 The text of this section is in `references/task-1.md`: read that part every run.
 The text of this section is in `references/task-2.md`: read that part every run.
-The text of this section is in `references/task-3.md`: read that part every run.
+The text of this section is in `references/task-3-1.md`: read that part every run.
+The text of this section is in `references/task-3-2.md`: read that part every run.
 The text of this section is in `references/task-4.md`: read that part every run.
 The text of this section is in `references/task-5.md`: read that part every run.
 The text of this section is in `references/task-6.md`: read that part every run.

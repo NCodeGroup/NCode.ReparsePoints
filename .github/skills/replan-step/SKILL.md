@@ -28,7 +28,7 @@ A step of `PLAN.md` came back from the executor: it escalated the step (marked `
 Step and details (may be empty): the request given after the command name
 If that is empty, take the first step marked `[?]` or `[!]`.
 
-You are the planner. Do the deep reasoning the executor must not do, then hand the step back for execution. Before anything below changes a file or posts a comment, make item 8's count of this step's earlier re-plans, and when it calls for a stop, stop there, as item 8 says, before you rewrite anything. The plan format, whose rules for a step's size, files, Done-when and time and for the dry run this command applies, is in plan-issue's text: its `## Output: PLAN.md for the executor model` section in `.claude/commands/plan-issue.md`, or the `references/plan-format-*.md` parts beside `.github/skills/plan-issue/SKILL.md`.
+You are the planner. Do the deep reasoning the executor must not do, then hand the step back for execution. Before anything below changes a file or posts a comment, make item 8's count of this step's earlier re-plans, and when it calls for a stop, stop there, as item 8 says, before you rewrite anything. The plan format, whose rules for a step's size, files, Done-when and time and for the dry run this command applies, is in plan-issue's text: its `## Output: PLAN.md for the executor model` section, in the `plan-format-*.md` parts under `.claude/command-parts/plan-issue/`, or the `references/plan-format-*.md` parts beside `.github/skills/plan-issue/SKILL.md`.
 
 The text of this section is in `references/steps-1.md`: read that part every run.
 

@@ -1,6 +1,6 @@
 # 0007. Pending work is tracked as issues
 
-- **Status:** Accepted (amended by 0040, 0042 and 0093)
+- **Status:** Accepted (amended by 0040, 0042, 0093 and 0950)
 - **Date:** 2026-10-31
 
 ## Context

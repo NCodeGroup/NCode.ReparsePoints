@@ -52,6 +52,10 @@
 .PARAMETER Landing
     For the landing stage, before it turns on auto-merge: exits 1 unless the gate is complete, whatever else it finds,
     and adds the part no open merge-gate issue and, with -PullRequest, the part the pull request's Release: line.
+    The landing stage runs the default branch's copy of this script, which reads the default branch's files, so a
+    template update that brings a new required check, such as Code review pin, is judged by the gate as it was before
+    the update and can land. Once it merges, the gate reports that check as missing, and no run lands another pull
+    request, until tools/Set-RepositoryBaseline.ps1 requires it.
 
 .PARAMETER PullRequest
     With -Landing only: the number of the pull request the landing stage is about to land. Where the approver's secret

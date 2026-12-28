@@ -1,6 +1,6 @@
 # 0098. Runs watch their pull requests, fix what blocks them and run independent work side by side
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 0947)
 - **Date:** 2026-12-06
 - **Amends:** 0033, 0042, 0078, 0088
 

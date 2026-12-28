@@ -1,6 +1,6 @@
 # 0922. /plan-fable sizes the work before Fable designs it, and keeps a stopped run's design on the issue
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 0954)
 - **Date:** 2026-12-18
 - **Amends:** 0908, 0909
 

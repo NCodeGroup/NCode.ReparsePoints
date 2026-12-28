@@ -16,7 +16,8 @@
     other is LCOV.
     Test code and the template's own files are left out: a file under a folder named test, tests, bin, obj,
     node_modules, .template, .claude, .github or .githooks, or under a folder ending in .Tests or .Test, or named
-    test_*.py, *_test.py, conftest.py, *.Tests.ps1, *.test.* or *.spec.*.
+    test_*.py, *_test.py, conftest.py, *.Tests.ps1, *.test.* or *.spec.*. So is a file outside -Root, such as a source
+    file of a package that ships its symbols, also one the package's build named with a Windows path.
     Prints the statement and branch coverage, and with a failure the five files with the most uncovered lines. Exits 1
     when no report is found or a minimum is missed, else 0; reports that measure no code pass.
 
@@ -66,7 +67,12 @@ function Get-ReportFile([string]$Entry) {
 function ConvertTo-CoveragePath([string]$Name, [string]$Source) {
     $path = $Name.Trim()
     if (-not $path) { return $null }
-    if (-not [IO.Path]::IsPathRooted($path) -and $Source) { $path = Join-Path $Source $path }
+    # A path on a Windows drive or share is whole on every system, though only Windows says that it is rooted. Combine,
+    # unlike Join-Path, takes a drive this machine doesn't have.
+    $onWindows = '^(?:[A-Za-z]:[\\/]|\\\\)'
+    if (-not [IO.Path]::IsPathRooted($path) -and $path -notmatch $onWindows -and $Source) { $path = [IO.Path]::Combine($Source, $path) }
+    # Elsewhere such a path can't lie under the root, which has no drive.
+    if ($path -match $onWindows -and -not [IO.Path]::IsPathRooted($path)) { return $null }
     if ([IO.Path]::IsPathRooted($path)) { $path = [IO.Path]::GetRelativePath($Root, $path) }
     $path = $path.Replace('\', '/')
     # A file outside the repository's root, such as the sources a package brings, isn't the project's code.

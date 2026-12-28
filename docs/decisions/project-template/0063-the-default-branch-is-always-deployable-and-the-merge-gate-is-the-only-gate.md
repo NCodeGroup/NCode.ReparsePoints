@@ -1,6 +1,6 @@
 # 0063. The default branch is always deployable, and the merge gate is the only gate
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 0952)
 - **Date:** 2026-11-29
 
 ## Context

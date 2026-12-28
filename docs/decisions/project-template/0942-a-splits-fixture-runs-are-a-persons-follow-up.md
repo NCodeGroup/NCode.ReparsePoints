@@ -1,6 +1,6 @@
 # 0942. A split's fixture runs are a person's follow-up
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 0953)
 - **Date:** 2026-12-23
 - **Amends:** 0907
 

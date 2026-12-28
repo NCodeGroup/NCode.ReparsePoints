@@ -1,6 +1,6 @@
 # 0918. The default-branch check prints its state and one line per finding
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 0955)
 - **Date:** 2026-12-18
 
 ## Context

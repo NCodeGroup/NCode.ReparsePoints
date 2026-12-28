@@ -1,6 +1,6 @@
 # 0906. A shipped skill longer than one read is split into parts in its own folder
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 0953)
 - **Date:** 2026-12-11
 
 ## Context

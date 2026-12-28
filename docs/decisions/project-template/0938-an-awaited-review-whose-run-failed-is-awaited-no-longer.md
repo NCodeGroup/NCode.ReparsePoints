@@ -1,6 +1,6 @@
 # 0938. An awaited review whose run failed is awaited no longer
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 0957)
 - **Date:** 2026-12-23
 - **Amends:** 0033
 
