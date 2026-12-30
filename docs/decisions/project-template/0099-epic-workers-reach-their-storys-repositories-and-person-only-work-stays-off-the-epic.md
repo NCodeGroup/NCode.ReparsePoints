@@ -1,6 +1,6 @@
 # 0099. Epic workers reach their story's repositories, and person-only work stays off the epic
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 0959, 0967)
 - **Date:** 2026-12-07
 - **Amends:** 0042, 0078
 

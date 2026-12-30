@@ -8,10 +8,11 @@
 //        node .template/watch-pull-requests.mjs --until <time> --commit <commit>
 // <pull> is a number or <owner>/<repo>#<number>; times are UTC, yyyy-MM-ddTHH:mm:ssZ. The events are merged, closed,
 // conflict, behind and, at or after <since>, a review, a comment written or edited, or a check run on the head that
-// completed; a review or comment whose body starts with Autopilot: or / is the run's own. It prints state=events,
-// state=limit or state=failed, a pull=<pull><TAB><events> line per pull request, <events> being none, failed or a
-// comma-separated list, and an error=<call><TAB><message> line per failed read, and exits 0, 20 or 21. A failed read
-// answers nothing: it ends the watch as failed. A bad argument exits 2, with the usage on standard error.
+// completed and failed, or that completed and left none pending (ADR-0968); a review or comment whose body starts with
+// Autopilot: or / is the run's own. It prints state=events, state=limit or state=failed, a pull=<pull><TAB><events>
+// line per pull request, <events> being none, failed or a comma-separated list, and an error=<call><TAB><message> line
+// per failed read, and exits 0, 20 or 21. A failed read answers nothing: it ends the watch as failed. A bad argument
+// exits 2, with the usage on standard error.
 // With --commit it runs the check of check-default-branch.mjs, beside this script, on that commit of 40 hexadecimal
 // digits until two checks in a row give state=runs, since a release starts its publication only once its own run ends,
 // one gives state=stopped, or <time> passes. It prints state=runs, state=stopped or state=limit, then the last check's
@@ -91,7 +92,8 @@ const isPull = (pull) => isObject(pull) && typeof pull.state === 'string' && typ
   && typeof pull.head.sha === 'string' && /^[0-9a-f]{40}$/.test(pull.head.sha);
 const isReview = (review) => isObject(review) && isText(review.submitted_at) && isText(review.body);
 const isComment = (comment) => isObject(comment) && typeof comment.updated_at === 'string' && isText(comment.body);
-const isRun = (run) => isObject(run) && typeof run.status === 'string' && isText(run.completed_at);
+const isRun = (run) => isObject(run) && typeof run.status === 'string' && isText(run.completed_at) && isText(run.conclusion);
+const FAILED = new Set(['failure', 'timed_out', 'startup_failure', 'action_required']);
 const isOwn = (body) => /^\s*(Autopilot:|\/)/.test(body ?? '');
 
 // What gh api answers at path, parsed; an answer that isn't JSON, named with the parse error, or that isOk refuses is
@@ -140,8 +142,11 @@ export function readPull({ repo, number, since }, gh = call) {
     .flatMap((path) => readPages(gh, path, (answer) => answer, isComment, 'list of comments'));
   if (comments.some((comment) => after(comment.updated_at) && !isOwn(comment.body))) found.add('comment');
   const runs = readPages(gh, `${base}/commits/${pull.head.sha}/check-runs`, (answer) => answer.check_runs, isRun, 'check_runs list of check runs');
-  if (runs.some((run) => run.status === 'completed' && after(run.completed_at))) found.add('check');
-  return { events: EVENTS.filter((event) => found.has(event)), pending: runs.some((run) => run.status !== 'completed'), key };
+  const pending = runs.some((run) => run.status !== 'completed');
+  // A check run that passes while another is pending needs nothing: the last one to complete raises the event.
+  const completed = runs.filter((run) => run.status === 'completed' && after(run.completed_at));
+  if (completed.some((run) => !pending || FAILED.has(run.conclusion))) found.add('check');
+  return { events: EVENTS.filter((event) => found.has(event)), pending, key };
 }
 
 const sleepSeconds = (seconds) => new Promise((resolve) => { setTimeout(resolve, seconds * 1000); });

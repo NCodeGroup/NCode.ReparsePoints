@@ -1,6 +1,6 @@
 # 0945. The landing check compares a pull request's release line with its head's version
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 0969)
 - **Date:** 2026-12-26
 - **Amends:** 0064 and 0091
 

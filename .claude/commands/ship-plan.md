@@ -19,11 +19,13 @@ This command is in parts. Read this file whole first, then each part the list be
 - `.claude/command-parts/ship-plan/push-branch.md`: every run
 - `.claude/command-parts/ship-plan/protected-paths.md`: when the extra instructions say `protected-paths`
 - `.claude/command-parts/ship-plan/outside-plan.md`: when item 1 finds an outside plan
+- `.claude/command-parts/ship-plan/second-pull-request.md`: when item 1 finds that the plan's pull request merged without the plan's last commits
 - `.claude/command-parts/ship-plan/renumber-step.md`: when item 2 appends this section's step to the plan
 - `.claude/command-parts/ship-plan/version-file-step.md`: when item 2 appends this section's step to the plan
 - `.claude/command-parts/ship-plan/decision-number-step.md`: when item 2 appends this section's step to the plan
-- `.claude/command-parts/ship-plan/merge-step.md`: when item 3 appends this section's step to the plan, and when you fill in The Renumber Step's `<resolutions>`
+- `.claude/command-parts/ship-plan/merge-step.md`: when item 2 or 3 appends this section's step to the plan, and when you fill in The Renumber Step's `<resolutions>`
 - `.claude/command-parts/ship-plan/catch-up-step.md`: when item 3 appends this section's step to the plan
+- `.claude/command-parts/ship-plan/plan-length.md`: whenever an item appends a step to the plan
 - `.claude/command-parts/ship-plan/answers-step.md`: when `rerender` names a version
 - `.claude/command-parts/ship-plan/changelog-1.md`: whenever the text you follow refers you to The Changelog
 - `.claude/command-parts/ship-plan/changelog-2.md`: whenever the text you follow refers you to The Changelog
@@ -70,6 +72,10 @@ The text of this section is in `.claude/command-parts/ship-plan/protected-paths.
 
 The text of this section is in `.claude/command-parts/ship-plan/outside-plan.md`: read that part when item 1 finds an outside plan.
 
+## A Second Pull Request
+
+The text of this section is in `.claude/command-parts/ship-plan/second-pull-request.md`: read that part when item 1 finds that the plan's pull request merged without the plan's last commits.
+
 ## The Renumber Step
 
 The text of this section is in `.claude/command-parts/ship-plan/renumber-step.md`: read that part when item 2 appends this section's step to the plan.
@@ -84,11 +90,15 @@ The text of this section is in `.claude/command-parts/ship-plan/decision-number-
 
 ## The Merge Step
 
-The text of this section is in `.claude/command-parts/ship-plan/merge-step.md`: read that part when item 3 appends this section's step to the plan, and when you fill in The Renumber Step's `<resolutions>`.
+The text of this section is in `.claude/command-parts/ship-plan/merge-step.md`: read that part when item 2 or 3 appends this section's step to the plan, and when you fill in The Renumber Step's `<resolutions>`.
 
 ## The Catch-Up Step
 
 The text of this section is in `.claude/command-parts/ship-plan/catch-up-step.md`: read that part when item 3 appends this section's step to the plan.
+
+## The Plan's Length
+
+The text of this section is in `.claude/command-parts/ship-plan/plan-length.md`: read that part whenever an item appends a step to the plan.
 
 ## The Answers Step
 

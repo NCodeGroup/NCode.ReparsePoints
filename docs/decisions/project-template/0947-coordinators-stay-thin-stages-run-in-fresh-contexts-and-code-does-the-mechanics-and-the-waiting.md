@@ -1,6 +1,6 @@
 # 0947. Coordinators stay thin: stages run in fresh contexts on their role's model, and code does the mechanics and the waiting
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 0968, 0972)
 - **Date:** 2026-12-26
 - **Amends:** 0097, 0098
 

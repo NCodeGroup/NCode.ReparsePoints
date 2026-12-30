@@ -28,6 +28,7 @@
 .claude/command-parts/handoff-plan/plan-format-10.md
 .claude/command-parts/handoff-plan/plan-format-11.md
 .claude/command-parts/handoff-plan/plan-format-2.md
+.claude/command-parts/handoff-plan/plan-format-3-2.md
 .claude/command-parts/handoff-plan/plan-format-3.md
 .claude/command-parts/handoff-plan/plan-format-4.md
 .claude/command-parts/handoff-plan/plan-format-5.md
@@ -49,6 +50,7 @@
 .claude/command-parts/plan-bugfix/plan-format-10.md
 .claude/command-parts/plan-bugfix/plan-format-11.md
 .claude/command-parts/plan-bugfix/plan-format-2.md
+.claude/command-parts/plan-bugfix/plan-format-3-2.md
 .claude/command-parts/plan-bugfix/plan-format-3.md
 .claude/command-parts/plan-bugfix/plan-format-4.md
 .claude/command-parts/plan-bugfix/plan-format-5.md
@@ -63,6 +65,7 @@
 .claude/command-parts/plan-docs/plan-format-10.md
 .claude/command-parts/plan-docs/plan-format-11.md
 .claude/command-parts/plan-docs/plan-format-2.md
+.claude/command-parts/plan-docs/plan-format-3-2.md
 .claude/command-parts/plan-docs/plan-format-3.md
 .claude/command-parts/plan-docs/plan-format-4.md
 .claude/command-parts/plan-docs/plan-format-5.md
@@ -86,6 +89,7 @@
 .claude/command-parts/plan-fable/plan-format-10.md
 .claude/command-parts/plan-fable/plan-format-11.md
 .claude/command-parts/plan-fable/plan-format-2.md
+.claude/command-parts/plan-fable/plan-format-3-2.md
 .claude/command-parts/plan-fable/plan-format-3.md
 .claude/command-parts/plan-fable/plan-format-4.md
 .claude/command-parts/plan-fable/plan-format-5.md
@@ -102,6 +106,7 @@
 .claude/command-parts/plan-feature/plan-format-10.md
 .claude/command-parts/plan-feature/plan-format-11.md
 .claude/command-parts/plan-feature/plan-format-2.md
+.claude/command-parts/plan-feature/plan-format-3-2.md
 .claude/command-parts/plan-feature/plan-format-3.md
 .claude/command-parts/plan-feature/plan-format-4.md
 .claude/command-parts/plan-feature/plan-format-5.md
@@ -130,6 +135,7 @@
 .claude/command-parts/plan-issue/plan-format-10.md
 .claude/command-parts/plan-issue/plan-format-11.md
 .claude/command-parts/plan-issue/plan-format-2.md
+.claude/command-parts/plan-issue/plan-format-3-2.md
 .claude/command-parts/plan-issue/plan-format-3.md
 .claude/command-parts/plan-issue/plan-format-4.md
 .claude/command-parts/plan-issue/plan-format-5.md
@@ -144,6 +150,7 @@
 .claude/command-parts/plan-migration/plan-format-10.md
 .claude/command-parts/plan-migration/plan-format-11.md
 .claude/command-parts/plan-migration/plan-format-2.md
+.claude/command-parts/plan-migration/plan-format-3-2.md
 .claude/command-parts/plan-migration/plan-format-3.md
 .claude/command-parts/plan-migration/plan-format-4.md
 .claude/command-parts/plan-migration/plan-format-5.md
@@ -158,6 +165,7 @@
 .claude/command-parts/plan-performance/plan-format-10.md
 .claude/command-parts/plan-performance/plan-format-11.md
 .claude/command-parts/plan-performance/plan-format-2.md
+.claude/command-parts/plan-performance/plan-format-3-2.md
 .claude/command-parts/plan-performance/plan-format-3.md
 .claude/command-parts/plan-performance/plan-format-4.md
 .claude/command-parts/plan-performance/plan-format-5.md
@@ -172,6 +180,7 @@
 .claude/command-parts/plan-refactor/plan-format-10.md
 .claude/command-parts/plan-refactor/plan-format-11.md
 .claude/command-parts/plan-refactor/plan-format-2.md
+.claude/command-parts/plan-refactor/plan-format-3-2.md
 .claude/command-parts/plan-refactor/plan-format-3.md
 .claude/command-parts/plan-refactor/plan-format-4.md
 .claude/command-parts/plan-refactor/plan-format-5.md
@@ -186,6 +195,7 @@
 .claude/command-parts/plan-security/plan-format-10.md
 .claude/command-parts/plan-security/plan-format-11.md
 .claude/command-parts/plan-security/plan-format-2.md
+.claude/command-parts/plan-security/plan-format-3-2.md
 .claude/command-parts/plan-security/plan-format-3.md
 .claude/command-parts/plan-security/plan-format-4.md
 .claude/command-parts/plan-security/plan-format-5.md
@@ -201,6 +211,7 @@
 .claude/command-parts/plan-template-update/plan-format-10.md
 .claude/command-parts/plan-template-update/plan-format-11.md
 .claude/command-parts/plan-template-update/plan-format-2.md
+.claude/command-parts/plan-template-update/plan-format-3-2.md
 .claude/command-parts/plan-template-update/plan-format-3.md
 .claude/command-parts/plan-template-update/plan-format-4.md
 .claude/command-parts/plan-template-update/plan-format-5.md
@@ -218,6 +229,7 @@
 .claude/command-parts/plan-tests/plan-format-10.md
 .claude/command-parts/plan-tests/plan-format-11.md
 .claude/command-parts/plan-tests/plan-format-2.md
+.claude/command-parts/plan-tests/plan-format-3-2.md
 .claude/command-parts/plan-tests/plan-format-3.md
 .claude/command-parts/plan-tests/plan-format-4.md
 .claude/command-parts/plan-tests/plan-format-5.md
@@ -290,6 +302,7 @@
 .claude/command-parts/run-issues/rules.md
 .claude/command-parts/run-issues/run-each-issue.md
 .claude/command-parts/run-issues/run-follow-ups.md
+.claude/command-parts/run-issues/session-check.md
 .claude/command-parts/run-issues/side-by-side.md
 .claude/command-parts/run-issues/start-1.md
 .claude/command-parts/run-issues/start-2.md
@@ -307,9 +320,11 @@
 .claude/command-parts/ship-plan/issue-links.md
 .claude/command-parts/ship-plan/merge-step.md
 .claude/command-parts/ship-plan/outside-plan.md
+.claude/command-parts/ship-plan/plan-length.md
 .claude/command-parts/ship-plan/protected-paths.md
 .claude/command-parts/ship-plan/push-branch.md
 .claude/command-parts/ship-plan/renumber-step.md
+.claude/command-parts/ship-plan/second-pull-request.md
 .claude/command-parts/ship-plan/task-1.md
 .claude/command-parts/ship-plan/task-2.md
 .claude/command-parts/ship-plan/task-3-1.md
@@ -367,6 +382,7 @@
 .claude/hooks/ensure-githooks.sh
 .claude/hooks/ensure-pwsh.sh
 .claude/hooks/session-start.sh
+.claude/rules/agents.md
 .claude/rules/csharp-tests.md
 .claude/rules/csharp.md
 .githooks/pre-push
@@ -453,6 +469,7 @@
 .github/skills/handoff-plan/references/plan-format-10.md
 .github/skills/handoff-plan/references/plan-format-11.md
 .github/skills/handoff-plan/references/plan-format-2.md
+.github/skills/handoff-plan/references/plan-format-3-2.md
 .github/skills/handoff-plan/references/plan-format-3.md
 .github/skills/handoff-plan/references/plan-format-4.md
 .github/skills/handoff-plan/references/plan-format-5.md
@@ -461,6 +478,7 @@
 .github/skills/handoff-plan/references/plan-format-8.md
 .github/skills/handoff-plan/references/plan-format-9.md
 .github/skills/handoff-plan/references/template-feedback.md
+.github/skills/handoff-plan/references/worktree-base.md
 .github/skills/offer-issues/SKILL.md
 .github/skills/offer-issues/references/steps-1.md
 .github/skills/offer-issues/references/steps-2.md
@@ -476,6 +494,7 @@
 .github/skills/plan-bugfix/references/plan-format-10.md
 .github/skills/plan-bugfix/references/plan-format-11.md
 .github/skills/plan-bugfix/references/plan-format-2.md
+.github/skills/plan-bugfix/references/plan-format-3-2.md
 .github/skills/plan-bugfix/references/plan-format-3.md
 .github/skills/plan-bugfix/references/plan-format-4.md
 .github/skills/plan-bugfix/references/plan-format-5.md
@@ -484,12 +503,14 @@
 .github/skills/plan-bugfix/references/plan-format-8.md
 .github/skills/plan-bugfix/references/plan-format-9.md
 .github/skills/plan-bugfix/references/template-feedback.md
+.github/skills/plan-bugfix/references/worktree-base.md
 .github/skills/plan-docs/SKILL.md
 .github/skills/plan-docs/references/new-worktree.md
 .github/skills/plan-docs/references/plan-format-1.md
 .github/skills/plan-docs/references/plan-format-10.md
 .github/skills/plan-docs/references/plan-format-11.md
 .github/skills/plan-docs/references/plan-format-2.md
+.github/skills/plan-docs/references/plan-format-3-2.md
 .github/skills/plan-docs/references/plan-format-3.md
 .github/skills/plan-docs/references/plan-format-4.md
 .github/skills/plan-docs/references/plan-format-5.md
@@ -498,12 +519,14 @@
 .github/skills/plan-docs/references/plan-format-8.md
 .github/skills/plan-docs/references/plan-format-9.md
 .github/skills/plan-docs/references/template-feedback.md
+.github/skills/plan-docs/references/worktree-base.md
 .github/skills/plan-feature/SKILL.md
 .github/skills/plan-feature/references/new-worktree.md
 .github/skills/plan-feature/references/plan-format-1.md
 .github/skills/plan-feature/references/plan-format-10.md
 .github/skills/plan-feature/references/plan-format-11.md
 .github/skills/plan-feature/references/plan-format-2.md
+.github/skills/plan-feature/references/plan-format-3-2.md
 .github/skills/plan-feature/references/plan-format-3.md
 .github/skills/plan-feature/references/plan-format-4.md
 .github/skills/plan-feature/references/plan-format-5.md
@@ -512,6 +535,7 @@
 .github/skills/plan-feature/references/plan-format-8.md
 .github/skills/plan-feature/references/plan-format-9.md
 .github/skills/plan-feature/references/template-feedback.md
+.github/skills/plan-feature/references/worktree-base.md
 .github/skills/plan-issue/SKILL.md
 .github/skills/plan-issue/references/choosing-the-kind.md
 .github/skills/plan-issue/references/issue-steps-1.md
@@ -532,6 +556,7 @@
 .github/skills/plan-issue/references/plan-format-10.md
 .github/skills/plan-issue/references/plan-format-11.md
 .github/skills/plan-issue/references/plan-format-2.md
+.github/skills/plan-issue/references/plan-format-3-2.md
 .github/skills/plan-issue/references/plan-format-3.md
 .github/skills/plan-issue/references/plan-format-4.md
 .github/skills/plan-issue/references/plan-format-5.md
@@ -540,12 +565,14 @@
 .github/skills/plan-issue/references/plan-format-8.md
 .github/skills/plan-issue/references/plan-format-9.md
 .github/skills/plan-issue/references/template-feedback.md
+.github/skills/plan-issue/references/worktree-base.md
 .github/skills/plan-migration/SKILL.md
 .github/skills/plan-migration/references/new-worktree.md
 .github/skills/plan-migration/references/plan-format-1.md
 .github/skills/plan-migration/references/plan-format-10.md
 .github/skills/plan-migration/references/plan-format-11.md
 .github/skills/plan-migration/references/plan-format-2.md
+.github/skills/plan-migration/references/plan-format-3-2.md
 .github/skills/plan-migration/references/plan-format-3.md
 .github/skills/plan-migration/references/plan-format-4.md
 .github/skills/plan-migration/references/plan-format-5.md
@@ -554,12 +581,14 @@
 .github/skills/plan-migration/references/plan-format-8.md
 .github/skills/plan-migration/references/plan-format-9.md
 .github/skills/plan-migration/references/template-feedback.md
+.github/skills/plan-migration/references/worktree-base.md
 .github/skills/plan-performance/SKILL.md
 .github/skills/plan-performance/references/new-worktree.md
 .github/skills/plan-performance/references/plan-format-1.md
 .github/skills/plan-performance/references/plan-format-10.md
 .github/skills/plan-performance/references/plan-format-11.md
 .github/skills/plan-performance/references/plan-format-2.md
+.github/skills/plan-performance/references/plan-format-3-2.md
 .github/skills/plan-performance/references/plan-format-3.md
 .github/skills/plan-performance/references/plan-format-4.md
 .github/skills/plan-performance/references/plan-format-5.md
@@ -568,12 +597,14 @@
 .github/skills/plan-performance/references/plan-format-8.md
 .github/skills/plan-performance/references/plan-format-9.md
 .github/skills/plan-performance/references/template-feedback.md
+.github/skills/plan-performance/references/worktree-base.md
 .github/skills/plan-refactor/SKILL.md
 .github/skills/plan-refactor/references/new-worktree.md
 .github/skills/plan-refactor/references/plan-format-1.md
 .github/skills/plan-refactor/references/plan-format-10.md
 .github/skills/plan-refactor/references/plan-format-11.md
 .github/skills/plan-refactor/references/plan-format-2.md
+.github/skills/plan-refactor/references/plan-format-3-2.md
 .github/skills/plan-refactor/references/plan-format-3.md
 .github/skills/plan-refactor/references/plan-format-4.md
 .github/skills/plan-refactor/references/plan-format-5.md
@@ -582,12 +613,14 @@
 .github/skills/plan-refactor/references/plan-format-8.md
 .github/skills/plan-refactor/references/plan-format-9.md
 .github/skills/plan-refactor/references/template-feedback.md
+.github/skills/plan-refactor/references/worktree-base.md
 .github/skills/plan-security/SKILL.md
 .github/skills/plan-security/references/new-worktree.md
 .github/skills/plan-security/references/plan-format-1.md
 .github/skills/plan-security/references/plan-format-10.md
 .github/skills/plan-security/references/plan-format-11.md
 .github/skills/plan-security/references/plan-format-2.md
+.github/skills/plan-security/references/plan-format-3-2.md
 .github/skills/plan-security/references/plan-format-3.md
 .github/skills/plan-security/references/plan-format-4.md
 .github/skills/plan-security/references/plan-format-5.md
@@ -596,6 +629,7 @@
 .github/skills/plan-security/references/plan-format-8.md
 .github/skills/plan-security/references/plan-format-9.md
 .github/skills/plan-security/references/template-feedback.md
+.github/skills/plan-security/references/worktree-base.md
 .github/skills/plan-template-update/SKILL.md
 .github/skills/plan-template-update/references/dependent-issues.md
 .github/skills/plan-template-update/references/new-worktree.md
@@ -603,6 +637,7 @@
 .github/skills/plan-template-update/references/plan-format-10.md
 .github/skills/plan-template-update/references/plan-format-11.md
 .github/skills/plan-template-update/references/plan-format-2.md
+.github/skills/plan-template-update/references/plan-format-3-2.md
 .github/skills/plan-template-update/references/plan-format-3.md
 .github/skills/plan-template-update/references/plan-format-4.md
 .github/skills/plan-template-update/references/plan-format-5.md
@@ -614,12 +649,14 @@
 .github/skills/plan-template-update/references/template-update-gaps.md
 .github/skills/plan-template-update/references/template-update-steps.md
 .github/skills/plan-template-update/references/template-update-trial.md
+.github/skills/plan-template-update/references/worktree-base.md
 .github/skills/plan-tests/SKILL.md
 .github/skills/plan-tests/references/new-worktree.md
 .github/skills/plan-tests/references/plan-format-1.md
 .github/skills/plan-tests/references/plan-format-10.md
 .github/skills/plan-tests/references/plan-format-11.md
 .github/skills/plan-tests/references/plan-format-2.md
+.github/skills/plan-tests/references/plan-format-3-2.md
 .github/skills/plan-tests/references/plan-format-3.md
 .github/skills/plan-tests/references/plan-format-4.md
 .github/skills/plan-tests/references/plan-format-5.md
@@ -628,6 +665,7 @@
 .github/skills/plan-tests/references/plan-format-8.md
 .github/skills/plan-tests/references/plan-format-9.md
 .github/skills/plan-tests/references/template-feedback.md
+.github/skills/plan-tests/references/worktree-base.md
 .github/skills/replan-step/SKILL.md
 .github/skills/replan-step/references/dry-run.md
 .github/skills/replan-step/references/protected-paths.md
@@ -690,6 +728,7 @@
 .github/skills/run-issues/references/rules.md
 .github/skills/run-issues/references/run-each-issue.md
 .github/skills/run-issues/references/run-follow-ups.md
+.github/skills/run-issues/references/session-check.md
 .github/skills/run-issues/references/side-by-side.md
 .github/skills/run-issues/references/start-1.md
 .github/skills/run-issues/references/start-2.md
@@ -708,9 +747,11 @@
 .github/skills/ship-plan/references/issue-links.md
 .github/skills/ship-plan/references/merge-step.md
 .github/skills/ship-plan/references/outside-plan.md
+.github/skills/ship-plan/references/plan-length.md
 .github/skills/ship-plan/references/protected-paths.md
 .github/skills/ship-plan/references/push-branch.md
 .github/skills/ship-plan/references/renumber-step.md
+.github/skills/ship-plan/references/second-pull-request.md
 .github/skills/ship-plan/references/task-1.md
 .github/skills/ship-plan/references/task-2.md
 .github/skills/ship-plan/references/task-3-1.md
@@ -932,6 +973,7 @@ docs/decisions/project-template/0157-a-pre-release-library-sets-no-package-valid
 docs/decisions/project-template/0158-package-metadata-drift-names-only-lost-metadata.md
 docs/decisions/project-template/0159-array-creation-is-not-a-nested-call.md
 docs/decisions/project-template/0160-the-rule-against-flag-parameters-binds-the-public-surface.md
+docs/decisions/project-template/0161-a-project-names-its-own-metrics-catalog.md
 docs/decisions/project-template/0204-a-package-that-publishes-the-sdks-default-description-is-named.md
 docs/decisions/project-template/0205-a-package-without-a-description-of-its-own-fails-its-pack.md
 docs/decisions/project-template/0900-the-templates-every-project-records-continue-from-0900.md
@@ -992,4 +1034,18 @@ docs/decisions/project-template/0954-plan-fable-counts-roughly-first-and-its-pla
 docs/decisions/project-template/0955-a-push-run-cancelled-before-it-started-stops-nothing-once-a-later-run-took-its-place.md
 docs/decisions/project-template/0956-a-record-number-an-open-branch-or-pull-request-claims-is-taken.md
 docs/decisions/project-template/0957-a-review-whose-reviewer-failed-is-no-review.md
+docs/decisions/project-template/0958-the-baseline-turns-off-suggested-pull-request-branch-updates.md
+docs/decisions/project-template/0959-work-only-a-session-on-the-maintainers-computer-can-do-has-a-mark-of-its-own.md
+docs/decisions/project-template/0960-the-epic-pass-finishes-a-merged-story-whose-plan-no-worktree-holds-itself.md
+docs/decisions/project-template/0961-a-pre-release-refactor-and-commits-left-after-a-merge-take-a-release-only-for-what-they-ship.md
+docs/decisions/project-template/0962-the-tag-workflow-queues-every-push-run.md
+docs/decisions/project-template/0963-a-release-a-later-release-contains-is-done.md
+docs/decisions/project-template/0964-a-plan-snapshot-claims-its-record-number-its-release-and-its-files.md
+docs/decisions/project-template/0965-a-head-is-reviewed-once-any-review-of-it-ran-every-reviewer.md
+docs/decisions/project-template/0966-a-withdrawn-plan-snapshot-claims-nothing.md
+docs/decisions/project-template/0967-a-session-makes-a-check-that-changes-no-file.md
+docs/decisions/project-template/0968-the-watcher-wakes-a-run-for-a-failed-or-the-last-check.md
+docs/decisions/project-template/0969-the-landing-check-refuses-a-release-another-landing-pull-request-names.md
+docs/decisions/project-template/0970-each-agent-tool-loads-each-instruction-file-once.md
+docs/decisions/project-template/0972-a-repository-that-names-copilot-clis-model-names-its-context-tier-too.md
 docs/decisions/project-template/README.md

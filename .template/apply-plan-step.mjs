@@ -188,11 +188,11 @@ export function parseEdits(stepLines, number, firstLine) {
       const fence = readFence(stepLines, j);
       if (!fence.closed) throw bad(`the fenced block of ${what} at line ${lineNumber(j)} is not closed`);
       if (fence.badLine !== undefined) throw bad(`line ${lineNumber(fence.badLine)} is indented less than its fence`);
-      return fence;
+      return { ...fence, line: lineNumber(j) };
     };
     const checked = (fence, what) => {
       if (!fence.text.length || fence.text[0] === '' || fence.text.at(-1) === '') {
-        throw bad(`the ${what} is empty or begins or ends with a blank line`);
+        throw bad(`edit ${edits.length + 1} of the step: the ${what}, the block at line ${fence.line}, is empty or begins or ends with a blank line, as a line of white space alone is: extend it to the next line of text`);
       }
       return fence.text.join('\n');
     };

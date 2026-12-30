@@ -1,6 +1,6 @@
 # 0957. A review whose reviewer failed is no review
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 0965)
 - **Date:** 2026-12-27
 - **Amends:** 0938
 

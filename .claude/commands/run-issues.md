@@ -27,6 +27,7 @@ This command is in parts. Read this file whole first, then each part the list be
 - `.claude/command-parts/run-issues/land-pull-request-2.md`: under the `landing` line's `merge=auto`
 - `.claude/command-parts/run-issues/stop-the-line-1.md`: before you recommend a merge, and under the `landing` line's `merge=auto`
 - `.claude/command-parts/run-issues/stop-the-line-2.md`: before you recommend a merge, and under the `landing` line's `merge=auto`
+- `.claude/command-parts/run-issues/session-check.md`: when an issue's only work is a check that changes no file
 - `.claude/command-parts/run-issues/push-branch.md`: every run
 - `.claude/command-parts/run-issues/report.md`: before your final reply
 - `.claude/command-parts/run-issues/template-feedback.md`: before your final reply
@@ -110,6 +111,10 @@ The text of this section is in `.claude/command-parts/run-issues/stop-the-line-2
 3. Record the stage it reached, the reason and the question for me; the next entry of the queue takes its place in flight, as Run Entries Side by Side item 4 says.
 4. A stop in `ship-plan` ends the whole run instead, after items 1 and 3, and every other entry in flight keeps its worktree, with its `/continue-plan issue-<number>` command in the report: a rejected push, or a tag or release that went wrong, would stop the next issue's landing too.
 5. A group stops together: stopping an entry stops all its issues, and they keep the one worktree.
+
+## Checks That Change No File
+
+The text of this section is in `.claude/command-parts/run-issues/session-check.md`: read that part when an issue's only work is a check that changes no file.
 
 ## The Push Branch
 

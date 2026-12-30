@@ -16,11 +16,13 @@ This command is in parts. Read this file whole first, then each part the list be
 - `references/push-branch.md`: every run
 - `references/protected-paths.md`: when the extra instructions say `protected-paths`
 - `references/outside-plan.md`: when item 1 finds an outside plan
+- `references/second-pull-request.md`: when item 1 finds that the plan's pull request merged without the plan's last commits
 - `references/renumber-step.md`: when item 2 appends this section's step to the plan
 - `references/version-file-step.md`: when item 2 appends this section's step to the plan
 - `references/decision-number-step.md`: when item 2 appends this section's step to the plan
-- `references/merge-step.md`: when item 3 appends this section's step to the plan, and when you fill in The Renumber Step's `<resolutions>`
+- `references/merge-step.md`: when item 2 or 3 appends this section's step to the plan, and when you fill in The Renumber Step's `<resolutions>`
 - `references/catch-up-step.md`: when item 3 appends this section's step to the plan
+- `references/plan-length.md`: whenever an item appends a step to the plan
 - `references/answers-step.md`: when `rerender` names a version
 - `references/changelog-1.md`: whenever the text you follow refers you to The Changelog
 - `references/changelog-2.md`: whenever the text you follow refers you to The Changelog
@@ -68,6 +70,10 @@ The text of this section is in `references/protected-paths.md`: read that part w
 
 The text of this section is in `references/outside-plan.md`: read that part when item 1 finds an outside plan.
 
+## A Second Pull Request
+
+The text of this section is in `references/second-pull-request.md`: read that part when item 1 finds that the plan's pull request merged without the plan's last commits.
+
 ## The Renumber Step
 
 The text of this section is in `references/renumber-step.md`: read that part when item 2 appends this section's step to the plan.
@@ -82,11 +88,15 @@ The text of this section is in `references/decision-number-step.md`: read that p
 
 ## The Merge Step
 
-The text of this section is in `references/merge-step.md`: read that part when item 3 appends this section's step to the plan, and when you fill in The Renumber Step's `<resolutions>`.
+The text of this section is in `references/merge-step.md`: read that part when item 2 or 3 appends this section's step to the plan, and when you fill in The Renumber Step's `<resolutions>`.
 
 ## The Catch-Up Step
 
 The text of this section is in `references/catch-up-step.md`: read that part when item 3 appends this section's step to the plan.
+
+## The Plan's Length
+
+The text of this section is in `references/plan-length.md`: read that part whenever an item appends a step to the plan.
 
 ## The Answers Step
 

@@ -1,6 +1,6 @@
 # 0114. A project traces its own mechanisms through one activity source named like its meter
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 0161)
 - **Date:** 2026-10-31
 
 ## Context

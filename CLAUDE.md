@@ -1,8 +1,6 @@
-@AGENTS.md
-
 ## Claude Code
 
-This file comes from the project template, and template updates replace it. Put Claude-specific project instructions in `.claude/rules/<name>.md` instead; Claude Code loads every file there.
+This file comes from the project template, and template updates replace it. `AGENTS.md`, the instructions for every agent, reaches Claude Code through `.claude/rules/agents.md`: import no file here, because Copilot CLI reads this file too and would load each imported file again (ADR-0970). Put Claude-specific project instructions in `.claude/rules/<name>.md` instead; Claude Code loads every file there.
 
 - Each plan lives in its own git worktree, so several sessions can work on different plans at once. A planning command (`/plan-feature`, `/handoff-plan`, …) creates `.claude/worktrees/<name>/` on the branch `worktree-<name>` and keeps `PLAN.md` there, untracked; `/orchestrate-plan`, `/execute-step`, `/replan-step` and `/review-plan-diff` move the session into that worktree first. With several plans open, name the one you mean: `/orchestrate-plan <name>`. Once the work is pushed or merged, `/finish-plan` removes the worktree, fast-forwards the default branch and deletes `worktree-<name>`.
 - Run Done-when commands and other `PLAN.md` commands with the PowerShell tool, from the root of the plan's worktree.

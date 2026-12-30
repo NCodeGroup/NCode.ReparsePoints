@@ -50,10 +50,12 @@ on:
 permissions:
   contents: read
 
-# One release at a time, and a run is never cancelled partway, between its tag and its release.
+# One release at a time, and a run is never cancelled partway, between its tag and its release. Up to 100 runs wait,
+# so a merge's run never replaces the one that waits, whose merge would then get no tag (the template's ADR-0962).
 concurrency:
   group: ${{ github.workflow }}
   cancel-in-progress: false
+  queue: max
 
 jobs:
   policy:

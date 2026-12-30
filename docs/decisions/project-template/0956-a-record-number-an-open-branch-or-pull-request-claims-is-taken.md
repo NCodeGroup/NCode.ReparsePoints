@@ -1,6 +1,6 @@
 # 0956. A record number an open branch or pull request claims is taken
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 0964)
 - **Date:** 2026-12-27
 - **Amends:** 0012
 

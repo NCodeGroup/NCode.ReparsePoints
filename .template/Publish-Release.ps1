@@ -47,6 +47,12 @@
     that tag, merged under one heading per group in Keep a Changelog order. A shallow clone fetches that tag's commit.
     When the newest section of the changelog has no tag yet, that section is released as before.
 
+    A merge whose pull request has a `Release:` line and that a later release's commit contains, as after its own run
+    was cancelled, gets no tag of its own: that later release is its release, the lowest version tag on the remote whose
+    commit contains it (the template's ADR-0963). The script says so and, with release: tag+release, publishes that
+    version's GitHub release when it is missing. A shallow clone fetches the history it lacks to tell, unless the commit
+    is still the remote's newest, and a read of it that fails stops the script without tagging.
+
     GitHub refuses a release whose description is longer than 125,000 characters. When the notes are longer, as a
     pre-release project's whole [Unreleased] catalog can be, the release's description links the notes' section of the
     changelog at the tag, <web>/blob/<tag>/<changelog>#<anchor>, and says why, and the notes are attached as
@@ -337,6 +343,32 @@ function Get-RemoteTagCommit {
     foreach ($ref in $refs) { if ("$ref" -cmatch '^(?<sha>[^\t]+)\trefs/tags/(?<tag>.+)\z' -and $Matches.tag -notlike '*^{}') { $commits[$Matches.tag] = $Matches.sha } }
     foreach ($ref in $refs) { if ("$ref" -cmatch '^(?<sha>[^\t]+)\trefs/tags/(?<tag>.+)\^\{\}\z') { $commits[$Matches.tag] = $Matches.sha } }
     $commits
+}
+
+# The lowest version tag of the remote, with the commit it names, whose commit contains $Sha without being it, or $null
+# when no tag's does or $Sha has a version tag of its own. $Tags maps each tag to its commit, as Get-RemoteTagCommit
+# gives them. The remote's newest commit has nothing after it, so that common case fetches nothing. Get-PlanState.ps1's
+# Get-ContainingTag keeps the same rule (the template's ADR-0963): change both together.
+function Get-ContainingTag([string]$Sha, [hashtable]$Tags) {
+    $names = @($Tags.Keys | Where-Object { $_ -cmatch $versionTagPattern } | Sort-Object { [version]($_ -replace '^v') })
+    if (-not $names.Count -or @($names | Where-Object { $Tags[$_] -eq $Sha }).Count) { return $null }
+    $head = @(& git ls-remote $Remote HEAD)
+    if ($LASTEXITCODE) { throw "Can't read the newest commit of $Remote (git ls-remote exited $LASTEXITCODE), so whether a later release contains $Sha can't be told: nothing is tagged." }
+    if ("$head".StartsWith("$Sha`t")) { return $null }
+    $shallow = (& git rev-parse --is-shallow-repository) -ceq 'true'
+    $lacking = @($names | Where-Object { & git cat-file -e "$($Tags[$_])^{commit}" 2>$null; $LASTEXITCODE })
+    if ($shallow -or $lacking.Count) {
+        $options = @(if ($shallow) { '--unshallow' })
+        $fetched = @(& git fetch --quiet --no-tags @options $Remote HEAD @($lacking | ForEach-Object { "refs/tags/$_" }) 2>&1)
+        if ($LASTEXITCODE) { throw "Can't fetch the history of $Remote (git fetch exited $LASTEXITCODE), so whether a later release contains $Sha can't be told: nothing is tagged. $((Split-GhOutput $fetched).All)" }
+    }
+    foreach ($name in $names) {
+        & git merge-base --is-ancestor $Sha $Tags[$name] 2>$null
+        $code = $LASTEXITCODE
+        if ($code -eq 0) { return [pscustomobject]@{ Tag = $name; Commit = $Tags[$name] } }
+        if ($code -ne 1) { throw "Can't tell whether the release $name contains $Sha (git merge-base exited $code): nothing is tagged." }
+    }
+    $null
 }
 
 # The version tag with the highest version below $Number, or $null.
@@ -924,9 +956,25 @@ $tags = Get-RemoteTag $Remote
 $versionTags = @($tags | Where-Object { $_ -cmatch $versionTagPattern })
 $prefix = if ($versionTags.Count -and -not @($versionTags | Where-Object { $_ -like 'v*' }).Count) { '' } else { 'v' }
 
+# A later release that contains this merge is the merge's own release, so the merge gets no tag: at most, that release's
+# GitHub release is still to publish, from the notes of its own commit (the template's ADR-0963).
+$containing = if ($planned) { Get-ContainingTag $sha (Get-RemoteTagCommit $Remote) }
+if ($containing) {
+    "The release $($containing.Tag) contains $sha, so it is this merge's release: nothing to tag."
+    if ($release -eq 'tag') { exit 0 }
+    if (Test-GitHubRelease $containing.Tag) { "GitHub has the release $($containing.Tag) already."; exit 0 }
+    $sha = $containing.Commit
+    $planned = [pscustomobject]@{ Number = ''; Version = $containing.Tag }
+    $lines = Get-ChangelogAt $sha
+    $newest = Get-NewestRelease $lines
+    if ($newest -and $newest.Number -ne ($containing.Tag -replace '^v') -and -not ((Test-EntryLayout $sha) -and $tags -ccontains "$prefix$($newest.Number)")) {
+        throw "$($containing.Tag) has no GitHub release, and $changelogName at its commit $sha names $($newest.Number) as the newest, so its notes can't be told: nothing is published. Publish that release by hand."
+    }
+}
+
 $entryRelease = $planned -and (Test-EntryLayout $sha) -and -not ($newest -and $tags -cnotcontains "$prefix$($newest.Number)")
 if ($entryRelease) {
-    $number = Get-EntryVersion $sha ($planned.Version -replace '^v') (Get-RemoteTagCommit $Remote)
+    $number = if ($containing) { $planned.Version -replace '^v' } else { Get-EntryVersion $sha ($planned.Version -replace '^v') (Get-RemoteTagCommit $Remote) }
     $notes = (Get-EntryNotes $sha (Get-PreviousVersionTag $number $versionTags) -All:($untracked -and -not $newest)).Notes
     $source = 'its entry files in changelog.d'
     $anchor = ''

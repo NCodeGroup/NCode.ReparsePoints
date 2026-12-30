@@ -12,6 +12,8 @@
 // With no file it checks every *.md file `git ls-files --cached --others --exclude-standard` lists outside a vendor/
 // folder, whose copies of other repositories' files keep their source's links, as .template/Test-FileHeaders.ps1
 // skips them. A file named on the command line is checked as given.
+// A documentation site's *.mdx pages aren't read: their links are the site's own routes and components, so the build of
+// the site, which .github/workflows/docs.yml runs where the project has one, is their link check.
 // An entry file, changelog.d/<name>.md, has its links written for the changelog at the root, so a relative path in it
 // resolves against the repository root, not its own folder (the template's ADR-0081).
 

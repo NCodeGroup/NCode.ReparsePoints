@@ -12,15 +12,15 @@
     also inside an operand, an interpolation hole, a collection or an assertion's argument, and looks no further into
     what it named: a call nested there is named under the call that holds it. A lambda or anonymous method passed as
     an argument is left alone, with every call nested in its body, and so is nameof(...), which the compiler
-    evaluates. Array creation, such as new byte[length] or new[] { 1, 2 }, isn't a call either, but a call in its
-    length or its elements is named.
+    evaluates. An anonymous object, new { ... }, is a new expression too. Array creation, such as new byte[length] or
+    new[] { 1, 2 }, isn't a call either, but a call in its length or its elements is named.
     Each site prints on one line, as "<path>:<line>:<column>: <the nested expression> in an argument of <the outer
     call>", the path relative to -Root, each run of white space in either expression, such as the line breaks of a
     receiver chain, written as one space.
     Without -Base it reads each *.cs file under each -Path entry, a file or a folder, outside bin and obj folders.
-    With -Base it reads only the *.cs files that differ from that commit, as git diff <Base> shows them, uncommitted
-    changes and untracked files included, and names only the sites on lines that differ, so a review of a change sees
-    that change's sites alone.
+    With -Base it reads only the *.cs files that differ from the merge base of that commit and HEAD, as git diff shows
+    them, uncommitted changes and untracked files included, and names only the sites on lines that differ, so a review
+    of a change sees that change's sites alone, also once the base branch has moved on.
     Prints "Nested calls: none" and exits 0 when there is no site, also when there is no C# file to read,
     "Nested calls: <n> found" and exits 1 when there is one, and exits 2 with the reason when it can't read what it
     was given, such as a -Path or -Root that doesn't exist, a git command that fails or no C# parser in PowerShell.
@@ -31,7 +31,8 @@
     comma and names no file or folder as given is read as a list of paths separated by commas.
 
 .PARAMETER Base
-    The commit to compare with, such as origin/main or a merge base: only the changed lines' sites are named.
+    The commit or branch the change started from, such as origin/main: only the sites on lines changed since its
+    merge base with HEAD are named.
 
 .PARAMETER Root
     The repository root. Defaults to the folder above this script's.
@@ -61,6 +62,7 @@ Add-Type -Path $parser
 $syntax = 'Microsoft.CodeAnalysis.CSharp.Syntax'
 $invocationType = "$syntax.InvocationExpressionSyntax" -as [type]
 $creationType = "$syntax.BaseObjectCreationExpressionSyntax" -as [type]
+$anonymousType = "$syntax.AnonymousObjectCreationExpressionSyntax" -as [type]
 $functionType = "$syntax.AnonymousFunctionExpressionSyntax" -as [type]
 $argumentListType = "$syntax.ArgumentListSyntax" -as [type]
 $parenthesesType = "$syntax.ParenthesizedExpressionSyntax" -as [type]
@@ -74,7 +76,7 @@ function Test-NameOf($Node) {
 # The outermost calls and new expressions in an argument's expression, outside lambdas and nameof(...).
 function Find-NestedCall($Node) {
     if ($Node -is $functionType -or (Test-NameOf $Node)) { return }
-    if ($Node -is $invocationType -or $Node -is $creationType) { $Node; return }
+    if ($Node -is $invocationType -or $Node -is $creationType -or $Node -is $anonymousType) { $Node; return }
     foreach ($child in $Node.ChildNodes()) { Find-NestedCall $child }
 }
 
@@ -104,9 +106,12 @@ function Get-CallName($Call) {
 # Each file to read, relative to -Root, with the numbers of its changed lines, or $null to name every site in it.
 $files = [ordered]@{}
 if ($Base) {
+    # The tip of a base branch that moved on also differs by what it gained, which isn't this change's.
+    $mergeBase = "$(git -C $Root merge-base $Base HEAD)".Trim()
+    if ($LASTEXITCODE -or -not $mergeBase) { "git merge-base $Base HEAD failed with exit code $LASTEXITCODE."; exit 2 }
     # Fixed prefixes keep the +++ b/<path> lines read below, whatever diff.noprefix or diff.mnemonicPrefix sets.
-    $diff = @(git -C $Root -c core.quotePath=false diff --relative --unified=0 --no-color --no-ext-diff --src-prefix=a/ --dst-prefix=b/ --diff-filter=d $Base -- '*.cs')
-    if ($LASTEXITCODE) { "git diff $Base failed with exit code $LASTEXITCODE."; exit 2 }
+    $diff = @(git -C $Root -c core.quotePath=false diff --relative --unified=0 --no-color --no-ext-diff --src-prefix=a/ --dst-prefix=b/ --diff-filter=d $mergeBase -- '*.cs')
+    if ($LASTEXITCODE) { "git diff $mergeBase failed with exit code $LASTEXITCODE."; exit 2 }
     $current = $null
     foreach ($line in $diff) {
         if ($line -cmatch '^\+\+\+ b/(.+)$') {

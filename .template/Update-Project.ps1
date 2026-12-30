@@ -1880,7 +1880,7 @@ function Get-NuGetLogistics {
         }
     }
 
-    $bomExtensions = '.cs', '.csproj', '.props', '.targets', '.slnx', '.json', '.md', '.yml', '.yaml', '.xml', '.txt', '.editorconfig'
+    $bomExtensions = '.cs', '.csproj', '.props', '.targets', '.slnx', '.json', '.md', '.mdx', '.yml', '.yaml', '.xml', '.txt', '.editorconfig'
     $withBom = [Collections.Generic.List[string]]::new()
     foreach ($file in $files | Where-Object { [IO.Path]::GetExtension($_.Name) -in $bomExtensions }) {
         $bytes = [byte[]]::new(3)

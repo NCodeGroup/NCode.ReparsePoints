@@ -1,6 +1,6 @@
 # 0113. Metrics have one owner per signal and only bounded dimensions
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 0161)
 - **Date:** 2026-10-31
 
 ## Context
