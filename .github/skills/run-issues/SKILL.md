@@ -24,6 +24,7 @@ This command is in parts. Read this file whole first, then each part the list be
 - `references/land-pull-request-2.md`: under the `landing` line's `merge=auto`
 - `references/stop-the-line-1.md`: before you recommend a merge, and under the `landing` line's `merge=auto`
 - `references/stop-the-line-2.md`: before you recommend a merge, and under the `landing` line's `merge=auto`
+- `references/session-check.md`: when an issue's only work is a check that changes no file
 - `references/push-branch.md`: every run
 - `references/report.md`: before your final reply
 - `references/template-feedback.md`: before your final reply
@@ -114,6 +115,10 @@ The text of this section is in `references/stop-the-line-2.md`: read that part b
 1. When the entry stopped before its `PLAN.md` was written and `git -C '<worktree path>' status --porcelain` prints nothing, run `git worktree remove '<worktree path>'` and `git branch -D worktree-issue-<number>` from the main checkout. Otherwise keep the worktree for `/continue-plan issue-<number>`. Record the stage it reached, the reason and the question for me, then the next entry of the queue takes its place in flight, as Run Entries Side by Side item 4 says.
 2. A stop in `ship-plan` ends the whole run, and every other entry in flight keeps its worktree, with its `/continue-plan issue-<number>` command in the report: a rejected push, or a tag or release that went wrong, would stop the next issue's landing too.
 3. A group stops together: stopping an entry stops all its issues, and they keep the one worktree.
+
+## Checks That Change No File
+
+The text of this section is in `references/session-check.md`: read that part when an issue's only work is a check that changes no file.
 
 ## The Push Branch
 

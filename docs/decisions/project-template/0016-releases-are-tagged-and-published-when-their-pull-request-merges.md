@@ -1,6 +1,6 @@
 # 0016. Releases are tagged and published when their pull request merges
 
-- **Status:** Accepted (amended by 0026, 0028, 0032, 0040, 0071 and 0081)
+- **Status:** Accepted (amended by 0026, 0028, 0032, 0040, 0071, 0081 and 0963)
 - **Date:** 2026-11-08
 
 ## Context

@@ -12,6 +12,7 @@ This command is in parts. Read this file whole first, then each part the list be
 - `.claude/command-parts/plan-performance/plan-format-1.md`: before you write `PLAN.md`
 - `.claude/command-parts/plan-performance/plan-format-2.md`: before you write `PLAN.md`
 - `.claude/command-parts/plan-performance/plan-format-3.md`: before you write `PLAN.md`
+- `.claude/command-parts/plan-performance/plan-format-3-2.md`: before you write `PLAN.md`
 - `.claude/command-parts/plan-performance/plan-format-4.md`: before you write `PLAN.md`
 - `.claude/command-parts/plan-performance/plan-format-5.md`: before you write `PLAN.md`
 - `.claude/command-parts/plan-performance/plan-format-6.md`: before you write `PLAN.md`
@@ -28,7 +29,7 @@ Each plan lives in its own git worktree, so several Claude Code sessions can pla
 
 The text of this section is in `.claude/command-parts/plan-performance/new-worktree.md`: read that part when you set up the worktree.
 
-Once the worktree exists, compare this command's own files in it, the command file and each part its list of parts names, at the same paths under the worktree, with the copies you read so far, such as with `git diff --no-index --quiet -- <copy you read> <worktree copy>`. When any differ, read the worktree's copies again, whole, follow them from then on, and say in your reply that the session's copy differed.
+Once the worktree exists and the first sync below has run, compare this command's own files in it, the command file and each part its list of parts names, at the same paths under the worktree, with the copies you read so far, such as with `git diff --no-index --quiet -- <copy you read> <worktree copy>`. When any differ, read the worktree's copies again, whole, follow them from then on, and say in your reply that the session's copy differed.
 
 The text of this section is in `.claude/command-parts/plan-performance/worktree-base.md`: read that part before you read any code, and again right before you write `PLAN.md`.
 
@@ -47,9 +48,9 @@ $ARGUMENTS
 The text of this section is in `.claude/command-parts/plan-performance/plan-format-1.md`: read that part before you write `PLAN.md`.
 The text of this section is in `.claude/command-parts/plan-performance/plan-format-2.md`: read that part before you write `PLAN.md`.
 The text of this section is in `.claude/command-parts/plan-performance/plan-format-3.md`: read that part before you write `PLAN.md`.
+The text of this section is in `.claude/command-parts/plan-performance/plan-format-3-2.md`: read that part before you write `PLAN.md`.
 The text of this section is in `.claude/command-parts/plan-performance/plan-format-4.md`: read that part before you write `PLAN.md`.
 The text of this section is in `.claude/command-parts/plan-performance/plan-format-5.md`: read that part before you write `PLAN.md`.
-
 The text of this section is in `.claude/command-parts/plan-performance/plan-format-6.md`: read that part before you write `PLAN.md`.
 
 The text of this section is in `.claude/command-parts/plan-performance/plan-format-7.md`: read that part before you write `PLAN.md`.

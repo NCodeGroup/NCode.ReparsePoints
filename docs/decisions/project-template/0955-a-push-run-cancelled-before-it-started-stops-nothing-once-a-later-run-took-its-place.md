@@ -1,6 +1,6 @@
 # 0955. A push run cancelled before it started stops nothing once a later run took its place
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by 0962)
 - **Date:** 2026-12-27
 - **Amends:** 0067 and 0918
 

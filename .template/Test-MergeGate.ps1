@@ -71,6 +71,9 @@
     with or without a version.json. The part is not required when the description has no line that starts with a
     version, AGENTS.md's Landing section says release: none, or the line is major.minor.patch and the head has no
     version.json.
+    With such a major.minor.patch line there is one more part, no other landing pull request with the same release. It
+    is missing while another open pull request into the default branch names that version and has auto-merge on or is in
+    the merge queue, since the release workflow tags a version once (the template's ADR-0969).
 
 .PARAMETER KeepIssue
     For the merge-gate workflow: keeps one open merge-gate issue while a part is missing or the gate is unenforceable,
@@ -382,6 +385,44 @@ function Get-RequiredContexts([string]$AnswersText) {
     }
     $contexts
 }
+# Every item of the list GitHub's REST API answers at $Path, which ends in ? or &, a page of 100 at a time. Why says
+# what went wrong with a read that failed or answered no list.
+function Read-HostList([string]$Path) {
+    $items = [System.Collections.Generic.List[object]]::new()
+    for ($page = 1; ; $page++) {
+        $read = Invoke-HostApi "${Path}per_page=100&page=$page"
+        if ($read.Status -ne 200) { return @{ Items = @(); Why = Get-FailureReason $read } }
+        if (-not $read.Body.TrimStart().StartsWith('[')) { return @{ Items = @(); Why = 'an answer that is no list' } }
+        try { $batch = @($read.Body | ConvertFrom-Json -ErrorAction Stop) }
+        catch { return @{ Items = @(); Why = "an answer that isn't JSON" } }
+        foreach ($item in $batch) { $items.Add($item) }
+        if ($batch.Count -lt 100) { return @{ Items = $items.ToArray(); Why = '' } }
+    }
+}
+# No other open pull request into the default branch that is landing names $Version, as $Pattern reads a Release: line
+# (the template's ADR-0969): the release workflow would tag it for the first merge and fail for the second. GitHub
+# reports no auto-merge on a pull request in the merge queue, so its newest queue event says whether it is there.
+function Add-SameReleasePart([int]$Number, [string]$Version, [string]$Pattern) {
+    $name = 'no other landing pull request with the same release'
+    $open = Read-HostList "repos/$Repository/pulls?state=open&"
+    if ($open.Why) { Add-Part $name 'not readable' "couldn't read the open pull requests: $($open.Why)"; return }
+    foreach ($other in $open.Items) {
+        if ($other.number -eq $Number -or "$($other.base.ref)" -cne $branch) { continue }
+        $named = [regex]::Match("$($other.body)", $Pattern).Groups['version'].Value
+        if (($named -replace '^v') -cne ($Version -replace '^v')) { continue }
+        $how = 'has auto-merge on'
+        if ($null -eq $other.auto_merge) {
+            $read = Read-HostList "repos/$Repository/issues/$($other.number)/events?"
+            if ($read.Why) { Add-Part $name 'not readable' "couldn't read #$($other.number)'s events: $($read.Why)"; return }
+            $queue = @($read.Items | Where-Object { "$($_.event)" -cin 'added_to_merge_queue', 'removed_from_merge_queue' })
+            if (-not $queue.Count -or $queue[-1].event -cne 'added_to_merge_queue') { continue }
+            $how = 'is in the merge queue'
+        }
+        Add-Part $name 'missing' "#$($other.number) $how and names the release $Version too: wait until it merges, then give #$Number the next version"
+        return
+    }
+    Add-Part $name 'present'
+}
 # The pull request's Release: line, read as .template/Publish-Release.ps1 reads it, against version.json at its head. A
 # read that fails leaves the part not readable: only a 404 that says Not Found means the head has no version.json.
 function Add-ReleaseLinePart([int]$Number) {
@@ -392,16 +433,22 @@ function Add-ReleaseLinePart([int]$Number) {
     $pull = try { $read.Body | ConvertFrom-Json -ErrorAction Stop } catch { $null }
     $sha = "$($pull.head.sha)"
     if ($sha -cnotmatch '^[0-9a-f]{40}\z') { Add-Part $name 'not readable' "#${Number}'s answer names no head commit"; return }
+    # The patterns of $labelled, $released and $unread here, of Get-PlannedRelease in .template/Publish-Release.ps1 and
+    # of Get-RequestRelease in .template/Get-PlanState.ps1 each hold the shape of a Release: line: change them together.
     $labelled = [regex]::Match("$($pull.body)", '(?mi)^Release:[ \t]*(?<version>v?[0-9]+\.[0-9]+\.[0-9]+-[0-9A-Za-z.-]+)[ \t]*\r?$')
     if ($labelled.Success) { Add-Part $name 'missing' "#${Number}'s description says Release: $($labelled.Groups['version'].Value), a version with a prerelease label, which the release workflow refuses after the merge: write major.minor.patch"; return }
-    $line = [regex]::Match("$($pull.body)", '(?mi)^Release:[ \t]*(?<version>v?[0-9]+\.[0-9]+\.[0-9]+)[ \t]*\r?$')
+    # The shape $labelled reads above, without a prerelease label, and $unread below reads more loosely.
+    $released = '(?mi)^Release:[ \t]*(?<version>v?[0-9]+\.[0-9]+\.[0-9]+)[ \t]*\r?$'
+    $line = [regex]::Match("$($pull.body)", $released)
     if (-not $line.Success) {
         # .template/Publish-Release.ps1 reads such a line as none, so the merge wouldn't release the version it names.
+        # It is a line that neither $labelled nor $released above matches.
         $unread = [regex]::Match("$($pull.body)", '(?mi)^Release:[ \t]*(?<text>(?:v[0-9]|[0-9]+\.[0-9])[^\r\n]*)')
         if ($unread.Success) { Add-Part $name 'missing' "#${Number}'s description says Release: $($unread.Groups['text'].Value.Trim()), which the release workflow reads as no Release: line: write major.minor.patch and nothing after it" }
         else { Add-Part $name 'not required' "#${Number}'s description has no Release: line" }
         return
     }
+    Add-SameReleasePart $Number $line.Groups['version'].Value $released
     $head = $sha.Substring(0, 7)
     $file = Invoke-HostApi "repos/$Repository/contents/version.json?ref=$sha"
     if ($file.Status -eq 404 -and (Get-FailureReason $file) -ceq 'HTTP 404: Not Found') { Add-Part $name 'not required' "#${Number}'s head $head has no version.json"; return }
