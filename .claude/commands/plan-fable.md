@@ -22,6 +22,7 @@ This command is in parts. Read this file whole first, then each part the list be
 - `.claude/command-parts/plan-fable/kind-docs.md`: when the work is documentation, alone or in a mix
 - `.claude/command-parts/plan-fable/plan-format-1.md`: before you write `PLAN.md`
 - `.claude/command-parts/plan-fable/plan-format-2.md`: before you write `PLAN.md`
+- `.claude/command-parts/plan-fable/plan-format-2-2.md`: before you write `PLAN.md`
 - `.claude/command-parts/plan-fable/plan-format-3.md`: before you write `PLAN.md`
 - `.claude/command-parts/plan-fable/plan-format-3-2.md`: before you write `PLAN.md`
 - `.claude/command-parts/plan-fable/plan-format-4.md`: before you write `PLAN.md`
@@ -104,6 +105,7 @@ The text of this section is in `.claude/command-parts/plan-fable/kind-docs.md`: 
 
 The text of this section is in `.claude/command-parts/plan-fable/plan-format-1.md`: read that part before you write `PLAN.md`.
 The text of this section is in `.claude/command-parts/plan-fable/plan-format-2.md`: read that part before you write `PLAN.md`.
+The text of this section is in `.claude/command-parts/plan-fable/plan-format-2-2.md`: read that part before you write `PLAN.md`.
 The text of this section is in `.claude/command-parts/plan-fable/plan-format-3.md`: read that part before you write `PLAN.md`.
 The text of this section is in `.claude/command-parts/plan-fable/plan-format-3-2.md`: read that part before you write `PLAN.md`.
 The text of this section is in `.claude/command-parts/plan-fable/plan-format-4.md`: read that part before you write `PLAN.md`.

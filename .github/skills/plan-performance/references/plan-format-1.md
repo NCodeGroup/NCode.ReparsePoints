@@ -1,5 +1,18 @@
 ## Output: PLAN.md for the executor model
 
+Before the `Plan:` commit, check the written `PLAN.md` against this list. Each line gives one rule in short, then the opening words of the bullet or paragraph below that holds it whole and the number of its part, such as 2 for `plan-format-2` where these instructions are split into files:
+
+- No step leaves a decision to its executor, and each names one to three files by path, or a set that Gotchas defines: "Resolve every design decision here" and "Give each step 1–3 files", 1.
+- Each Done-when is one command without a backtick, fails before its step, passes on its uncommitted work, and tests the exit code of each script it runs: "Every step ends with one PowerShell command", 2.
+- The prelude and each tool the checks need are named in Context for the executor: "A build or test tool", 2-2.
+- Each text to find is there exactly once, in a shape the script reads: "Give each exact text", 3.
+- The plan is within its length, or Decisions record the lift: "Keep `PLAN.md`, as you first write it", 3-2.
+- Each step was read against the tests, the limits, the failed reads and the instruction files it meets: "Before you hand the plan off", 4.
+- Every step was applied and checked in order in a clone, which is then deleted: "Then try the plan before you post it", 4.
+- The `Release:` line follows what a release ships, and the last step writes the changelog entries: "Make the last step write", 5.
+- No issue on the `Issue:` line is one the plan leaves out or does only in part, and Decisions say where the plan departs from an issue: "When the Request Names an Issue", 9.
+- The branch, the record numbers, the version and other sessions' work were read once more right before the commit, as the paragraphs on bringing the branch up to the default branch say.
+
 Write the result to `PLAN.md` in the repository root. Change no other file, but one the request has you write for a step to commit unchanged, such as an example plan a project's instructions ask for: name each such file in Context for the executor on a line `- Planner files: ` followed by each path in backticks, and on the Files line of the step that commits it. The state script leaves an untracked file that line names out of its `dirty` value, so `next` doesn't stop on it.
 
 `PLAN.md` is a local working file: never commit or push it, and never stage it. If `git check-ignore -q PLAN.md` exits non-zero, append the line `PLAN.md` to `info/exclude` in the folder that `git rev-parse --path-format=absolute --git-common-dir` prints, so no `git add -A` can pick it up.

@@ -87,7 +87,7 @@ public void MyMethod_WhenCondition_ExpectedBehavior()
 
 ## Running Tests
 
-- A filtered run must fail when its filter matches no test. Otherwise it exits 0, and a Done-when check passes before its test exists. `./build/dod.ps1 -Filter` fails such a run itself. A bare `dotnet test --filter` names the test project and adds `-- RunConfiguration.TreatNoTestsAsError=true` (xUnit on VSTest); run over the whole solution, that setting also fails every test project the filter doesn't reach.
+- A filtered run must fail when its filter matches no test. Otherwise it exits 0, and a Done-when check passes before its test exists. `./build/dod.ps1 -Filter` fails such a run itself. A bare `dotnet test --filter` names the test project and adds `'--' RunConfiguration.TreatNoTestsAsError=true` (xUnit on VSTest), its `--` in quotes, since a PowerShell function or script that passes its arguments on drops a bare one; run over the whole solution, that setting also fails every test project the filter doesn't reach.
 
 ## What a Test Proves
 

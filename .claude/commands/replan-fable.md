@@ -42,7 +42,7 @@ The text of this section is in `.claude/command-parts/replan-fable/fable-legwork
 
 For a step, the legwork is its evidence: the failing output of its Done-when command, the escalation note, and what each earlier `Re-plan step <N>` commit changed, from `git log --grep "Re-plan step <N>" "origin/<default>..HEAD"`, where `<default>` is the `default` value `pwsh -NoProfile -File .template/Get-PlanState.ps1` prints.
 
-A step of `PLAN.md` came back from the executor: it escalated the step (marked `[?]` with an `- Escalation:` note) or failed it (marked `[!]`), or it passed its check but the coordinator found an edit in its diff that its Change doesn't ask for, or texts outside its Files that its work makes stale and its Change misses, which the details below name.
+A step of `PLAN.md` came back from the executor: it escalated the step (marked `[?]` with an `- Escalation:` note) or failed it (marked `[!]`), or it passed its check but the coordinator found an edit in its diff that its Change doesn't ask for, or texts, in its Files or outside them, that its work makes stale and its Change misses, which the details below name.
 
 Step and details (may be empty): $ARGUMENTS
 If that is empty, take the first step marked `[?]` or `[!]`.
