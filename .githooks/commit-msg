@@ -1,0 +1,45 @@
+#!/usr/bin/env sh
+# Copyright (c) 2026 Marcin Polewski
+# SPDX-License-Identifier: MIT
+#
+# commit-msg - keep commit subjects in the Conventional Commits format.
+#
+# The first line of a commit message is `type(scope): description`, as the
+# template's ADR-0978 sets it. This hook runs .template/check-commit-message.mjs
+# on the message and refuses the commit, with the reason, when it doesn't
+# match. `git commit --no-verify` skips it.
+# It needs Node.js. Unlike pre-push, which protects the default branch and so
+# fails closed, this hook only enforces style: without Node.js, or without the
+# checker, or when the checker fails to run, it prints a notice and lets the
+# commit through.
+#
+# This file comes from the project template, and template updates replace it.
+# Git runs it once the hooks are enabled in a clone, which is the same
+#     git config core.hooksPath .githooks
+# that enables pre-push.
+
+root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+checker=
+for candidate in "$root/.template/check-commit-message.mjs" "$root/template/.template/check-commit-message.mjs"; do
+  if [ -f "$candidate" ]; then
+    checker=$candidate
+    break
+  fi
+done
+if [ -z "$checker" ]; then
+  echo "commit-msg: .template/check-commit-message.mjs is missing, so the message isn't checked." >&2
+  exit 0
+fi
+if ! command -v node >/dev/null 2>&1; then
+  echo "commit-msg: Node.js isn't on PATH, so the message isn't checked." >&2
+  exit 0
+fi
+node "$checker" "$1"
+status=$?
+# Only the checker's refusal, exit 1, blocks the commit: a usage error or a
+# Node.js that can't run it is no style verdict.
+if [ "$status" -ne 0 ] && [ "$status" -ne 1 ]; then
+  echo "commit-msg: the checker failed with exit code $status, so the message isn't checked." >&2
+  exit 0
+fi
+exit "$status"

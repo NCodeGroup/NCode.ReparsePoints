@@ -8,6 +8,7 @@ This command is in parts. Read this file whole first, then each part the list be
 - `references/worktree-base.md`: before you read any code, and again right before you write `PLAN.md`
 - `references/plan-format-1.md`: before you write `PLAN.md`
 - `references/plan-format-2.md`: before you write `PLAN.md`
+- `references/plan-format-2-2.md`: before you write `PLAN.md`
 - `references/plan-format-3.md`: before you write `PLAN.md`
 - `references/plan-format-3-2.md`: before you write `PLAN.md`
 - `references/plan-format-4.md`: before you write `PLAN.md`
@@ -54,6 +55,7 @@ When the request asks for a change its users or readers can see, such as other o
 
 The text of this section is in `references/plan-format-1.md`: read that part before you write `PLAN.md`.
 The text of this section is in `references/plan-format-2.md`: read that part before you write `PLAN.md`.
+The text of this section is in `references/plan-format-2-2.md`: read that part before you write `PLAN.md`.
 The text of this section is in `references/plan-format-3.md`: read that part before you write `PLAN.md`.
 The text of this section is in `references/plan-format-3-2.md`: read that part before you write `PLAN.md`.
 The text of this section is in `references/plan-format-4.md`: read that part before you write `PLAN.md`.

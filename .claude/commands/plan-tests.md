@@ -11,6 +11,7 @@ This command is in parts. Read this file whole first, then each part the list be
 - `.claude/command-parts/plan-tests/worktree-base.md`: before you read any code, and again right before you write `PLAN.md`
 - `.claude/command-parts/plan-tests/plan-format-1.md`: before you write `PLAN.md`
 - `.claude/command-parts/plan-tests/plan-format-2.md`: before you write `PLAN.md`
+- `.claude/command-parts/plan-tests/plan-format-2-2.md`: before you write `PLAN.md`
 - `.claude/command-parts/plan-tests/plan-format-3.md`: before you write `PLAN.md`
 - `.claude/command-parts/plan-tests/plan-format-3-2.md`: before you write `PLAN.md`
 - `.claude/command-parts/plan-tests/plan-format-4.md`: before you write `PLAN.md`
@@ -48,6 +49,7 @@ $ARGUMENTS
 
 The text of this section is in `.claude/command-parts/plan-tests/plan-format-1.md`: read that part before you write `PLAN.md`.
 The text of this section is in `.claude/command-parts/plan-tests/plan-format-2.md`: read that part before you write `PLAN.md`.
+The text of this section is in `.claude/command-parts/plan-tests/plan-format-2-2.md`: read that part before you write `PLAN.md`.
 The text of this section is in `.claude/command-parts/plan-tests/plan-format-3.md`: read that part before you write `PLAN.md`.
 The text of this section is in `.claude/command-parts/plan-tests/plan-format-3-2.md`: read that part before you write `PLAN.md`.
 The text of this section is in `.claude/command-parts/plan-tests/plan-format-4.md`: read that part before you write `PLAN.md`.

@@ -114,17 +114,27 @@ function Invoke-HostApi([string]$Path) {
     [pscustomobject]@{ Status = $status; Body = $body }
 }
 
+# An answer of GitHub's REST API as objects. ConvertFrom-Json takes JSON whose end is missing, such as [{"number": 11,
+# and answers what came before it, so .NET's parser, which refuses that, reads the text first. A text it refuses throws.
+function ConvertFrom-HostJson {
+    param([Parameter(ValueFromPipeline)][AllowEmptyString()][string]$Json)
+    process {
+        [System.Text.Json.JsonDocument]::Parse($Json).Dispose()
+        $Json | ConvertFrom-Json -ErrorAction Stop
+    }
+}
+
 # Why a call failed: the status and, when the answer has one, the API's message.
 function Get-FailureReason($Response) {
     if ($null -eq $Response.Status) { return 'no response' }
-    $message = try { "$(($Response.Body | ConvertFrom-Json -ErrorAction Stop).message)" } catch { '' }
+    $message = try { "$(($Response.Body | ConvertFrom-HostJson).message)" } catch { '' }
     "HTTP $($Response.Status)$(if ($message) { ": $message" })"
 }
 
 # The text of a file as the contents API answers it; $null when it isn't base64 UTF-8 text.
 function Get-ContentText([string]$Body) {
     try {
-        $answer = $Body | ConvertFrom-Json -ErrorAction Stop
+        $answer = $Body | ConvertFrom-HostJson
         if ($answer.encoding -ne 'base64' -or $null -eq $answer.content) { return $null }
         [Text.UTF8Encoding]::new($false, $true).GetString([Convert]::FromBase64String(($answer.content -replace '\s', '')))
     }
@@ -147,14 +157,14 @@ function Get-RepositoryFile([string]$File) {
 function Get-ApproverApproval([int]$Number) {
     $pull = Invoke-HostApi "repos/$Repository/pulls/$Number"
     if ($pull.Status -ne 200) { return @{ Approved = $false; Why = "couldn't read #${Number}: $(Get-FailureReason $pull)" } }
-    $head = try { "$(($pull.Body | ConvertFrom-Json -ErrorAction Stop).head.sha)" } catch { '' }
+    $head = try { "$(($pull.Body | ConvertFrom-HostJson).head.sha)" } catch { '' }
     if ($head -cnotmatch '^[0-9a-f]{40}\z') { return @{ Approved = $false; Why = "#${Number}'s answer names no head commit" } }
     $reviews = [Collections.Generic.List[object]]::new()
     for ($page = 1; ; $page++) {
         $read = Invoke-HostApi "repos/$Repository/pulls/$Number/reviews?per_page=100&page=$page"
         if ($read.Status -ne 200) { return @{ Approved = $false; Why = "couldn't read #${Number}'s reviews: $(Get-FailureReason $read)" } }
         # Assigned inside try, since a try's output unrolls an empty list to nothing.
-        try { $batch = @($read.Body | ConvertFrom-Json -ErrorAction Stop) }
+        try { $batch = @($read.Body | ConvertFrom-HostJson) }
         catch { return @{ Approved = $false; Why = "#${Number}'s reviews aren't JSON" } }
         foreach ($review in $batch) { $reviews.Add($review) }
         if ($batch.Count -lt 100) { break }
@@ -224,7 +234,7 @@ function Invoke-GhWrite([string[]]$Arguments) {
 function Get-OpenGateIssues {
     $read = Invoke-HostApi "repos/$Repository/issues?labels=merge-gate&state=open&per_page=100"
     if ($read.Status -ne 200) { throw "couldn't read the open merge-gate issues: $(Get-FailureReason $read)" }
-    $items = try { @($read.Body | ConvertFrom-Json -ErrorAction Stop) } catch { throw "couldn't read the open merge-gate issues: an answer that is not JSON" }
+    $items = try { @($read.Body | ConvertFrom-HostJson) } catch { throw "couldn't read the open merge-gate issues: an answer that is not JSON" }
     @($items | Where-Object { $_ -and -not $_.PSObject.Properties['pull_request'] } | Sort-Object { [int]$_.number })
 }
 
@@ -288,7 +298,7 @@ if (-not $Repository) {
 if (-not $Repository -or $Repository -cnotmatch '^[A-Za-z0-9][A-Za-z0-9-]{0,38}/(?!\.\.?\z)[A-Za-z0-9._][A-Za-z0-9._-]{0,99}\z') { throw 'Pass -Repository <owner/name>.' }
 
 $infoRead = Invoke-HostApi "repos/$Repository"
-$info = if ($infoRead.Status -eq 200) { try { $infoRead.Body | ConvertFrom-Json -ErrorAction Stop } catch { $null } }
+$info = if ($infoRead.Status -eq 200) { try { $infoRead.Body | ConvertFrom-HostJson } catch { $null } }
 if (-not $info -or -not $info.default_branch) {
     $why = if ($infoRead.Status -eq 200) { 'an answer that is not JSON with a default branch' } else { Get-FailureReason $infoRead }
     Write-Output "merge gate: unreadable (couldn't read repos/${Repository}: $why)"
@@ -332,13 +342,13 @@ if ($list.Status -eq 403 -and (Get-FailureReason $list) -like '*Upgrade to GitHu
 }
 $summaries = @()
 if ($list.Status -eq 200) {
-    try { $summaries = @($list.Body | ConvertFrom-Json -ErrorAction Stop) } catch { $rulesetsWhy = "couldn't read the rulesets: an answer that is not JSON" }
+    try { $summaries = @($list.Body | ConvertFrom-HostJson) } catch { $rulesetsWhy = "couldn't read the rulesets: an answer that is not JSON" }
 }
 else { $rulesetsWhy = "couldn't read the rulesets: $(Get-FailureReason $list)" }
 if (-not $rulesetsWhy) {
     foreach ($summary in $summaries) {
         $one = Invoke-HostApi "repos/$Repository/rulesets/$($summary.id)"
-        $full = if ($one.Status -eq 200) { try { $one.Body | ConvertFrom-Json -ErrorAction Stop } catch { $null } }
+        $full = if ($one.Status -eq 200) { try { $one.Body | ConvertFrom-HostJson } catch { $null } }
         if ($full) { $rulesets += $full; continue }
         $rulesetsWhy = "couldn't read ruleset $($summary.id): $(if ($one.Status -eq 200) { 'an answer that is not JSON' } else { Get-FailureReason $one })"
         break
@@ -393,7 +403,7 @@ function Read-HostList([string]$Path) {
         $read = Invoke-HostApi "${Path}per_page=100&page=$page"
         if ($read.Status -ne 200) { return @{ Items = @(); Why = Get-FailureReason $read } }
         if (-not $read.Body.TrimStart().StartsWith('[')) { return @{ Items = @(); Why = 'an answer that is no list' } }
-        try { $batch = @($read.Body | ConvertFrom-Json -ErrorAction Stop) }
+        try { $batch = @($read.Body | ConvertFrom-HostJson) }
         catch { return @{ Items = @(); Why = "an answer that isn't JSON" } }
         foreach ($item in $batch) { $items.Add($item) }
         if ($batch.Count -lt 100) { return @{ Items = $items.ToArray(); Why = '' } }
@@ -430,7 +440,7 @@ function Add-ReleaseLinePart([int]$Number) {
     if ((Get-ReleaseValue $agents.Text) -ceq 'none') { Add-Part $name 'not required' "AGENTS.md's Landing section says release: none"; return }
     $read = Invoke-HostApi "repos/$Repository/pulls/$Number"
     if ($read.Status -ne 200) { Add-Part $name 'not readable' "couldn't read #${Number}: $(Get-FailureReason $read)"; return }
-    $pull = try { $read.Body | ConvertFrom-Json -ErrorAction Stop } catch { $null }
+    $pull = try { $read.Body | ConvertFrom-HostJson } catch { $null }
     $sha = "$($pull.head.sha)"
     if ($sha -cnotmatch '^[0-9a-f]{40}\z') { Add-Part $name 'not readable' "#${Number}'s answer names no head commit"; return }
     # The patterns of $labelled, $released and $unread here, of Get-PlannedRelease in .template/Publish-Release.ps1 and
@@ -453,7 +463,7 @@ function Add-ReleaseLinePart([int]$Number) {
     $file = Invoke-HostApi "repos/$Repository/contents/version.json?ref=$sha"
     if ($file.Status -eq 404 -and (Get-FailureReason $file) -ceq 'HTTP 404: Not Found') { Add-Part $name 'not required' "#${Number}'s head $head has no version.json"; return }
     if ($file.Status -ne 200) { Add-Part $name 'not readable' "couldn't read version.json at #${Number}'s head ${head}: $(Get-FailureReason $file)"; return }
-    $held = try { "$((Get-ContentText $file.Body | ConvertFrom-Json -ErrorAction Stop).version)" } catch { '' }
+    $held = try { "$((Get-ContentText $file.Body | ConvertFrom-HostJson).version)" } catch { '' }
     if (-not $held) { Add-Part $name 'not readable' "version.json at #${Number}'s head $head names no version"; return }
     $said = $line.Groups['version'].Value
     if ($held -ceq ($said -replace '^v')) { Add-Part $name 'present' }
